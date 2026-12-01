@@ -41,7 +41,8 @@ import {
   saveBussolaTransit,
   getBussolaItemsList,
   saveBussolaItem,
-  generateBussolaContentForClient,
+  generateBussolaBatch,
+  validateBussolaItem,
   downloadBussolaPDF,
   sendBussolaViaWhatsApp,
   sendBussolaViaEmail,
@@ -131,7 +132,7 @@ export const BussolaEngineManager: React.FC = () => {
     });
   }, [bussolaItems, competencia, selectedBussolaType, searchTerm, filterStatus]);
 
-  // Gerar em Lote para todas as Assinantes do Mês
+  // Gerar em Lote para todas as Assinantes do Mês (com desduplicação ativa e validação das 7 diretrizes)
   const handleGenerateBatch = () => {
     const currentTransit = transitosList.find((t) => t.competencia === competencia) || editingTransit;
     if (!currentTransit) {
@@ -140,18 +141,19 @@ export const BussolaEngineManager: React.FC = () => {
     }
 
     const targetContacts = assinantesContatos.length > 0 ? assinantesContatos : contacts.slice(0, 42);
-    let generatedCount = 0;
+    const batchItems = generateBussolaBatch(targetContacts, currentTransit, selectedBussolaType);
+    let validCount = 0;
 
-    targetContacts.forEach((contact) => {
-      const generated = generateBussolaContentForClient(contact, currentTransit, selectedBussolaType);
-      saveBussolaItem(generated as BussolaItem);
-      generatedCount++;
+    batchItems.forEach((generated, idx) => {
+      const check = validateBussolaItem(generated, targetContacts[idx]);
+      if (check.isValid) validCount++;
+      saveBussolaItem(generated);
     });
 
     setBussolaItems(getBussolaItemsList(undefined, selectedBussolaType));
     setNotification({
       type: 'success',
-      text: `${generatedCount} Bússolas (${selectedBussolaType.toUpperCase()}) geradas com sucesso para a competência ${competencia}!`
+      text: `${batchItems.length} Bússolas (${selectedBussolaType.toUpperCase()}) geradas para ${competencia} — ${validCount}/${batchItems.length} validadas em todas as 7 diretrizes de calibragem!`
     });
   };
 
@@ -175,16 +177,32 @@ export const BussolaEngineManager: React.FC = () => {
     });
   };
 
-  // Salvar Edição do Item
+  // Validação ao vivo do item em edição (7 Diretrizes)
+  const editingValidation = useMemo(() => {
+    if (!editingItem) return null;
+    const matchedContact = contacts.find((c) => c.id === editingItem.clienteId);
+    return validateBussolaItem(editingItem, matchedContact);
+  }, [editingItem, contacts]);
+
+  // Salvar Edição do Item (com validação das 7 diretrizes)
   const handleSaveEditedItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingItem) return;
+    const matchedContact = contacts.find((c) => c.id === editingItem.clienteId);
+    const validation = validateBussolaItem(editingItem, matchedContact);
+    if (!validation.isValid) {
+      setNotification({
+        type: 'error',
+        text: `Ajuste os pontos pendentes antes de gravar: ${validation.errors[0]}`
+      });
+      return;
+    }
     saveBussolaItem(editingItem);
     setBussolaItems(getBussolaItemsList(undefined, selectedBussolaType));
     setEditingItem(null);
     setNotification({
       type: 'success',
-      text: `Textos da Bússola de ${editingItem.nomeCliente} atualizados com sucesso!`
+      text: `Textos da Bússola de ${editingItem.nomeCliente} validados (7/7 diretrizes) e atualizados!`
     });
   };
 
@@ -416,17 +434,24 @@ export const BussolaEngineManager: React.FC = () => {
                       <th className="py-3 px-3">Tríade Natal</th>
                       <th className="py-3 px-3">Casa do Mês</th>
                       <th className="py-3 px-3">Palavra de Ordem</th>
-                      <th className="py-3 px-3">Tag / Assinatura</th>
+                      <th className="py-3 px-3">Calibragem (7 Regras)</th>
                       <th className="py-3 px-3">Status</th>
                       <th className="py-3 px-3 text-right">Ações de Entrega</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F0EBE1]">
-                    {currentMonthItems.map((item) => (
+                    {currentMonthItems.map((item) => {
+                      const matchedContact = contacts.find((c) => c.id === item.clienteId);
+                      const audit = validateBussolaItem(item, matchedContact);
+                      return (
                       <tr key={item.id} className="hover:bg-[#FAF8F5] transition-colors">
                         <td className="py-3 px-3">
                           <div className="font-bold text-[#22205A]">{item.nomeCliente}</div>
-                          <div className="text-[11px] text-[#68638C]">Apelido: {item.apelidoCliente}</div>
+                          <div className="text-[11px] text-[#68638C]">
+                            Apelido: {item.apelidoCliente}
+                            {item.generoCalibrado ? ` • ${item.generoCalibrado}` : ''}
+                            {item.idadeCalibrada ? ` • ${item.idadeCalibrada}a` : ''}
+                          </div>
                         </td>
 
                         <td className="py-3 px-3">
@@ -456,8 +481,16 @@ export const BussolaEngineManager: React.FC = () => {
                         </td>
 
                         <td className="py-3 px-3">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAF8F5] border border-[#F0B55E]/60 text-[#22205A]">
-                            Assinante Bússola
+                          <span
+                            title={audit.isValid ? 'Todas as 7 diretrizes validadas' : audit.errors.join(' | ')}
+                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                              audit.isValid
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                          >
+                            <ShieldCheck className="h-3 w-3" />
+                            <span>{audit.passedCount}/{audit.totalRules} OK</span>
                           </span>
                         </td>
 
@@ -522,7 +555,8 @@ export const BussolaEngineManager: React.FC = () => {
                           </div>
                         </td>
                       </tr>
-                    ))}
+                    );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -757,46 +791,120 @@ export const BussolaEngineManager: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveEditedItem} className="p-6 overflow-y-auto space-y-4 text-xs">
+              {/* Painel de Auditoria ao Vivo das 7 Diretrizes */}
+              {editingValidation && (
+                <div
+                  className={`p-3.5 rounded-xl border space-y-2 ${
+                    editingValidation.isValid
+                      ? 'bg-emerald-50/70 border-emerald-200'
+                      : 'bg-amber-50/80 border-amber-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-[#22205A] flex items-center gap-1.5">
+                      <ShieldCheck
+                        className={`h-4 w-4 ${editingValidation.isValid ? 'text-emerald-600' : 'text-amber-600'}`}
+                      />
+                      <span>
+                        Calibragem Editorial ({editingValidation.passedCount}/{editingValidation.totalRules} Diretrizes)
+                      </span>
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#68638C]">
+                      {editingItem.generoCalibrado || 'Neutro'}
+                      {editingItem.idadeCalibrada ? ` • ${editingItem.idadeCalibrada} anos (${editingItem.faixaEtaria})` : ' • Idade ausente'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {editingValidation.checks.map((chk) => (
+                      <div
+                        key={chk.ruleId}
+                        className={`text-[10px] px-2 py-1 rounded-lg flex items-start gap-1.5 ${
+                          chk.passed ? 'bg-white/70 text-emerald-800' : 'bg-red-50 text-red-800 border border-red-200'
+                        }`}
+                      >
+                        <span className="font-bold shrink-0">{chk.passed ? '✓' : '✕'}</span>
+                        <span>
+                          <strong>R{chk.ruleId}:</strong> {chk.message}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Foco Astrológico Mensal */}
-              <div className="space-y-1">
-                <label className="font-bold text-[#22205A] flex justify-between">
-                  <span>1. Foco Astrológico do Mês (Visão Mensal Integrada)</span>
-                  <span className="text-[11px] font-mono text-[#D99426]">
-                    {(editingItem.focoMensal || editingItem.focoPrimeiraQuinzena || '').length} caracteres
-                  </span>
-                </label>
-                <textarea
-                  rows={5}
-                  value={editingItem.focoMensal || editingItem.focoPrimeiraQuinzena || ''}
-                  onChange={(e) => setEditingItem({
-                    ...editingItem,
-                    focoMensal: e.target.value,
-                    focoPrimeiraQuinzena: e.target.value,
-                    focoSegundaQuinzena: e.target.value
-                  })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-3 text-[#22205A] leading-relaxed"
-                  placeholder="Orientação e foco astrológico mensal personalizado para o consulente..."
-                />
-              </div>
+              {(() => {
+                const focoText = editingItem.focoMensal || editingItem.focoPrimeiraQuinzena || '';
+                const focoLen = focoText.trim().length;
+                const focoOk = focoLen >= 360 && focoLen <= 400;
+                return (
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#22205A] flex justify-between">
+                      <span>1. Foco Astrológico do Mês (Meta: 360–400 chars)</span>
+                      <span className={`text-[11px] font-mono font-bold ${focoOk ? 'text-emerald-700' : 'text-red-600'}`}>
+                        {focoLen} / 360–400 chars
+                      </span>
+                    </label>
+                    <textarea
+                      rows={5}
+                      value={focoText}
+                      onChange={(e) =>
+                        setEditingItem({
+                          ...editingItem,
+                          focoMensal: e.target.value,
+                          focoPrimeiraQuinzena: e.target.value,
+                          focoSegundaQuinzena: e.target.value
+                        })
+                      }
+                      className={`w-full bg-[#FAF8F5] border rounded-xl p-3 text-[#22205A] leading-relaxed ${
+                        focoOk ? 'border-[#DCD6CC]' : 'border-red-300'
+                      }`}
+                      placeholder="Orientação e foco astrológico mensal personalizado para o consulente..."
+                    />
+                  </div>
+                );
+              })()}
 
               {/* Cuidados (3 linhas sem hífens) */}
-              <div className="space-y-1">
-                <label className="font-bold text-[#22205A] flex justify-between">
-                  <span>3. Cuidados & Pontos de Atenção (3 Linhas sem hífens ou bullets)</span>
-                  <span className="text-[11px] text-[#68638C]">Exatamente 3 frases</span>
-                </label>
-                <textarea
-                  rows={3}
-                  value={editingItem.cuidados}
-                  onChange={(e) => setEditingItem({ ...editingItem, cuidados: e.target.value })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-3 text-[#22205A]"
-                />
-              </div>
+              {(() => {
+                const lines = (editingItem.cuidados || '').split('\n').filter((l) => l.trim().length > 0);
+                const linesOk = lines.length === 3 && lines.every((l) => l.trim().length >= 60 && l.trim().length <= 70);
+                return (
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#22205A] flex justify-between flex-wrap gap-1">
+                      <span>2. Cuidados & Pontos de Atenção (3 linhas, 60–70 chars, sem hífens/bullets)</span>
+                      <span className={`text-[11px] font-mono font-bold ${linesOk ? 'text-emerald-700' : 'text-red-600'}`}>
+                        {lines.map((l, i) => `L${i + 1}:${l.trim().length}`).join(' | ') || '0 linhas'}
+                      </span>
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={editingItem.cuidados}
+                      onChange={(e) => setEditingItem({ ...editingItem, cuidados: e.target.value })}
+                      className={`w-full bg-[#FAF8F5] border rounded-xl p-3 text-[#22205A] ${
+                        linesOk ? 'border-[#DCD6CC]' : 'border-red-300'
+                      }`}
+                    />
+                  </div>
+                );
+              })()}
 
               {/* Dias Astrais e Dias de Atenção */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-[#22205A]">4. Dias Astrais</label>
+                  <label className="font-bold text-[#22205A] flex justify-between">
+                    <span>3. Dias Astrais</span>
+                    <span
+                      className={`text-[10px] font-mono font-bold ${
+                        (editingItem.diasAstrais || '').trim().length >= 50 &&
+                        (editingItem.diasAstrais || '').trim().length <= 80
+                          ? 'text-emerald-700'
+                          : 'text-red-600'
+                      }`}
+                    >
+                      {(editingItem.diasAstrais || '').trim().length} / 50–80
+                    </span>
+                  </label>
                   <input
                     type="text"
                     value={editingItem.diasAstrais}
@@ -806,7 +914,19 @@ export const BussolaEngineManager: React.FC = () => {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-[#22205A]">5. Dias de Atenção</label>
+                  <label className="font-bold text-[#22205A] flex justify-between">
+                    <span>4. Dias de Atenção</span>
+                    <span
+                      className={`text-[10px] font-mono font-bold ${
+                        (editingItem.diasAtencao || '').trim().length >= 50 &&
+                        (editingItem.diasAtencao || '').trim().length <= 80
+                          ? 'text-emerald-700'
+                          : 'text-red-600'
+                      }`}
+                    >
+                      {(editingItem.diasAtencao || '').trim().length} / 50–80
+                    </span>
+                  </label>
                   <input
                     type="text"
                     value={editingItem.diasAtencao}
@@ -817,19 +937,46 @@ export const BussolaEngineManager: React.FC = () => {
               </div>
 
               {/* Direcionamento Prático */}
-              <div className="space-y-1">
-                <label className="font-bold text-[#22205A]">6. Direcionamento Prático (3 Ações sem bullets)</label>
-                <textarea
-                  rows={3}
-                  value={editingItem.direcionamentoPratico}
-                  onChange={(e) => setEditingItem({ ...editingItem, direcionamentoPratico: e.target.value })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-3 text-[#22205A]"
-                />
-              </div>
+              {(() => {
+                const lines = (editingItem.direcionamentoPratico || '')
+                  .split('\n')
+                  .filter((l) => l.trim().length > 0);
+                const linesOk = lines.length === 3 && lines.every((l) => l.trim().length >= 60 && l.trim().length <= 70);
+                return (
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#22205A] flex justify-between flex-wrap gap-1">
+                      <span>5. Direcionamento Prático (3 linhas, 60–70 chars, sem hífens/bullets)</span>
+                      <span className={`text-[11px] font-mono font-bold ${linesOk ? 'text-emerald-700' : 'text-red-600'}`}>
+                        {lines.map((l, i) => `L${i + 1}:${l.trim().length}`).join(' | ') || '0 linhas'}
+                      </span>
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={editingItem.direcionamentoPratico}
+                      onChange={(e) => setEditingItem({ ...editingItem, direcionamentoPratico: e.target.value })}
+                      className={`w-full bg-[#FAF8F5] border rounded-xl p-3 text-[#22205A] ${
+                        linesOk ? 'border-[#DCD6CC]' : 'border-red-300'
+                      }`}
+                    />
+                  </div>
+                );
+              })()}
 
               {/* Pergunta para o Diário */}
               <div className="space-y-1">
-                <label className="font-bold text-[#22205A]">7. Pergunta para o Diário</label>
+                <label className="font-bold text-[#22205A] flex justify-between">
+                  <span>6. Pergunta para o Diário (Meta: 120–160 chars)</span>
+                  <span
+                    className={`text-[11px] font-mono font-bold ${
+                      (editingItem.perguntaDiario || '').trim().length >= 120 &&
+                      (editingItem.perguntaDiario || '').trim().length <= 160
+                        ? 'text-emerald-700'
+                        : 'text-red-600'
+                    }`}
+                  >
+                    {(editingItem.perguntaDiario || '').trim().length} / 120–160
+                  </span>
+                </label>
                 <input
                   type="text"
                   value={editingItem.perguntaDiario}
@@ -840,7 +987,18 @@ export const BussolaEngineManager: React.FC = () => {
 
               {/* Palavra de Ordem */}
               <div className="space-y-1">
-                <label className="font-bold text-[#22205A]">8. Palavra de Ordem (1 única palavra)</label>
+                <label className="font-bold text-[#22205A] flex justify-between">
+                  <span>7. Palavra de Ordem (Exatamente 1 palavra)</span>
+                  <span
+                    className={`text-[11px] font-mono font-bold ${
+                      (editingItem.palavraOrdem || '').trim().split(/\s+/).filter(Boolean).length === 1
+                        ? 'text-emerald-700'
+                        : 'text-red-600'
+                    }`}
+                  >
+                    {(editingItem.palavraOrdem || '').trim().split(/\s+/).filter(Boolean).length} palavra(s)
+                  </span>
+                </label>
                 <input
                   type="text"
                   value={editingItem.palavraOrdem}
@@ -853,15 +1011,15 @@ export const BussolaEngineManager: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="py-2.5 px-4 rounded-xl border border-[#DCD6CC] text-[#68638C] font-bold"
+                  className="py-2.5 px-4 rounded-xl border border-[#DCD6CC] text-[#68638C] font-bold cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="py-2.5 px-5 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold uppercase tracking-wider shadow-xs"
+                  className="py-2.5 px-5 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold uppercase tracking-wider shadow-xs cursor-pointer"
                 >
-                  Salvar Textos
+                  Validar e Salvar Textos
                 </button>
               </div>
             </form>

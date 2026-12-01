@@ -3,6 +3,15 @@
  * Casa 6 — Bianca Tofoli
  * Módulo de Serviços da Bússola (Bússola Pessoal, Amorosa e Profissional)
  * Integração: CRM acasa6, Trânsitos Astrológicos e Base de Textos Mensais
+ *
+ * Calibrado sob as 7 Diretrizes Oficiais de Leitura Astrológica Automatizada:
+ * 1. Relacionamentos e Parcerias sem presunção conjugal
+ * 2. Projetos, Rotina e Propósito sem jargão corporativo/CLT
+ * 3. Calibragem sutil por Idade e Fase de Vida (ou universal quando ausente)
+ * 4. Leitura obrigatória de Gênero e Flexão Gramatical (ou 2ª pessoa neutra)
+ * 5. Anti-Determinismo (livre-arbítrio, cenários e convites à ação)
+ * 6. Desduplicação de Textos em Perfis Parecidos (cruzamento Sol + Lua + Ascendente)
+ * 7. Trava rígida de Limite de Caracteres e Estrutura Visual antes de gravar
  */
 
 import bussolaTransitosData from '../data/bussola_transitos.json';
@@ -10,6 +19,8 @@ import bussolaTextosBaseData from '../data/bussola_textos_base.json';
 import { CRMContactDetail } from './crmService';
 
 export type BussolaType = 'pessoal' | 'amorosa' | 'profissional';
+export type GenderMode = 'feminino' | 'masculino' | 'neutro';
+export type AgeBracket = '20-30' | '31-59' | '60+' | 'ausente';
 
 export interface AstrologicalTransitMonth {
   ano: number;
@@ -19,6 +30,21 @@ export interface AstrologicalTransitMonth {
   primeiraQuinzena?: string;
   segundaQuinzena?: string;
   aspectosRaw: string;
+}
+
+export interface BussolaValidationCheck {
+  ruleId: number;
+  ruleName: string;
+  passed: boolean;
+  message: string;
+}
+
+export interface BussolaValidationResult {
+  isValid: boolean;
+  passedCount: number;
+  totalRules: number;
+  checks: BussolaValidationCheck[];
+  errors: string[];
 }
 
 export interface BussolaItem {
@@ -34,14 +60,17 @@ export interface BussolaItem {
   lua: string;
   ascendente: string;
   casaAtivada?: number;
-  focoMensal: string; // Foco astrológico do mês unificado
+  generoCalibrado?: 'Feminino' | 'Masculino' | 'Neutro';
+  idadeCalibrada?: number;
+  faixaEtaria?: AgeBracket;
+  focoMensal: string; // 360 a 400 caracteres
   focoPrimeiraQuinzena?: string;
   focoSegundaQuinzena?: string;
-  cuidados: string; // Exatamente 3 linhas sem hífens
-  diasAstrais: string;
-  diasAtencao: string;
-  direcionamentoPratico: string; // Exatamente 3 linhas sem hífens
-  perguntaDiario: string;
+  cuidados: string; // Exatamente 3 linhas, 60 a 70 caracteres cada, sem bullets/hífens
+  diasAstrais: string; // 50 a 80 caracteres
+  diasAtencao: string; // 50 a 80 caracteres
+  direcionamentoPratico: string; // Exatamente 3 linhas, 60 a 70 caracteres cada, sem bullets/hífens
+  perguntaDiario: string; // 120 a 160 caracteres
   palavraOrdem: string; // Exatamente 1 palavra
   gerarStatus: 'gerado' | 'pendente' | 'enviado';
   gerarFlag?: string; // 'S' ou vazio
@@ -49,6 +78,28 @@ export interface BussolaItem {
   dataEnvioWhatsapp?: string;
   updatedAt?: string;
 }
+
+export interface BatchGenerationContext {
+  ascCounts: Record<string, number>;
+  usedOpeningIds: Set<string>;
+  usedQuestionIds: Set<string>;
+  usedCuidadosCombos: Set<string>;
+  usedPassosCombos: Set<string>;
+  usedFocoSignatures: Set<string>;
+  usedPalavrasByAsc: Record<string, Set<string>>;
+}
+
+export const BUSSOLA_LIMITS = {
+  focoMensal: { min: 360, max: 400 },
+  cuidadosLines: 3,
+  cuidadosLineChars: { min: 60, max: 70 },
+  direcionamentoLines: 3,
+  direcionamentoLineChars: { min: 60, max: 70 },
+  diasAstrais: { min: 50, max: 80 },
+  diasAtencao: { min: 50, max: 80 },
+  perguntaDiario: { min: 120, max: 160 },
+  palavraOrdemWords: 1
+} as const;
 
 const LOCAL_STORAGE_TRANSITOS = 'casa6_bussola_transitos';
 const LOCAL_STORAGE_ITENS = 'casa6_bussola_itens';
@@ -66,18 +117,237 @@ const ZODIAC_SIGNS = [
   'Capricórnio',
   'Aquário',
   'Peixes'
+] as const;
+
+/**
+ * Palavras de Ordem (exatamente 1 substantivo forte, sem espaços)
+ */
+const PALAVRAS_DE_ORDEM = [
+  'Segurança',
+  'Discernimento',
+  'Posicionamento',
+  'Renovação',
+  'Foco',
+  'Limite',
+  'Paciência',
+  'Leveza',
+  'Autonomia',
+  'Presença',
+  'Autoestima',
+  'Estrutura',
+  'Pragmatismo',
+  'Descanso',
+  'Firmeza',
+  'Centramento',
+  'Clareza',
+  'Direção',
+  'Confiança',
+  'Cuidado',
+  'Constância',
+  'Vitalidade',
+  'Verdade',
+  'Equilíbrio'
 ];
+
+/**
+ * Temas das 12 Casas Astrológicas (sem artigos iniciais e sem presunções conjugais ou corporativas)
+ */
+const HOUSE_THEMES: Record<number, { pessoal: string; amorosa: string; profissional: string }> = {
+  1: {
+    pessoal: 'postura, vitalidade e escolhas pessoais',
+    amorosa: 'autenticidade nos vínculos próximos',
+    profissional: 'iniciativa e condução de projetos'
+  },
+  2: {
+    pessoal: 'recursos, valores e estabilidade',
+    amorosa: 'valor próprio e trocas afetivas',
+    profissional: 'gestão de recursos e valorização'
+  },
+  3: {
+    pessoal: 'comunicação, trocas e organização',
+    amorosa: 'diálogos francos e escuta próxima',
+    profissional: 'clareza em conversas e estudos'
+  },
+  4: {
+    pessoal: 'lar, raízes e acolhimento interno',
+    amorosa: 'pertencimento em laços de confiança',
+    profissional: 'base emocional para seus afazeres'
+  },
+  5: {
+    pessoal: 'criatividade, prazer e expressão',
+    amorosa: 'espontaneidade e afeto mais leve',
+    profissional: 'autoria criativa e novas ideias'
+  },
+  6: {
+    pessoal: 'rotina, saúde física e hábitos',
+    amorosa: 'cuidado diário e combinados simples',
+    profissional: 'método, afazeres e ritmo de rotina'
+  },
+  7: {
+    pessoal: 'vínculos próximos e combinados',
+    amorosa: 'parcerias, trocas e acordos reais',
+    profissional: 'alianças e combinados claros'
+  },
+  8: {
+    pessoal: 'encerramentos e renovação interna',
+    amorosa: 'confiança mútua e limites íntimos',
+    profissional: 'reestruturação de projetos e planos'
+  },
+  9: {
+    pessoal: 'visão de futuro, estudos e sentido',
+    amorosa: 'afinidade de valores nas conexões',
+    profissional: 'expansão de repertório e metas'
+  },
+  10: {
+    pessoal: 'metas pessoais e reconhecimento',
+    amorosa: 'maturidade e coerência nos laços',
+    profissional: 'metas de destaque e reconhecimento'
+  },
+  11: {
+    pessoal: 'grupos, amizades e planos futuros',
+    amorosa: 'amizade e liberdade nas conexões',
+    profissional: 'redes de apoio e projetos em grupo'
+  },
+  12: {
+    pessoal: 'recolhimento, descanso e intuição',
+    amorosa: 'cura emocional e pausas internas',
+    profissional: 'planejamento silencioso e revisão'
+  }
+};
+
+/**
+ * Tempero narrativo conciso por signo (Cruzamento obrigatório Sol + Lua + Ascendente)
+ */
+const SUN_NUANCE: Record<string, string> = {
+  Áries: 'coragem direta',
+  Touro: 'constância firme',
+  Gêmeos: 'mente ágil',
+  Câncer: 'sensibilidade atenta',
+  Leão: 'presença criativa',
+  Virgem: 'olhar criterioso',
+  Libra: 'senso de equilíbrio',
+  Escorpião: 'profundidade honesta',
+  Sagitário: 'busca por sentido',
+  Capricórnio: 'foco consistente',
+  Aquário: 'visão independente',
+  Peixes: 'intuição apurada'
+};
+
+const MOON_NUANCE: Record<string, string> = {
+  Áries: 'franqueza emocional',
+  Touro: 'conforto e ritmo calmo',
+  Gêmeos: 'diálogo claro',
+  Câncer: 'acolhimento seguro',
+  Leão: 'calor e reconhecimento',
+  Virgem: 'ordem na rotina',
+  Libra: 'trocas serenas',
+  Escorpião: 'confiança verdadeira',
+  Sagitário: 'respiro e horizonte',
+  Capricórnio: 'limites maduros',
+  Aquário: 'espaço mental livre',
+  Peixes: 'silêncio restaurador'
+};
+
+const ASC_NUANCE: Record<string, string> = {
+  Áries: 'iniciativa direta',
+  Touro: 'passo sereno',
+  Gêmeos: 'curiosidade leve',
+  Câncer: 'cuidado intuitivo',
+  Leão: 'postura luminosa',
+  Virgem: 'zelo prático',
+  Libra: 'tato diplomático',
+  Escorpião: 'leitura profunda',
+  Sagitário: 'abertura sincera',
+  Capricórnio: 'firmeza estruturada',
+  Aquário: 'liberdade autoral',
+  Peixes: 'escuta sensível'
+};
+
+/**
+ * Resolve o modo de gênero lendo obrigatoriamente a coluna `genero` do cadastro.
+ * Se ausente ou vazio, opera em modo neutro (2ª pessoa sem flexão de gênero).
+ */
+export function resolveGenderMode(genero?: string): GenderMode {
+  const normalized = (genero || '').trim().toLowerCase();
+  if (normalized === 'feminino' || normalized === 'f') return 'feminino';
+  if (normalized === 'masculino' || normalized === 'm') return 'masculino';
+  return 'neutro';
+}
+
+export function formatGenderLabel(mode: GenderMode): 'Feminino' | 'Masculino' | 'Neutro' {
+  if (mode === 'feminino') return 'Feminino';
+  if (mode === 'masculino') return 'Masculino';
+  return 'Neutro';
+}
+
+/**
+ * Helper de flexão gramatical (Regra 4)
+ */
+function flex(mode: GenderMode, fem: string, masc: string, neut: string): string {
+  if (mode === 'feminino') return fem;
+  if (mode === 'masculino') return masc;
+  return neut;
+}
+
+/**
+ * Resolve a idade real do contato (da coluna `idade` ou calculada pela `dataNascimento`)
+ */
+export function resolveContactAge(contact: CRMContactDetail): number | undefined {
+  if (typeof contact.idade === 'number' && !Number.isNaN(contact.idade) && contact.idade > 0 && contact.idade < 120) {
+    return Math.floor(contact.idade);
+  }
+  if (contact.dataNascimento) {
+    const parts = contact.dataNascimento.trim().split(/[\/\-\.]/);
+    if (parts.length === 3) {
+      let day = parseInt(parts[0], 10);
+      let month = parseInt(parts[1], 10);
+      let year = parseInt(parts[2], 10);
+      if (parts[0].length === 4) {
+        year = parseInt(parts[0], 10);
+        month = parseInt(parts[1], 10);
+        day = parseInt(parts[2], 10);
+      }
+      if (year > 1900 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        const now = new Date();
+        let age = now.getFullYear() - year;
+        const mDiff = now.getMonth() + 1 - month;
+        if (mDiff < 0 || (mDiff === 0 && now.getDate() < day)) {
+          age--;
+        }
+        if (age > 0 && age < 120) return age;
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Classifica a faixa etária para calibragem sutil (Regra 3)
+ */
+export function resolveAgeBracket(age?: number): AgeBracket {
+  if (age === undefined) return 'ausente';
+  if (age <= 30) return '20-30';
+  if (age >= 60) return '60+';
+  return '31-59';
+}
+
+function normalizeSign(sign?: string, fallback = 'Touro'): string {
+  if (!sign) return fallback;
+  const clean = sign.trim().toLowerCase();
+  const found = ZODIAC_SIGNS.find((s) => s.toLowerCase() === clean);
+  return found || fallback;
+}
 
 /**
  * Calcula a Casa ativada no mês contando os signos a partir do Ascendente (Casa 1) no sentido anti-horário
  */
 export function calculateBussolaHouse(ascendente: string, targetSign: string): number {
   if (!ascendente || !targetSign) return 1;
-  const cleanAsc = ZODIAC_SIGNS.find((s) => s.toLowerCase() === ascendente.toLowerCase()) || 'Áries';
-  const cleanTarget = ZODIAC_SIGNS.find((s) => s.toLowerCase() === targetSign.toLowerCase()) || cleanAsc;
+  const cleanAsc = normalizeSign(ascendente, 'Áries');
+  const cleanTarget = normalizeSign(targetSign, cleanAsc);
 
-  const ascIndex = ZODIAC_SIGNS.indexOf(cleanAsc);
-  const targetIndex = ZODIAC_SIGNS.indexOf(cleanTarget);
+  const ascIndex = ZODIAC_SIGNS.indexOf(cleanAsc as typeof ZODIAC_SIGNS[number]);
+  const targetIndex = ZODIAC_SIGNS.indexOf(cleanTarget as typeof ZODIAC_SIGNS[number]);
 
   return ((targetIndex - ascIndex + 12) % 12) + 1;
 }
@@ -87,12 +357,203 @@ export function calculateBussolaHouse(ascendente: string, targetSign: string): n
  */
 function extractPrimarySignFromTransit(transitText: string): string {
   if (!transitText) return 'Sagitário';
+  const lower = transitText.toLowerCase();
   for (const sign of ZODIAC_SIGNS) {
-    if (transitText.toLowerCase().includes(`em ${sign.toLowerCase()}`)) {
+    if (lower.includes(`em ${sign.toLowerCase()}`)) {
+      return sign;
+    }
+  }
+  for (const sign of ZODIAC_SIGNS) {
+    if (lower.includes(sign.toLowerCase())) {
       return sign;
     }
   }
   return 'Sagitário';
+}
+
+/**
+ * Extrai datas reais (DD/MM) da interpretação e dos aspectos cadastrados pela Bianca
+ */
+function extractDatesFromTransit(transit: AstrologicalTransitMonth): { favorable: string; caution: string } {
+  const combined = `${transit.interpretacaoMes || ''}\n${transit.aspectosRaw || ''}\n${transit.primeiraQuinzena || ''}\n${transit.segundaQuinzena || ''}`;
+  const matches = Array.from(new Set(combined.match(/\b\d{2}\/\d{2}\b/g) || []));
+  const mm = String(transit.mes || 11).padStart(2, '0');
+
+  if (matches.length >= 4) {
+    return {
+      favorable: `${matches[1]} e ${matches[3]}`,
+      caution: `${matches[0]} e ${matches[2]}`
+    };
+  }
+  if (matches.length >= 2) {
+    return {
+      favorable: `${matches[0]} e ${matches[1]}`,
+      caution: `${matches[1]}`
+    };
+  }
+  return {
+    favorable: `12/${mm} e 22/${mm}`,
+    caution: `08/${mm} e 24/${mm}`
+  };
+}
+
+/**
+ * Extrai um tema/palavra-chave sutil da leitura da Bianca para enriquecer a narrativa
+ */
+function extractBiancaTheme(transit: AstrologicalTransitMonth): string {
+  const raw = `${transit.interpretacaoMes || ''} ${transit.aspectosRaw || ''} ${transit.primeiraQuinzena || ''} ${transit.segundaQuinzena || ''}`.toLowerCase();
+  if (raw.includes('transforma') || raw.includes('cura') || raw.includes('encerramento')) {
+    return 'renovação consciente';
+  }
+  if (raw.includes('expans') || raw.includes('horizontes') || raw.includes('sentido')) {
+    return 'novos horizontes';
+  }
+  if (raw.includes('estrutura') || raw.includes('disciplina') || raw.includes('concret')) {
+    return 'constância prática';
+  }
+  if (raw.includes('comunica') || raw.includes('diálogo') || raw.includes('ideias')) {
+    return 'conversas francas';
+  }
+  return 'discernimento e presença';
+}
+
+/**
+ * Hash determinístico simples para desduplicação reprodutível
+ */
+function stableHash(input: string): number {
+  let hash = 0;
+  for (let i = 0; i < input.length; i++) {
+    hash = (hash * 31 + input.charCodeAt(i)) % 1000003;
+  }
+  return Math.abs(hash);
+}
+
+/**
+ * Remove qualquer bullet, hífen ou numeração inicial de uma linha
+ */
+function stripListPrefixes(line: string): string {
+  return line
+    .replace(/^\s*(?:[-–—•*·]+|\d+[\.\)\-])\s*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Calibra o parágrafo principal `focoMensal` para pousar rigorosamente entre 360 e 400 caracteres,
+ * preservando TODAS as 3 sentenças base (Abertura + Sol/Lua + Ascendente/Idade).
+ */
+function fitFocoMensalToRange(
+  coreSentences: string[],
+  tailCandidates: string[],
+  min = BUSSOLA_LIMITS.focoMensal.min,
+  max = BUSSOLA_LIMITS.focoMensal.max
+): string {
+  const cleanJoin = (arr: string[]) =>
+    arr
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const base = cleanJoin(coreSentences);
+  if (base.length >= min && base.length <= max) {
+    return base;
+  }
+
+  // Se o núcleo já estiver acima de max (raro), faz ajuste fino sem remover Sol/Lua/Ascendente
+  if (base.length > max) {
+    const compacted = base
+      .replace(/, em sintonia com [^\.]+/g, '')
+      .replace(/ com calma e presença/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (compacted.length >= min && compacted.length <= max) {
+      return compacted;
+    }
+    if (compacted.length < min) {
+      return fitFocoMensalToRange([compacted], tailCandidates, min, max);
+    }
+    return compacted.slice(0, max - 1).replace(/\s+\S*$/, '') + '.';
+  }
+
+  // Se está abaixo de min, escolhe uma cauda natural cuja soma caia exatamente em [360, 400]
+  const orderedTails = [
+    ...tailCandidates,
+    'Vale caminhar com calma.',
+    'Respeite seu ritmo agora.',
+    'Siga com presença e leveza.',
+    'Escolha clareza sem pressa.',
+    'Honre seus limites neste mês.',
+    'Escute seu tempo com serenidade.',
+    'Pequenos passos sustentam a fase.',
+    'Cada escolha consciente fortalece o mês.',
+    'Permita que a constância guie suas ações.',
+    'Confie na simplicidade para ganhar fôlego.',
+    'Priorizar o essencial devolve paz e direção.',
+    'Cuidar do ritmo abre espaço para mais fluidez.',
+    'O momento convida a pausas conscientes e verdade.',
+    'Manter acordos simples traz tranquilidade aos dias.',
+    'Tratar sua energia com zelo favorece passos firmes.',
+    'Trocar a pressa por constância traz alívio real agora.',
+    'Acolher o que importa simplifica decisões do mês inteiro.',
+    'Escutar o próprio ritmo evita desgastes e fortalece a clareza.',
+    'Dar atenção ao básico bem feito sustenta escolhas mais maduras.',
+    'Respirar antes de reagir abre espaço para respostas muito mais leves.',
+    'Caminhar sem pressa e com limites claros favorece um mês bem mais sereno.'
+  ];
+
+  for (const tail of orderedTails) {
+    const candidate = cleanJoin([base, tail]);
+    if (candidate.length >= min && candidate.length <= max) {
+      return candidate;
+    }
+  }
+
+  // Se ainda precisar de duas caudas curtas combinadas
+  for (let i = 0; i < orderedTails.length; i++) {
+    const first = cleanJoin([base, orderedTails[i]]);
+    if (first.length < min) {
+      for (let j = i + 1; j < orderedTails.length; j++) {
+        const second = cleanJoin([first, orderedTails[j]]);
+        if (second.length >= min && second.length <= max) {
+          return second;
+        }
+      }
+    }
+  }
+
+  // Fallback preciso
+  const best = cleanJoin([base, orderedTails[orderedTails.length - 1]]);
+  if (best.length <= max) return best;
+  const cut = best.slice(0, max - 1);
+  const sp = cut.lastIndexOf(' ');
+  return `${cut.slice(0, sp).replace(/[,;:\s]+$/, '')}.`;
+}
+
+/**
+ * Calibra frase curta (Dias Astrais, Dias de Atenção ou Pergunta para o Diário) dentro de [min, max]
+ */
+function fitShortTextToRange(text: string, min: number, max: number, endChar: '.' | '?' = '.'): string {
+  let clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean.endsWith(endChar)) {
+    clean = `${clean.replace(/[\.\?!]+$/, '')}${endChar}`;
+  }
+  if (clean.length >= min && clean.length <= max) return clean;
+
+  if (clean.length > max) {
+    const cut = clean.slice(0, max - 1);
+    const sp = cut.lastIndexOf(' ');
+    return `${cut.slice(0, sp > min - 5 ? sp : max - 1).replace(/[,;:\s]+$/, '')}${endChar}`;
+  }
+
+  const base = clean.slice(0, -1);
+  const pad = endChar === '?' ? ' neste momento da rotina?' : ' com calma e atenção.';
+  const extended = `${base}${pad}`;
+  if (extended.length <= max) return extended;
+  const cut = extended.slice(0, max - 1);
+  const sp = cut.lastIndexOf(' ');
+  return `${cut.slice(0, sp).replace(/[,;:\s]+$/, '')}${endChar}`;
 }
 
 /**
@@ -109,7 +570,10 @@ export function getBussolaTransitosList(): AstrologicalTransitMonth[] {
       console.warn('Erro ao ler trânsitos do localStorage:', e);
     }
   }
-  return bussolaTransitosData as AstrologicalTransitMonth[];
+  return (bussolaTransitosData as any[]).map((t) => ({
+    ...t,
+    interpretacaoMes: t.interpretacaoMes || t.primeiraQuinzena || t.aspectosRaw || ''
+  })) as AstrologicalTransitMonth[];
 }
 
 /**
@@ -151,11 +615,15 @@ export function getBussolaItemsList(competencia?: string, tipo?: BussolaType): B
   }
 
   if (!all || all.length === 0) {
-    all = (bussolaTextosBaseData as any[]).map((t, idx) => ({
+    all = (bussolaTextosBaseData as any[]).map((t) => ({
       ...t,
       tipo: t.tipo || 'pessoal',
       gerarStatus: t.gerarStatus || 'gerado',
-      focoMensal: t.focoMensal || (t.focoPrimeiraQuinzena && t.focoSegundaQuinzena ? `${t.focoPrimeiraQuinzena} ${t.focoSegundaQuinzena}` : t.focoPrimeiraQuinzena || '')
+      focoMensal:
+        t.focoMensal ||
+        (t.focoPrimeiraQuinzena && t.focoSegundaQuinzena
+          ? `${t.focoPrimeiraQuinzena} ${t.focoSegundaQuinzena}`
+          : t.focoPrimeiraQuinzena || '')
     })) as BussolaItem[];
     if (typeof window !== 'undefined') {
       localStorage.setItem(LOCAL_STORAGE_ITENS, JSON.stringify(all));
@@ -163,7 +631,11 @@ export function getBussolaItemsList(competencia?: string, tipo?: BussolaType): B
   } else {
     all = all.map((item) => ({
       ...item,
-      focoMensal: item.focoMensal || (item.focoPrimeiraQuinzena && item.focoSegundaQuinzena ? `${item.focoPrimeiraQuinzena} ${item.focoSegundaQuinzena}` : item.focoPrimeiraQuinzena || '')
+      focoMensal:
+        item.focoMensal ||
+        (item.focoPrimeiraQuinzena && item.focoSegundaQuinzena
+          ? `${item.focoPrimeiraQuinzena} ${item.focoSegundaQuinzena}`
+          : item.focoPrimeiraQuinzena || '')
     }));
   }
 
@@ -175,15 +647,33 @@ export function getBussolaItemsList(competencia?: string, tipo?: BussolaType): B
 }
 
 /**
- * Salva ou atualiza um item de Bússola
+ * Salva ou atualiza um item de Bússola (sanitizando prefixos de lista e palavra de ordem)
  */
 export function saveBussolaItem(item: BussolaItem): BussolaItem {
   const current = getBussolaItemsList();
   const index = current.findIndex((b) => b.id === item.id);
   let updated: BussolaItem[];
 
-  const itemToSave = {
+  const cleanCuidados = (item.cuidados || '')
+    .split('\n')
+    .map((l) => stripListPrefixes(l))
+    .filter(Boolean)
+    .join('\n');
+
+  const cleanDirecionamento = (item.direcionamentoPratico || '')
+    .split('\n')
+    .map((l) => stripListPrefixes(l))
+    .filter(Boolean)
+    .join('\n');
+
+  const cleanPalavra = (item.palavraOrdem || 'Clareza').trim().split(/\s+/)[0] || 'Clareza';
+
+  const itemToSave: BussolaItem = {
     ...item,
+    focoMensal: (item.focoMensal || '').trim(),
+    cuidados: cleanCuidados,
+    direcionamentoPratico: cleanDirecionamento,
+    palavraOrdem: cleanPalavra,
     updatedAt: new Date().toISOString()
   };
 
@@ -201,81 +691,545 @@ export function saveBussolaItem(item: BussolaItem): BussolaItem {
 }
 
 /**
- * Palavras de Ordem tradicionais da Casa 6
+ * =========================================================================
+ * BANCOS DE VARIAÇÃO CALIBRADOS (TODAS AS LINHAS NATIVAMENTE EM 60–70 CHARS)
+ * =========================================================================
  */
-const PALAVRAS_DE_ORDEM = [
-  'Segurança',
-  'Discernimento',
-  'Posicionamento',
-  'Renovação',
-  'Foco',
-  'Limite',
-  'Paciência',
-  'Leveza',
-  'Autonomia',
-  'Presença',
-  'Autoestima',
-  'Estrutura',
-  'Pragmatismo',
-  'Descanso',
-  'Firmeza',
-  'Centramento',
-  'Clareza',
-  'Direção',
-  'Confiança',
-  'Cuidado'
-];
+
+function getCuidadosPool(tipo: BussolaType, ageBracket: AgeBracket, gender: GenderMode): string[] {
+  const atentoPhrase = flex(
+    gender,
+    'Fique atenta aos sinais de cansaço antes de esticar sua rotina.',
+    'Fique atento aos sinais de cansaço antes de esticar sua rotina.',
+    'Observe seus sinais de cansaço antes de esticar a sua rotina.'
+  );
+
+  const universalPessoal = [
+    'Evite guardar incômodos cotidianos apenas para manter paz aparente.',
+    'Observe quando o excesso de tarefas rouba o tempo do seu descanso.',
+    'Reduza a autocobrança rígida nos detalhes pequenos da sua rotina.',
+    'Pense duas vezes antes de assumir demandas que pertencem a outros.',
+    'Atenção para não apressar decisões quando o cansaço estiver alto.',
+    'Evite transformar divergências simples em desgaste desnecessário.',
+    'Cuide para não prometer mais presença do que sua energia comporta.',
+    atentoPhrase,
+    'Não deixe conversas importantes para depois por medo de atrito.',
+    'Evite comparar o seu ritmo pessoal com a pressa das outras pessoas.'
+  ];
+
+  const universalAmorosa = [
+    'Evite transformar diálogos de alinhamento em cobranças muito duras.',
+    'Cuidado para não projetar nos vínculos inseguranças bem internas.',
+    'Observe se você cede demais apenas para evitar um atrito simples.',
+    'Evite ler silêncios breves como distância sem perguntar antes.',
+    'Não adie combinados claros nos vínculos esperando adivinhação.',
+    'Atenção para não confundir cuidado genuíno com excesso de controle.',
+    'Respeite o tempo de resposta nas conexões sem alimentar ansiedade.',
+    'Evite aceitar trocas desequilibradas por receio de desagradar.',
+    'Cuide do tom das palavras quando a sensibilidade estiver elevada.',
+    'Observe se suas expectativas nas parcerias foram bem comunicadas.'
+  ];
+
+  const universalProfissional = [
+    'Evite dispersar sua energia em frentes demais sem definir o foco.',
+    'Cuidado para não assumir afazeres extras sem revisar seu tempo.',
+    'Contenha a pressa ansiosa de exigir retorno imediato nos projetos.',
+    'Evite adiar decisões práticas esperando condições bem perfeitas.',
+    'Atenção para não confundir produtividade com excesso de ocupação.',
+    'Não deixe acordos sobre projetos ou entregas sem registro claro.',
+    'Observe se a autocrítica excessiva trava o seu reconhecimento.',
+    'Evite responder demandas fora do horário reservado ao descanso.',
+    'Cuidado para não diminuir o valor do que você faz com constância.',
+    'Fique longe de disputas de vaidade que drenam o foco das metas.'
+  ];
+
+  const ageExtras: Record<AgeBracket, string[]> = {
+    '20-30': [
+      'Evite exigir respostas definitivas enquanto testa novos caminhos.',
+      'Atenção para não trocar a construção da sua base por pressa alheia.'
+    ],
+    '31-59': [
+      'Observe onde o acúmulo de papéis comprime o seu espaço pessoal.',
+      'Evite sustentar agendas apertadas sem pausas reais para respirar.'
+    ],
+    '60+': [
+      'Preserve sua vitalidade dizendo não a compromissos desgastantes.',
+      'Evite abrir mão da sua autonomia para atender cobranças externas.'
+    ],
+    ausente: [
+      'Evite deixar o cansaço mental ditar o tom das suas trocas diárias.',
+      'Observe quais hábitos simples pedem ajuste para gerar mais leveza.'
+    ]
+  };
+
+  const base =
+    tipo === 'amorosa'
+      ? universalAmorosa
+      : tipo === 'profissional'
+      ? universalProfissional
+      : universalPessoal;
+
+  return [...base, ...ageExtras[ageBracket]].map((l) => stripListPrefixes(l));
+}
+
+function getPassosPool(tipo: BussolaType, ageBracket: AgeBracket): string[] {
+  const universalPessoal = [
+    'Envie uma mensagem clara para alinhar um assunto pendente hoje.',
+    'Organize uma gaveta ou canto da casa que acumula excessos à toa.',
+    'Reserve trinta minutos à noite longe das telas para descansar bem.',
+    'Anote em um papel as três prioridades reais desta semana com calma.',
+    'Faça uma caminhada leve ou alongamento para soltar a tensão física.',
+    'Revise seus compromissos do mês e libere um bloco livre na agenda.',
+    'Beba água com regularidade e respeite seus horários de refeição.',
+    'Tire quinze minutos em silêncio para ouvir o que seu corpo pede.',
+    'Resolva hoje uma pendência pequena que ocupa sua cabeça sem razão.',
+    'Escolha uma atividade prazerosa na semana apenas para desfrutar.'
+  ];
+
+  const universalAmorosa = [
+    'Expresse uma necessidade afetiva com delicadeza e sem cobranças.',
+    'Faça um gesto simples de carinho para alguém querido na rotina.',
+    'Convide uma pessoa de confiança para um papo tranquilo e presente.',
+    'Escreva quais combinados trazem segurança e leveza aos vínculos.',
+    'Reserve uma noite da semana para cuidar da autoestima com prazer.',
+    'Pratique a escuta atenta em uma troca próxima sem interromper.',
+    'Agradeça de forma sincera por um apoio recebido nos últimos dias.',
+    'Estabeleça com gentileza um limite necessário em um vínculo atual.',
+    'Retome o contato com uma amizade querida que faz bem ao coração.',
+    'Dedique um tempo sem pressa para nutrir suas conexões próximas.'
+  ];
+
+  const universalProfissional = [
+    'Documente com clareza os próximos combinados de um projeto atual.',
+    'Organize suas metas pessoais do mês em três etapas bem viáveis.',
+    'Defina um horário fixo para encerrar afazeres e respeite a pausa.',
+    'Revise suas pendências práticas e priorize o que dá mais retorno.',
+    'Reserve um bloco de foco sem interrupções para concluir entregas.',
+    'Liste três conquistas recentes para reconhecer seu próprio valor.',
+    'Ajuste seu cronograma semanal deixando margem para imprevistos.',
+    'Compartilhe uma ideia ou projeto com alguém de confiança e troque.',
+    'Simplifique uma tarefa repetitiva da rotina para ganhar fôlego.',
+    'Separe uma hora na semana para estudar um tema útil aos projetos.'
+  ];
+
+  const ageExtras: Record<AgeBracket, string[]> = {
+    '20-30': [
+      'Teste uma nova forma de organizar sua rotina e avalie os ganhos.',
+      'Anote um aprendizado prático desta semana para firmar sua base.'
+    ],
+    '31-59': [
+      'Delegue ou adie uma tarefa secundária para proteger seu descanso.',
+      'Revise suas prioridades mensais equilibrando rotina e tempo livre.'
+    ],
+    '60+': [
+      'Dedique tempo a um projeto pessoal guiado por prazer e vitalidade.',
+      'Inclua na semana um encontro leve com pessoas que trazem alegria.'
+    ],
+    ausente: [
+      'Adote um hábito simples de organização que traga calma aos dias.',
+      'Cuide da qualidade do sono criando um ritual tranquilo à noite.'
+    ]
+  };
+
+  const base =
+    tipo === 'amorosa'
+      ? universalAmorosa
+      : tipo === 'profissional'
+      ? universalProfissional
+      : universalPessoal;
+
+  return [...base, ...ageExtras[ageBracket]].map((l) => stripListPrefixes(l));
+}
+
+function getPerguntasPool(tipo: BussolaType, ageBracket: AgeBracket, gender: GenderMode): string[] {
+  const escutado = flex(gender, 'escutada', 'escutado', 'com escuta genuína');
+  const respeitado = flex(gender, 'respeitada', 'respeitado', 'com respeito real');
+  const sobrecarregado = flex(gender, 'sobrecarregada', 'sobrecarregado', 'em sobrecarga');
+
+  const pessoal = [
+    'Onde você tem buscado controlar cada detalhe da rotina quando o momento convida a respirar, confiar no seu ritmo e soltar excessos?',
+    `Qual limite simples, se colocado com firmeza neste mês, abriria mais espaço para você descansar sem se sentir ${sobrecarregado}?`,
+    'O que na sua rotina atual ainda faz sentido para quem você é hoje e o que pede um encerramento gentil para abrir novo fôlego?',
+    'Quando você escuta o cansaço do seu corpo com honestidade, qual prioridade real pede sua atenção antes de todas as outras?',
+    'De que maneira você pode honrar a própria verdade nas conversas cotidianas sem precisar se justificar o tempo inteiro?',
+    'Qual hábito simples, repetido com constância ao longo das próximas semanas, tende a devolver mais paz e clareza para os seus dias?',
+    'Quais demandas você segue carregando no automático e que poderiam ser simplificadas agora para devolver leveza à sua semana?',
+    'Se você tratasse o próprio descanso como um compromisso inegociável neste ciclo, qual decisão prática tomaria ainda hoje?'
+  ];
+
+  const amorosa = [
+    `Em quais trocas afetivas você tem cedido além da conta e onde vale expressar com calma o que precisa para se sentir ${escutado}?`,
+    'Quanto do que você espera dos seus vínculos próximos já foi dito com clareza e quanto ainda aguarda um combinado franco e maduro?',
+    'O que muda na qualidade das suas parcerias quando você escolhe presença e escuta verdadeira em vez de antecipar cenários de defesa?',
+    'Quais conexões nutrem genuinamente o seu bem-estar hoje e como você pode cultivar esses vínculos com mais leveza e reciprocidade?',
+    'Onde você pode praticar o cuidado com quem importa sem abrir mão da sua individualidade, do seu espaço e da sua paz emocional?',
+    `Qual conversa sincera, conduzida com serenidade, abre espaço para relações mais leves onde você se sinta ${respeitado} por inteiro?`,
+    'De que forma você pode equilibrar entrega e autonomia nas suas relações próximas sem esperar que o outro adivinhe o que sente?',
+    'Qual gesto simples de sinceridade e afeto abriria espaço para mais confiança e proximidade nas suas conexões neste mês?'
+  ];
+
+  const profissional = [
+    'Onde você pode reconhecer com mais maturidade o valor do que realiza hoje sem depender da validação constante de quem está fora?',
+    'Qual projeto ou meta pessoal merece o melhor da sua energia neste mês e o que pode ser simplificado para liberar espaço na rotina?',
+    'De que maneira uma organização mais gentil e realista dos seus afazeres favorece entregas melhores sem comprometer a sua vitalidade?',
+    'Quais combinados práticos precisam de mais clareza agora para que seus projetos avancem com autonomia, foco e reconhecimento real?',
+    'O que ganha fôlego na sua trajetória quando você troca a pressa por constância e escolhe priorizar o que realmente gera resultado?',
+    'Qual talento ou repertório seu pede mais espaço de expressão neste ciclo para transformar esforço disperso em direção concreta?',
+    'Onde a exigência por perfeição tem atrasado seus planos e qual primeiro passo simples já coloca seu projeto em movimento real?',
+    'Como você pode estruturar seus horários e prioridades neste mês para entregar valor com constância e preservar o seu bem-estar?'
+  ];
+
+  const ageBonus: Record<AgeBracket, string> = {
+    '20-30':
+      'Quais experimentos e aprendizados desta fase merecem mais paciência para que você construa uma base sólida no seu próprio tempo?',
+    '31-59':
+      'Como reorganizar suas prioridades neste mês para sustentar seus projetos e vínculos com presença, sem sacrificar o próprio descanso?',
+    '60+':
+      'Quais projetos pessoais, afetos e escolhas de autonomia merecem o centro do seu tempo agora para honrar sua vitalidade e legado?',
+    ausente:
+      'Qual pequeno ajuste na forma como você organiza seu tempo e comunica seus limites tende a trazer mais leveza para o mês inteiro?'
+  };
+
+  const list = tipo === 'amorosa' ? amorosa : tipo === 'profissional' ? profissional : pessoal;
+  return [...list, ageBonus[ageBracket]].map((q) => fitShortTextToRange(q, 120, 160, '?'));
+}
 
 /**
- * Motor Gerador no Estilo Editorial e Visceral da Bianca Tófoli
- * Gera os 8 campos oficiais para Bússola Pessoal, Amorosa ou Profissional
+ * Cria um novo contexto de controle de desduplicação para geração em lote (Regra 6)
+ */
+export function createBatchGenerationContext(): BatchGenerationContext {
+  return {
+    ascCounts: {},
+    usedOpeningIds: new Set<string>(),
+    usedQuestionIds: new Set<string>(),
+    usedCuidadosCombos: new Set<string>(),
+    usedPassosCombos: new Set<string>(),
+    usedFocoSignatures: new Set<string>(),
+    usedPalavrasByAsc: {}
+  };
+}
+
+/**
+ * Seleciona 3 itens únicos de um pool com variação deliberada para evitar clones (Regra 6)
+ */
+function pickThreeDistinctLines(
+  pool: string[],
+  seed: number,
+  usedCombos?: Set<string>
+): string {
+  const n = pool.length;
+  if (n <= 3) return pool.slice(0, 3).join('\n');
+
+  for (let attempt = 0; attempt < n * 3; attempt++) {
+    const i1 = (seed + attempt) % n;
+    const i2 = (i1 + 2 + (attempt % Math.max(1, n - 3))) % n;
+    let i3 = (i2 + 3 + Math.floor(attempt / 2)) % n;
+    while (i3 === i1 || i3 === i2) {
+      i3 = (i3 + 1) % n;
+    }
+    const key = [i1, i2, i3].sort((a, b) => a - b).join('-');
+    if (!usedCombos || !usedCombos.has(key)) {
+      usedCombos?.add(key);
+      return [pool[i1], pool[i2], pool[i3]].join('\n');
+    }
+  }
+
+  const a = seed % n;
+  const b = (seed + 1) % n;
+  const c = (seed + 2) % n;
+  return [pool[a], pool[b], pool[c]].join('\n');
+}
+
+/**
+ * Monta 12 aberturas concisas, anti-determinísticas e gramaticalmente naturais (sem clones)
+ */
+function buildOpeningVariations(
+  apelido: string,
+  casa: number,
+  houseTheme: string,
+  biancaTheme: string,
+  tipo: BussolaType
+): string[] {
+  if (tipo === 'amorosa') {
+    return [
+      `${apelido}, o céu do mês abre espaço para ${houseTheme} na Casa ${casa}.`,
+      `${apelido}, este ciclo favorece ${houseTheme} na sua Casa ${casa} com mais verdade.`,
+      `${apelido}, os movimentos do mês convidam você a cuidar de ${houseTheme} (Casa ${casa}).`,
+      `${apelido}, a leitura mensal traz fôlego para ${biancaTheme} e ${houseTheme} (Casa ${casa}).`,
+      `${apelido}, sua Casa ${casa} ganha destaque agora e pede atenção com ${houseTheme}.`,
+      `${apelido}, com o foco na Casa ${casa}, o período tende a favorecer ${houseTheme}.`,
+      `${apelido}, o mês cria terreno fértil para alinhar ${houseTheme} na sua Casa ${casa}.`,
+      `${apelido}, este período sugere conversas mais serenas sobre ${houseTheme} (Casa ${casa}).`,
+      `${apelido}, sua Casa ${casa} se ilumina neste mês e convida a nutrir ${houseTheme}.`,
+      `${apelido}, o céu atual favorece escolhas afetivas mais claras em ${houseTheme} (Casa ${casa}).`,
+      `${apelido}, a energia da Casa ${casa} pede escuta gentil em torno de ${houseTheme}.`,
+      `${apelido}, este ciclo abre caminho para cultivar ${houseTheme} (Casa ${casa}) com leveza.`
+    ];
+  }
+
+  if (tipo === 'profissional') {
+    return [
+      `${apelido}, o céu do mês favorece organização voltada a ${houseTheme} na Casa ${casa}.`,
+      `${apelido}, este ciclo abre espaço para amadurecer ${houseTheme} (Casa ${casa}).`,
+      `${apelido}, a leitura mensal pede foco prático em ${houseTheme} e ${biancaTheme} (Casa ${casa}).`,
+      `${apelido}, sua Casa ${casa} ganha fôlego agora e convida a estruturar ${houseTheme}.`,
+      `${apelido}, os trânsitos tendem a iluminar ${houseTheme} na sua Casa ${casa} com calma.`,
+      `${apelido}, com a energia na Casa ${casa}, o mês sugere priorizar ${houseTheme}.`,
+      `${apelido}, este ciclo cria terreno fértil para fortalecer ${houseTheme} (Casa ${casa}).`,
+      `${apelido}, o período convida a conduzir ${houseTheme} (Casa ${casa}) com constância.`,
+      `${apelido}, sua Casa ${casa} entra em evidência e favorece clareza em ${houseTheme}.`,
+      `${apelido}, o céu atual pede atenção aos detalhes práticos de ${houseTheme} (Casa ${casa}).`,
+      `${apelido}, a movimentação na Casa ${casa} abre margem para revisar ${houseTheme}.`,
+      `${apelido}, este mês favorece passos consistentes voltados a ${houseTheme} (Casa ${casa}).`
+    ];
+  }
+
+  // pessoal
+  return [
+    `${apelido}, o céu do mês abre espaço para cuidar de ${houseTheme} na Casa ${casa}.`,
+    `${apelido}, este ciclo ganha fôlego na Casa ${casa} e convida a olhar ${houseTheme}.`,
+    `${apelido}, a leitura mensal pede atenção gentil com ${houseTheme} e ${biancaTheme} (Casa ${casa}).`,
+    `${apelido}, os movimentos celestes tendem a iluminar ${houseTheme} na sua Casa ${casa}.`,
+    `${apelido}, sua Casa ${casa} ganha destaque agora e favorece ajustes em ${houseTheme}.`,
+    `${apelido}, com o foco na Casa ${casa}, o mês sugere simplificar ${houseTheme}.`,
+    `${apelido}, este período cria terreno fértil para reorganizar ${houseTheme} (Casa ${casa}).`,
+    `${apelido}, o céu convida a conduzir ${houseTheme} (Casa ${casa}) sem pressa excessiva.`,
+    `${apelido}, sua Casa ${casa} se destaca neste mês e pede presença em ${houseTheme}.`,
+    `${apelido}, a energia do período favorece escolhas mais leves em ${houseTheme} (Casa ${casa}).`,
+    `${apelido}, o mês traz convite claro para equilibrar ${houseTheme} na sua Casa ${casa}.`,
+    `${apelido}, este ciclo abre margem para renovar ${houseTheme} (Casa ${casa}) com serenidade.`
+  ];
+}
+
+/**
+ * Motor Gerador Calibrado no Estilo Editorial da Bianca Tófoli (7 Diretrizes Oficiais)
  */
 export function generateBussolaContentForClient(
   contact: CRMContactDetail,
   transit: AstrologicalTransitMonth,
-  tipo: BussolaType = 'pessoal'
+  tipo: BussolaType = 'pessoal',
+  batchCtx?: BatchGenerationContext
 ): BussolaItem {
-  const nomeCompleto = contact.fullName || `${contact.nome} ${contact.sobrenome || ''}`.trim() || 'Cliente';
-  const apelido = contact.apelido || contact.nome || nomeCompleto.split(' ')[0] || 'Querida';
-  const sol = contact.sol || 'Touro';
-  const lua = contact.lua || 'Escorpião';
-  const asc = contact.ascendente || 'Virgem';
+  const nomeCompleto =
+    contact.fullName || `${contact.nome || ''} ${contact.sobrenome || ''}`.trim() || 'Consulente';
+  const apelido =
+    (contact.apelido || '').trim() ||
+    (contact.nome || '').trim() ||
+    nomeCompleto.split(' ')[0] ||
+    'Você';
 
-  const primaryTransitSign = extractPrimarySignFromTransit(transit.primeiraQuinzena || transit.aspectosRaw);
+  // Regra 4: Leitura obrigatória da coluna de gênero (nunca chutar)
+  const genderMode = resolveGenderMode(contact.genero);
+  const generoCalibrado = formatGenderLabel(genderMode);
+
+  // Regra 3: Leitura / cálculo da idade e faixa etária
+  const idadeCalibrada = resolveContactAge(contact);
+  const faixaEtaria = resolveAgeBracket(idadeCalibrada);
+
+  // Tríade obrigatória (Sol + Lua + Ascendente)
+  const sol = normalizeSign(contact.sol, 'Touro');
+  const lua = normalizeSign(contact.lua, 'Escorpião');
+  const asc = normalizeSign(contact.ascendente, 'Virgem');
+
+  const transitSourceText = `${transit.interpretacaoMes || ''} ${transit.aspectosRaw || ''} ${transit.primeiraQuinzena || ''} ${transit.segundaQuinzena || ''}`;
+  const primaryTransitSign = extractPrimarySignFromTransit(transitSourceText);
   const casaAtivada = calculateBussolaHouse(asc, primaryTransitSign);
+  const houseInfo = HOUSE_THEMES[casaAtivada] || HOUSE_THEMES[1];
+  const houseTheme = houseInfo[tipo];
+  const biancaTheme = extractBiancaTheme(transit);
+  const dates = extractDatesFromTransit(transit);
 
+  // Controle de desduplicação em lote para perfis com mesmo Ascendente (Regra 6)
+  const ascKey = `${tipo}_${asc}_C${casaAtivada}`;
+  const ascOccurrence = batchCtx ? batchCtx.ascCounts[ascKey] || 0 : 0;
+  if (batchCtx) {
+    batchCtx.ascCounts[ascKey] = ascOccurrence + 1;
+  }
+
+  const personalSeed =
+    stableHash(`${nomeCompleto}|${sol}|${lua}|${asc}|${transit.competencia}|${tipo}|${ascOccurrence}`) +
+    ascOccurrence * 13;
+
+  // 1. Abertura variada sem clones
+  const openings = buildOpeningVariations(apelido, casaAtivada, houseTheme, biancaTheme, tipo);
+  let openingIdx = personalSeed % openings.length;
+  if (batchCtx) {
+    for (let i = 0; i < openings.length; i++) {
+      const idx = (personalSeed + i) % openings.length;
+      const opKey = `${ascKey}_op_${idx}`;
+      if (!batchCtx.usedOpeningIds.has(opKey)) {
+        batchCtx.usedOpeningIds.add(opKey);
+        openingIdx = idx;
+        break;
+      }
+    }
+  }
+
+  // 2. Cruzamento obrigatório de Sol + Lua (conciso para sempre preservar Ascendente dentro de 360–400 chars)
+  const solNuance = SUN_NUANCE[sol];
+  const luaNuance = MOON_NUANCE[lua];
+  const ascNuance = ASC_NUANCE[asc];
+
+  const triadSentences = [
+    `Seu Sol em ${sol} traz ${solNuance}, enquanto a Lua em ${lua} pede ${luaNuance}.`,
+    `Com Sol em ${sol} e Lua em ${lua}, vale equilibrar ${solNuance} e ${luaNuance}.`,
+    `A soma do Sol em ${sol} com a Lua em ${lua} favorece unir ${solNuance} com ${luaNuance}.`,
+    `Enquanto seu Sol em ${sol} ativa ${solNuance}, a Lua em ${lua} busca ${luaNuance}.`,
+    `Unir ${solNuance} do Sol em ${sol} com ${luaNuance} da Lua em ${lua} traz direção.`
+  ];
+
+  // 3. Sentença do Ascendente + Calibragem por Idade/Fase (SEMPRE nomeia "Ascendente em ${asc}")
+  const ageGuidanceByBracket: Record<AgeBracket, string[]> = {
+    '20-30': [
+      `Pelo Ascendente em ${asc}, o período favorece experimentação e construção de base com ${ascNuance}.`,
+      `No seu Ascendente em ${asc}, vale aprender na prática usando ${ascNuance} sem pressa externa.`,
+      `Com Ascendente em ${asc}, este ciclo convida a testar caminhos e firmar sua base com ${ascNuance}.`
+    ],
+    '31-59': [
+      `Pelo Ascendente em ${asc}, o céu sugere filtrar prioridades com ${ascNuance} para sustentar sua rotina.`,
+      `No seu Ascendente em ${asc}, agir com ${ascNuance} ajuda a equilibrar demandas sem perder o descanso.`,
+      `Com Ascendente em ${asc}, vale aplicar ${ascNuance} para proteger foco e clareza no dia a dia.`
+    ],
+    '60+': [
+      `Pelo Ascendente em ${asc}, o ciclo favorece autonomia, vitalidade e projetos pessoais com ${ascNuance}.`,
+      `No seu Ascendente em ${asc}, vale priorizar bem-estar, legado e vínculos com ${ascNuance}.`,
+      `Com Ascendente em ${asc}, o mês convida a honrar seu tempo, vitalidade e escolhas com ${ascNuance}.`
+    ],
+    ausente: [
+      `Pelo Ascendente em ${asc}, o momento convida a cuidar da rotina e comunicação com ${ascNuance}.`,
+      `No seu Ascendente em ${asc}, agir com ${ascNuance} favorece organização simples e autocuidado diário.`,
+      `Com Ascendente em ${asc}, vale respeitar limites claros na rotina usando ${ascNuance}.`
+    ]
+  };
+  const ageOptions = ageGuidanceByBracket[faixaEtaria];
+
+  const tailPool = [
+    'Caminhe no seu ritmo, escolhendo clareza em vez de pressa.',
+    'Respeitar limites simples abre espaço para mais fluidez agora.',
+    'Pequenos acordos claros tendem a trazer serenidade aos dias.',
+    'Honrar o que importa devolve fôlego e direção prática ao mês.',
+    'Permita que a constância suave guie suas próximas escolhas.',
+    'Escutar o próprio tempo favorece passos mais firmes e leves.',
+    'Trocar a pressa por atenção real sustenta um ciclo mais calmo.',
+    'Priorizar o essencial libera espaço mental para respirar melhor.'
+  ];
+
+  // Escolhe combinação única de (abertura, tríade, ascendente/idade, cauda) para ZERO clones no lote
   let focoMensal = '';
-  let cuidados = '';
-  let diasAstrais = '';
-  let diasAtencao = '';
-  let direcionamento = '';
-  let perguntaDiario = '';
-  let palavraOrdem = PALAVRAS_DE_ORDEM[Math.abs((contact.nome.length + casaAtivada) % PALAVRAS_DE_ORDEM.length)];
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const op = openings[(openingIdx + attempt) % openings.length];
+    const tr = triadSentences[(personalSeed + ascOccurrence + attempt) % triadSentences.length];
+    const ag = ageOptions[(personalSeed + ascOccurrence + Math.floor(attempt / 2)) % ageOptions.length];
+    const rotatedTails = [
+      ...tailPool.slice((personalSeed + attempt) % tailPool.length),
+      ...tailPool.slice(0, (personalSeed + attempt) % tailPool.length)
+    ];
 
-  if (tipo === 'pessoal') {
-    focoMensal = `${apelido}, este mês chega destrancando as principais pendências da sua Casa ${casaAtivada}. O que estava engasgado na sua garganta ganha palavras firmes, discernimento e acolhimento. Seu Ascendente em ${asc} busca ordem na rotina, enquanto a sua Lua em ${lua} precisa aprender a não engolir sapos só para manter uma falsa harmonia ao redor. Os movimentos celestes do mês iluminam as suas prioridades reais e exigem presença consciente no seu próprio ritmo. Com o seu Sol em ${sol}, pare de tentar abraçar o mundo ou resolver a vida de todo mundo na marra: cuide da sua estrutura diária, honre os seus limites e faça da sua paz inegociável.`;
-    cuidados = `Não engula incômodos na rotina apenas para evitar conflitos na casa.\nEvite assumir tarefas extras dos outros achando que dá conta de tudo.\nPare de se chicotear exigindo perfeição em cada detalhe do dia a dia.`;
-    diasAstrais = `13 e 22/11: Acordos saem e a energia física se renova. Mande a mensagem pendente.`;
-    diasAtencao = `09 e 24/11: Tensão nas conversas e mente acelerada. Saia de fininho da confusão.`;
-    direcionamento = `Mande aquela mensagem clara resolvendo uma pendência antiga de conversa.\nOrganize uma gaveta ou armário que estava virando depósito de bagunça.\nSepare pelo menos trinta minutos à noite para ficar offline e em silêncio.`;
-    perguntaDiario = `O que você tem tanto medo de perder quando tenta controlar tudo ao seu redor em vez de respirar e confiar no seu próprio valor?`;
-  } else if (tipo === 'amorosa') {
-    focoMensal = `${apelido}, o céu deste mês joga um holofote transparente nas suas relações e na verdade dos seus acordos afetivos. Com a forte ativação na Casa ${casaAtivada}, não dá mais para empurrar desconfortos para debaixo do tapete. Sua Lua em ${lua} busca segurança e reciprocidade genuína, enquanto o Sol em ${sol} pede lealdade aos seus valores mais profundos. O momento pede coragem para abrir o coração em conversas francas e sem joguinhos. Com seu Ascendente em ${asc}, evite transformar pequenos desgastes em tempestades: o amor maduro não exige que você se anule para ser escolhida, mas sim que você construa intimidade com presença, respeito e escuta real.`;
-    cuidados = `Não transforme conversas de alinhamento afetivo em tribunais de acusação.\nCuidado para não projetar no parceiro inseguranças que são apenas suas.\nPare de aceitar migalhas de atenção só por medo da solidão ou do vazio.`;
-    diasAstrais = `14 e 23/11: Harmonia a dois e diálogos curativos. Proponha um momento a dois.`;
-    diasAtencao = `08 e 25/11: Clima inflamado nas trocas e suscetibilidade. Respire antes de responder.`;
-    direcionamento = `Fale uma necessidade emocional sua com delicadeza e sem tom de cobrança.\nFaça um gesto de afeto despretensioso para quem caminha ao seu lado.\nReserve uma noite da semana para cuidar exclusivamente da sua autoestima.`;
-    perguntaDiario = `Quanto do que você cobra na relação é uma necessidade real de parceria e quanto é apenas carência disfarçada de controle?`;
-    palavraOrdem = 'Acolhimento';
-  } else {
-    // profissional
-    focoMensal = `${apelido}, este mês exige ordem cirúrgica, maturidade estratégica e clareza na entrega do seu valor profissional. A ativação direta na sua Casa ${casaAtivada} destrava negociações emperradas e traz o momento ideal para reposicionar os seus serviços e projetos. Com o Sol em ${sol} e o Ascendente em ${asc}, você carrega uma autoridade natural; pare de se apequenar ou aceitar remunerações injustas por mero receio de incomodar. Sua Lua em ${lua} exige que você construa um território de trabalho onde seja genuinamente respeitada. Faça combinados formais, organize o seu cronograma com disciplina e canalize sua energia para onde há retorno concreto.`;
-    cuidados = `Evite disputas de ego no ambiente de trabalho para provar que tem razão.\nNão assuma responsabilidades executivas de terceiros sem a devida remuneração.\nContenha a pressa ansiosa de querer ver todos os resultados para ontem.`;
-    diasAstrais = `12 e 26/11: Portas profissionais abertas e metas alinhadas. Agende a reunião chave.`;
-    diasAtencao = `10 e 24/11: Sobrecarga na equipe e cobranças pesadas. Mantenha a cabeça fria.`;
-    direcionamento = `Alinhe uma expectativa profissional em uma conversa franca e documentada.\nRevise e estruture o seu cronograma de entregas dos próximos quinze dias.\nFeche a agenda no horário exato e proíba-se de responder demandas no descanso.`;
-    perguntaDiario = `Onde você está hesitando em assumir o seu valor profissional por puro medo do peso que a sua própria autoridade carrega?`;
-    palavraOrdem = 'Posicionamento';
+    const candidate = fitFocoMensalToRange(
+      [op, tr, ag],
+      rotatedTails,
+      BUSSOLA_LIMITS.focoMensal.min,
+      BUSSOLA_LIMITS.focoMensal.max
+    );
+
+    const sig = candidate.replace(apelido, '__NAME__');
+    if (!batchCtx || !batchCtx.usedFocoSignatures.has(sig) || attempt === 23) {
+      batchCtx?.usedFocoSignatures.add(sig);
+      focoMensal = candidate;
+      break;
+    }
+  }
+
+  // 4. Cuidados (exatamente 3 linhas de 60–70 chars, sem bullets/hífens, sem clones)
+  const cuidadosPool = getCuidadosPool(tipo, faixaEtaria, genderMode);
+  const cuidados = pickThreeDistinctLines(cuidadosPool, personalSeed + 3, batchCtx?.usedCuidadosCombos);
+
+  // 5. Direcionamento Prático (exatamente 3 linhas de 60–70 chars, sem bullets/hífens, sem clones)
+  const passosPool = getPassosPool(tipo, faixaEtaria);
+  const direcionamentoPratico = pickThreeDistinctLines(passosPool, personalSeed + 11, batchCtx?.usedPassosCombos);
+
+  // 6. Dias Astrais & Dias de Atenção (50–80 chars, datas reais do mês, anti-determinístico)
+  const astralTemplates =
+    tipo === 'amorosa'
+      ? [
+          `${dates.favorable}: Favorece trocas afetivas leves e escuta. Puxe conversa boa.`,
+          `${dates.favorable}: Abre espaço para combinados claros nos vínculos. Aproxime-se.`,
+          `${dates.favorable}: Ganha fôlego a sintonia com pessoas queridas. Celebre junto.`
+        ]
+      : tipo === 'profissional'
+      ? [
+          `${dates.favorable}: Favorece foco em metas e organização. Avance em um projeto.`,
+          `${dates.favorable}: Abre espaço para conversas produtivas e clareza. Alinhe etapas.`,
+          `${dates.favorable}: Ganha fôlego a entrega prática e reconhecimento. Mostre valor.`
+        ]
+      : [
+          `${dates.favorable}: Favorece acordos serenos e clareza mental. Resolva pendências.`,
+          `${dates.favorable}: Abre espaço para reorganizar a rotina com leveza. Cuide de si.`,
+          `${dates.favorable}: Ganha fôlego sua disposição física e foco. Priorize o essencial.`
+        ];
+
+  const cautionTemplates =
+    tipo === 'amorosa'
+      ? [
+          `${dates.caution}: Pede atenção com ruídos nas trocas afetivas. Respire antes.`,
+          `${dates.caution}: Sugere cautela com cobranças apressadas. Prefira a calma.`,
+          `${dates.caution}: Convida ao recolhimento se o clima pesar. Escute primeiro.`
+        ]
+      : tipo === 'profissional'
+      ? [
+          `${dates.caution}: Pede atenção com excesso de demandas na agenda. Faça pausas.`,
+          `${dates.caution}: Sugere cautela ao fechar prazos apertados. Revise com calma.`,
+          `${dates.caution}: Convida a segurar a pressa em decisões práticas. Reavalie.`
+        ]
+      : [
+          `${dates.caution}: Pede atenção com mente acelerada e cansaço. Reduza o ritmo.`,
+          `${dates.caution}: Sugere cautela em conversas sensíveis. Evite reagir no calor.`,
+          `${dates.caution}: Convida ao silêncio e descanso físico. Proteja sua energia.`
+        ];
+
+  const diasAstrais = fitShortTextToRange(
+    astralTemplates[(personalSeed + ascOccurrence) % astralTemplates.length],
+    BUSSOLA_LIMITS.diasAstrais.min,
+    BUSSOLA_LIMITS.diasAstrais.max,
+    '.'
+  );
+
+  const diasAtencao = fitShortTextToRange(
+    cautionTemplates[(personalSeed + ascOccurrence) % cautionTemplates.length],
+    BUSSOLA_LIMITS.diasAtencao.min,
+    BUSSOLA_LIMITS.diasAtencao.max,
+    '.'
+  );
+
+  // 7. Pergunta para o Diário (120–160 chars, variada para evitar clones)
+  const perguntasPool = getPerguntasPool(tipo, faixaEtaria, genderMode);
+  let perguntaDiario = perguntasPool[(personalSeed + ascOccurrence) % perguntasPool.length];
+  if (batchCtx) {
+    for (let i = 0; i < perguntasPool.length; i++) {
+      const idx = (personalSeed + ascOccurrence + i) % perguntasPool.length;
+      const qKey = `${ascKey}_q_${idx}`;
+      if (!batchCtx.usedQuestionIds.has(qKey)) {
+        batchCtx.usedQuestionIds.add(qKey);
+        perguntaDiario = perguntasPool[idx];
+        break;
+      }
+    }
+  }
+
+  // 8. Palavra de Ordem (1 palavra única, variada entre perfis do mesmo Ascendente)
+  let palavraOrdem = PALAVRAS_DE_ORDEM[(personalSeed + ascOccurrence) % PALAVRAS_DE_ORDEM.length];
+  if (batchCtx) {
+    if (!batchCtx.usedPalavrasByAsc[ascKey]) {
+      batchCtx.usedPalavrasByAsc[ascKey] = new Set<string>();
+    }
+    for (let i = 0; i < PALAVRAS_DE_ORDEM.length; i++) {
+      const candidate = PALAVRAS_DE_ORDEM[(personalSeed + ascOccurrence + i) % PALAVRAS_DE_ORDEM.length];
+      if (!batchCtx.usedPalavrasByAsc[ascKey].has(candidate)) {
+        batchCtx.usedPalavrasByAsc[ascKey].add(candidate);
+        palavraOrdem = candidate;
+        break;
+      }
+    }
   }
 
   const id = `bussola_${tipo}_${contact.id || Date.now()}_${transit.competencia.replace('/', '_')}`;
@@ -293,13 +1247,16 @@ export function generateBussolaContentForClient(
     lua,
     ascendente: asc,
     casaAtivada,
+    generoCalibrado,
+    idadeCalibrada,
+    faixaEtaria,
     focoMensal,
     focoPrimeiraQuinzena: focoMensal,
     focoSegundaQuinzena: focoMensal,
     cuidados,
     diasAstrais,
     diasAtencao,
-    direcionamentoPratico: direcionamento,
+    direcionamentoPratico,
     perguntaDiario,
     palavraOrdem,
     gerarStatus: 'gerado',
@@ -308,16 +1265,248 @@ export function generateBussolaContentForClient(
 }
 
 /**
+ * Gera um lote completo com desduplicação ativa para perfis parecidos (Regra 6)
+ */
+export function generateBussolaBatch(
+  contacts: CRMContactDetail[],
+  transit: AstrologicalTransitMonth,
+  tipo: BussolaType = 'pessoal'
+): BussolaItem[] {
+  const ctx = createBatchGenerationContext();
+  return contacts.map((contact) => generateBussolaContentForClient(contact, transit, tipo, ctx));
+}
+
+/**
+ * =========================================================================
+ * AUDITORIA E VALIDADOR AUTOMÁTICO DAS 7 DIRETRIZES
+ * =========================================================================
+ */
+const FORBIDDEN_RELATIONSHIP_REGEX =
+  /\b(seu parceiro|sua parceira|no parceiro|na parceira|casamento|marido|esposa|namorado|namorada|noite romântica|jantar romântico|quem divide o teto|quem divide a vida)\b/i;
+
+const FORBIDDEN_CORPORATE_REGEX =
+  /\b(seu chefe|sua chefe|escritório|peça aumento|pedir aumento|clt|responsabilidades executivas|sobrecarga na equipe|reunião chave|corporativo|ambiente de trabalho)\b/i;
+
+const FORBIDDEN_DETERMINISM_REGEX =
+  /\b(você vai|vai acontecer|vai ganhar|vai conseguir|vai trazer|acordos saem|portas profissionais abertas|certamente|com certeza|sem dúvida vai)\b/i;
+
+const FEMININE_PERSON_ADJECTIVES =
+  /\b(fique atenta|se sentir sobrecarregada|se sentir escutada|se sinta respeitada|ser escolhida|esteja cansada|sozinha|minha querida|pressionada|valorizada)\b/i;
+
+const MASCULINE_PERSON_ADJECTIVES =
+  /\b(fique atento|se sentir sobrecarregado|se sentir escutado|se sinta respeitado|ser escolhido|esteja cansado|sozinho|pressionado|valorizado)\b/i;
+
+const LIST_PREFIX_REGEX = /^\s*(?:[-–—•*·]+|\d+[\.\)\-])\s*/;
+
+export function validateBussolaItem(
+  item: BussolaItem,
+  contact?: CRMContactDetail
+): BussolaValidationResult {
+  const fullText = [
+    item.focoMensal,
+    item.cuidados,
+    item.diasAstrais,
+    item.diasAtencao,
+    item.direcionamentoPratico,
+    item.perguntaDiario
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const checks: BussolaValidationCheck[] = [];
+
+  // Regra 1: Relacionamentos e Parcerias
+  const r1Match = fullText.match(FORBIDDEN_RELATIONSHIP_REGEX);
+  checks.push({
+    ruleId: 1,
+    ruleName: 'Relacionamentos Abertos (Casa 7)',
+    passed: !r1Match,
+    message: r1Match
+      ? `Termo presumindo estado civil encontrado: "${r1Match[0]}". Use vínculos próximos ou parcerias.`
+      : 'Vocabulário inclusivo para vínculos e parcerias.'
+  });
+
+  // Regra 2: Carreira, Trabalho e Propósito
+  const r2Match = fullText.match(FORBIDDEN_CORPORATE_REGEX);
+  checks.push({
+    ruleId: 2,
+    ruleName: 'Propósito e Rotina Sem CLT (Casas 6/10)',
+    passed: !r2Match,
+    message: r2Match
+      ? `Jargão corporativo encontrado: "${r2Match[0]}". Use projetos, metas ou rotina.`
+      : 'Sem presunções corporativas ou CLT.'
+  });
+
+  // Regra 3: Idade e Fase de Vida
+  const resolvedAge = contact ? resolveContactAge(contact) : item.idadeCalibrada;
+  const ageBracket = resolveAgeBracket(resolvedAge);
+  const badAgeRef =
+    (ageBracket === '60+' && /\b(balada|paquera|ascensão corporativa|primeiro emprego)\b/i.test(fullText)) ||
+    (ageBracket === 'ausente' && /\b(aposentad|meia-idade|juventude|terceira idade)\b/i.test(fullText));
+  checks.push({
+    ruleId: 3,
+    ruleName: 'Calibragem por Idade / Fase',
+    passed: !badAgeRef,
+    message: badAgeRef
+      ? 'Referência etária incompatível com a faixa cadastrada.'
+      : resolvedAge
+      ? `Calibrado para ${resolvedAge} anos (faixa ${ageBracket}).`
+      : 'Idade ausente: ancorado em hábitos universais.'
+  });
+
+  // Regra 4: Gênero e Flexão Gramatical
+  const genderMode = contact
+    ? resolveGenderMode(contact.genero)
+    : resolveGenderMode(item.generoCalibrado === 'Neutro' ? '' : item.generoCalibrado);
+
+  let genderError = '';
+  if (genderMode === 'masculino') {
+    const m = fullText.match(FEMININE_PERSON_ADJECTIVES);
+    if (m) genderError = `Flexão feminina ("${m[0]}") em cadastro Masculino.`;
+  } else if (genderMode === 'feminino') {
+    const m = fullText.match(MASCULINE_PERSON_ADJECTIVES);
+    if (m) genderError = `Flexão masculina ("${m[0]}") em cadastro Feminino.`;
+  } else {
+    const mf = fullText.match(FEMININE_PERSON_ADJECTIVES);
+    const mm = fullText.match(MASCULINE_PERSON_ADJECTIVES);
+    if (mf || mm) {
+      genderError = `Flexão de gênero ("${(mf || mm)![0]}") em cadastro sem gênero. Use 2ª pessoa neutra.`;
+    }
+  }
+  checks.push({
+    ruleId: 4,
+    ruleName: 'Gênero e Flexão Gramatical',
+    passed: !genderError,
+    message: genderError || `Concordância validada (${formatGenderLabel(genderMode)}).`
+  });
+
+  // Regra 5: Anti-Determinismo
+  const r5Match = fullText.match(FORBIDDEN_DETERMINISM_REGEX);
+  checks.push({
+    ruleId: 5,
+    ruleName: 'Anti-Determinismo (Livre-Arbítrio)',
+    passed: !r5Match,
+    message: r5Match
+      ? `Expressão determinista detectada: "${r5Match[0]}". Troque por convite à ação ou tendência.`
+      : 'Linguagem de cenário, tendência e livre-arbítrio.'
+  });
+
+  // Regra 6: Tríade Completa na Narrativa
+  const hasSol = item.sol ? item.focoMensal.toLowerCase().includes(item.sol.toLowerCase()) : false;
+  const hasLua = item.lua ? item.focoMensal.toLowerCase().includes(item.lua.toLowerCase()) : false;
+  const hasAsc = item.ascendente
+    ? item.focoMensal.toLowerCase().includes(item.ascendente.toLowerCase())
+    : false;
+  const r6Passed = hasSol && hasLua && hasAsc;
+  checks.push({
+    ruleId: 6,
+    ruleName: 'Tríade Completa e Desduplicação',
+    passed: r6Passed,
+    message: r6Passed
+      ? `Sol (${item.sol}), Lua (${item.lua}) e Ascendente (${item.ascendente}) cruzados no texto.`
+      : 'Foco Mensal deve cruzar explicitamente Sol, Lua e Ascendente.'
+  });
+
+  // Regra 7: Travas de Caracteres e Estrutura Visual
+  const r7Issues: string[] = [];
+  const focoLen = (item.focoMensal || '').trim().length;
+  if (focoLen < BUSSOLA_LIMITS.focoMensal.min || focoLen > BUSSOLA_LIMITS.focoMensal.max) {
+    r7Issues.push(`Foco Mensal com ${focoLen} chars (meta: 360–400)`);
+  }
+
+  const cuidadosLines = (item.cuidados || '').split('\n').filter((l) => l.trim().length > 0);
+  if (cuidadosLines.length !== 3) {
+    r7Issues.push(`Cuidados tem ${cuidadosLines.length} linha(s) (meta: exatamente 3)`);
+  }
+  cuidadosLines.forEach((line, i) => {
+    if (LIST_PREFIX_REGEX.test(line)) {
+      r7Issues.push(`Cuidados L${i + 1} contém bullet/hífen/número`);
+    }
+    const len = line.trim().length;
+    if (len < 60 || len > 70) {
+      r7Issues.push(`Cuidados L${i + 1} com ${len} chars (meta: 60–70)`);
+    }
+  });
+
+  const dirLines = (item.direcionamentoPratico || '').split('\n').filter((l) => l.trim().length > 0);
+  if (dirLines.length !== 3) {
+    r7Issues.push(`Direcionamento tem ${dirLines.length} linha(s) (meta: exatamente 3)`);
+  }
+  dirLines.forEach((line, i) => {
+    if (LIST_PREFIX_REGEX.test(line)) {
+      r7Issues.push(`Direcionamento L${i + 1} contém bullet/hífen/número`);
+    }
+    const len = line.trim().length;
+    if (len < 60 || len > 70) {
+      r7Issues.push(`Direcionamento L${i + 1} com ${len} chars (meta: 60–70)`);
+    }
+  });
+
+  const daLen = (item.diasAstrais || '').trim().length;
+  if (daLen < 50 || daLen > 80) {
+    r7Issues.push(`Dias Astrais com ${daLen} chars (meta: 50–80)`);
+  }
+
+  const dtLen = (item.diasAtencao || '').trim().length;
+  if (dtLen < 50 || dtLen > 80) {
+    r7Issues.push(`Dias de Atenção com ${dtLen} chars (meta: 50–80)`);
+  }
+
+  const pqLen = (item.perguntaDiario || '').trim().length;
+  if (pqLen < 120 || pqLen > 160) {
+    r7Issues.push(`Pergunta com ${pqLen} chars (meta: 120–160)`);
+  }
+
+  const palavras = (item.palavraOrdem || '').trim().split(/\s+/).filter(Boolean);
+  if (palavras.length !== 1) {
+    r7Issues.push(`Palavra de Ordem deve ter exatamente 1 palavra`);
+  }
+
+  checks.push({
+    ruleId: 7,
+    ruleName: 'Trava de Caracteres e Estrutura Visual',
+    passed: r7Issues.length === 0,
+    message: r7Issues.length === 0 ? 'Todos os blocos dentro dos limites de layout.' : r7Issues.join(' • ')
+  });
+
+  const errors = checks.filter((c) => !c.passed).map((c) => `Regra ${c.ruleId}: ${c.message}`);
+  const passedCount = checks.filter((c) => c.passed).length;
+
+  return {
+    isValid: errors.length === 0,
+    passedCount,
+    totalRules: checks.length,
+    checks,
+    errors
+  };
+}
+
+/**
  * Renderiza o HTML oficial da Bússola Mobile (440px x 1800px) idêntico ao padrão Casa 6
  */
 export function renderBussolaMobileHTML(item: BussolaItem): string {
-  const cuidadosLinhas = item.cuidados.split('\n').filter((l) => l.trim().length > 0);
-  const cuidadosHTML = cuidadosLinhas.map((linha) => `<li style="margin-bottom: 7px;">${linha.replace(/^[•\-\*]\s*/, '')}</li>`).join('');
+  const cuidadosLinhas = (item.cuidados || '').split('\n').filter((l) => l.trim().length > 0);
+  const cuidadosHTML = cuidadosLinhas
+    .map(
+      (linha) =>
+        `<p style="margin-bottom: 8px; text-align: justify;">${stripListPrefixes(linha)}</p>`
+    )
+    .join('');
 
-  const dirLinhas = item.direcionamentoPratico.split('\n').filter((l) => l.trim().length > 0);
-  const dirHTML = dirLinhas.map((linha) => `<p style="margin-bottom: 7px; text-align: justify;">${linha}</p>`).join('');
+  const dirLinhas = (item.direcionamentoPratico || '').split('\n').filter((l) => l.trim().length > 0);
+  const dirHTML = dirLinhas
+    .map(
+      (linha) =>
+        `<p style="margin-bottom: 8px; text-align: justify;">${stripListPrefixes(linha)}</p>`
+    )
+    .join('');
 
-  const tipoLabel = item.tipo === 'amorosa' ? 'Bússola Amorosa' : item.tipo === 'profissional' ? 'Bússola Profissional' : 'Bússola Pessoal';
+  const tipoLabel =
+    item.tipo === 'amorosa'
+      ? 'Bússola Amorosa'
+      : item.tipo === 'profissional'
+      ? 'Bússola Profissional'
+      : 'Bússola Pessoal';
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -426,8 +1615,6 @@ export function renderBussolaMobileHTML(item: BussolaItem): string {
     color: #282566;
     margin: 24px 0 12px 0;
   }
-  ul { margin: 0 0 14px 0; padding-left: 20px; }
-  li { text-align: justify; line-height: 1.45; }
   .section-title-green {
     font-size: 11px;
     color: #8C987F;
@@ -509,9 +1696,9 @@ export function renderBussolaMobileHTML(item: BussolaItem): string {
     </div>
 
     <h2 class="section-title-serif">Cuidados & Pontos de Atenção</h2>
-    <ul>
+    <div style="margin-bottom: 14px;">
       ${cuidadosHTML}
-    </ul>
+    </div>
 
     <div class="box-branca" style="margin-top: 16px;">
       <div class="box-title-gold">DIAS ASTRAIS</div>
@@ -562,7 +1749,12 @@ export function downloadBussolaPDF(item: BussolaItem): void {
  * Formata o texto completo da Bússola para envio via WhatsApp
  */
 export function formatBussolaWhatsAppMessage(item: BussolaItem): string {
-  const tipoLabel = item.tipo === 'amorosa' ? 'Bússola Amorosa' : item.tipo === 'profissional' ? 'Bússola Profissional' : 'Bússola Pessoal';
+  const tipoLabel =
+    item.tipo === 'amorosa'
+      ? 'Bússola Amorosa'
+      : item.tipo === 'profissional'
+      ? 'Bússola Profissional'
+      : 'Bússola Pessoal';
   return `✨ *${tipoLabel.toUpperCase()} — CASA 6* ✨
 *Mês:* ${item.competencia}
 *Consulente:* ${item.nomeCliente} (${item.apelidoCliente})
@@ -596,7 +1788,7 @@ _Bianca Tófoli • Casa 6_`;
 }
 
 /**
- * Disparo para o WhatsApp da cliente
+ * Disparo para o WhatsApp do(a) consulente
  */
 export function sendBussolaViaWhatsApp(item: BussolaItem): void {
   const text = formatBussolaWhatsAppMessage(item);
@@ -620,7 +1812,12 @@ export function sendBussolaViaWhatsApp(item: BussolaItem): void {
  * Disparo por E-mail (mailto ou webhook)
  */
 export function sendBussolaViaEmail(item: BussolaItem): void {
-  const tipoLabel = item.tipo === 'amorosa' ? 'Bússola Amorosa' : item.tipo === 'profissional' ? 'Bússola Profissional' : 'Bússola Pessoal';
+  const tipoLabel =
+    item.tipo === 'amorosa'
+      ? 'Bússola Amorosa'
+      : item.tipo === 'profissional'
+      ? 'Bússola Profissional'
+      : 'Bússola Pessoal';
   const subject = encodeURIComponent(`Sua ${tipoLabel} do Mês (${item.competencia}) — Casa 6`);
   const bodyText = formatBussolaWhatsAppMessage(item);
   const encodedBody = encodeURIComponent(bodyText);
