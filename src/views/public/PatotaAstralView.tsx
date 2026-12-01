@@ -92,7 +92,7 @@ const RevealOnScroll: React.FC<{
 };
 
 export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
-  const [selectedPlan, setSelectedPlan] = useState<'anual' | 'semestral' | 'trimestral' | 'mensal'>('anual');
+  const [selectedPlan, setSelectedPlan] = useState<'anual' | 'semestral' | 'trimestral'>('anual');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -109,7 +109,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Planos com o Anual em destaque (R$ 47,00/mês na renovação anual)
+  // Planos oficiais da Patota: Anual (em destaque), Semestral e Trimestral
   const plans = [
     {
       id: 'anual',
@@ -119,15 +119,6 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
       periodText: 'por mês (renovação anual)',
       badge: 'R$ 1,50 por dia • Melhor Valor',
       highlight: true
-    },
-    {
-      id: 'mensal',
-      name: 'Plano Mensal',
-      price: 47.0,
-      priceFormatted: 'R$ 47,00',
-      periodText: 'por mês (renovação mensal)',
-      badge: 'Sem Fidelidade',
-      highlight: false
     },
     {
       id: 'semestral',
@@ -459,7 +450,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
                   PASSO 1: ESCOLHA SEU PLANO DE ASSINATURA
                 </span>
 
-                <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-3 -mx-2 px-2 scrollbar-none md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4">
+                <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-3 -mx-2 px-2 scrollbar-none md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 md:gap-4">
                   {plans.map((plan) => {
                     const isSelected = selectedPlan === plan.id;
                     return (

@@ -398,6 +398,40 @@ export async function getOrdersByMember(email: string, cpf: string): Promise<Ord
   });
 }
 
+/**
+ * Lista todos os pedidos de um serviço específico (ex: 'patota') para acompanhamento no Painel
+ */
+export async function getOrdersByService(
+  serviceType: 'bussula' | 'patota' | 'loja' | 'atendimento'
+): Promise<OrderRecord[]> {
+  const combinedMap = new Map<string, OrderRecord>();
+
+  if (isFirebaseReady && db) {
+    try {
+      const q = query(collection(db, 'orders'), where('serviceType', '==', serviceType));
+      const snapshot = await getDocs(q);
+      snapshot.docs.forEach((d) => {
+        const ord = d.data() as OrderRecord;
+        combinedMap.set(ord.id || d.id, { ...ord, id: ord.id || d.id });
+      });
+    } catch (err) {
+      console.warn('[Orders] Erro ao consultar pedidos no Firestore, usando cache local:', err);
+    }
+  }
+
+  getLocalOrders()
+    .filter((ord) => ord.serviceType === serviceType)
+    .forEach((ord) => {
+      if (!combinedMap.has(ord.id)) {
+        combinedMap.set(ord.id, ord);
+      }
+    });
+
+  return Array.from(combinedMap.values()).sort(
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
+}
+
 function getLocalOrders(): OrderRecord[] {
   if (typeof window === 'undefined') return [];
   try {

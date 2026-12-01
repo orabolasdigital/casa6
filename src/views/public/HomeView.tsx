@@ -614,7 +614,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
 
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-5 pt-1">
                     <p className="text-xs sm:text-[13px] md:text-sm text-[#2B2566]/85 leading-relaxed font-normal max-w-lg text-center lg:text-left">
-                      Mapeamento individual completo. Entregue mensalmente em PDF pelo WhatsApp e na sua Área de Membros para você planejar trabalho, relações e rotina com clareza estratégica.
+                      Mapeamento individual completo em compra única (sem assinatura recorrente). Entregue em PDF pelo WhatsApp e na sua Área de Membros para você planejar projetos, relações e rotina com clareza estratégica.
                     </p>
 
                     <button

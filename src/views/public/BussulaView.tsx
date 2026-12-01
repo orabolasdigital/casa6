@@ -90,8 +90,8 @@ const RevealOnScroll: React.FC<{
 };
 
 export const BussulaView: React.FC<BussulaViewProps> = () => {
-  // Estado da Bússola Selecionada no Formulário (Todas R$ 47,00 cada)
-  const [selectedBussola, setSelectedBussola] = useState<'profissional' | 'amorosa' | 'pessoal' | 'pessoal-anual'>('profissional');
+  // Estado da Bússola Selecionada no Formulário (Compra única de R$ 47,00 cada — sem recorrência)
+  const [selectedBussola, setSelectedBussola] = useState<'profissional' | 'amorosa' | 'pessoal'>('profissional');
 
   // Dados Cadastrais e Astrais
   const [firstName, setFirstName] = useState('');
@@ -156,12 +156,12 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
       tag: 'ORIENTAÇÃO MENSAL',
       price: 47.0,
       iconEmoji: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Spiral%20calendar/3D/spiral_calendar_3d.png',
-      subtitle: 'Uma orientação astrológica para cada mês da sua vida.',
+      subtitle: 'Uma orientação astrológica personalizada para o mês em curso.',
       question: 'O céu está em constante movimento. Cada mês traz novos temas, oportunidades, desafios e convites ao autoconhecimento. Como você se orienta?',
-      description: 'Orientação astrológica mensal e personalizada, baseada nos trânsitos astronômicos do momento em relação ao seu mapa natal, com leitura direcionada à sua própria jornada.',
+      description: 'Orientação astrológica personalizada em compra única (sem assinatura recorrente), baseada nos trânsitos astronômicos do mês em relação ao seu mapa natal.',
       learnings: [
-        'Primeira quinzena: os principais temas, movimentos e assuntos em foco.',
-        'Segunda quinzena: o que ganha destaque e comportamentos a observar.',
+        'Foco astrológico do mês: os principais temas, movimentos e assuntos em destaque.',
+        'Cuidados e pontos de atenção: comportamentos práticos para observar com calma.',
         'Orientações práticas para o mês: lidar com desafios e aproveitar oportunidades.',
         'Dias favoráveis: períodos que favorecem iniciativas, conversas e decisões.',
         'Dias de atenção: momentos que pedem mais consciência, calma e paciência.',
@@ -179,7 +179,7 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
     },
     {
       q: 'QUAL É O VALOR DE CADA BÚSSOLA?',
-      a: 'Todas as Bússolas da Casa 6 têm o valor fixo de R$ 47,00 cada. Você escolhe a área da vida que deseja explorar (Profissional, Amorosa ou Pessoal Mensal) de acordo com o seu momento atual.'
+      a: 'Todas as Bússolas da Casa 6 têm o valor de R$ 47,00 cada em compra única (sem assinatura ou cobrança recorrente). Você escolhe a área da vida que deseja explorar (Profissional, Amorosa ou Pessoal) de acordo com o seu momento atual.'
     },
     {
       q: 'POR QUE O HORÁRIO EXATO DE NASCIMENTO É OBRIGATÓRIO?',
@@ -187,15 +187,15 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
     },
     {
       q: 'QUAL A DIFERENÇA ENTRE A BÚSSOLA PROFISSIONAL, AMOROSA E PESSOAL?',
-      a: 'A Bússola Profissional foca em talentos, vocação e rotina de trabalho. A Bússola Amorosa investiga sua forma de amar, Vênus, Lua e parcerias saudáveis na Casa 7. A Bússola Pessoal traz a previsão e orientação prática dos seus ciclos mês a mês (quinzenas, dias favoráveis e dias de atenção).'
+      a: 'A Bússola Profissional foca em talentos, vocação e rotina de projetos. A Bússola Amorosa investiga sua forma de amar, Vênus, Lua e vínculos saudáveis na Casa 7. A Bússola Pessoal traz a orientação prática dos trânsitos do mês atual (foco mensal, cuidados, dias favoráveis e dias de atenção).'
     },
     {
       q: 'POSSO CONTRATAR MAIS DE UMA BÚSSOLA?',
-      a: 'Com certeza! Muitas pessoas contratam a Profissional e a Amorosa juntas para um mergulho profundo nessas duas áreas essenciais, ou combinam uma temática específica com o acompanhamento mensal da Bússola Pessoal.'
+      a: 'Com certeza! Muitas pessoas contratam a Profissional e a Amorosa juntas para um mergulho profundo nessas duas áreas essenciais, ou adquirem uma nova edição da Bússola Pessoal sempre que quiserem.'
     },
     {
-      q: 'COMO FUNCIONA A BÚSSOLA PESSOAL ANUAL?',
-      a: 'No plano anual da Bússola Pessoal, você recebe 12 edições (uma para cada mês do ano) por R$ 47,00/mês, acompanhando todos os ciclos astrológicos da sua vida com tranquilidade e planejamento contínuo.'
+      q: 'A BÚSSOLA É UMA ASSINATURA RECORRENTE?',
+      a: 'Não! Todas as Bússolas (Profissional, Amorosa e Pessoal) são adquiridas em compra única de R$ 47,00 cada, sem renovação automática ou cobrança recorrente no cartão. Você contrata apenas quando desejar.'
     },
     {
       q: 'COMO E QUANDO ACESSO A ÁREA DE MEMBROS?',
@@ -203,7 +203,7 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
     }
   ];
 
-  const handleSelectBussolaAndScroll = (id: 'profissional' | 'amorosa' | 'pessoal' | 'pessoal-anual') => {
+  const handleSelectBussolaAndScroll = (id: 'profissional' | 'amorosa' | 'pessoal') => {
     setSelectedBussola(id);
     const el = document.getElementById('secao-contratacao-bussola');
     if (el) {
@@ -238,12 +238,11 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
     }
   };
 
-  // Resolução do Título da Bússola para o Checkout
+  // Resolução do Título da Bússola para o Checkout (sempre compra única)
   const getSelectedBussolaTitle = () => {
-    if (selectedBussola === 'profissional') return 'Bússola Astrológica Profissional — Talentos e Vocação';
-    if (selectedBussola === 'amorosa') return 'Bússola Astrológica Amorosa — Vínculos e Linguagem do Amor';
-    if (selectedBussola === 'pessoal-anual') return 'Bússola Pessoal Anual — 12 Orientações Astrológicas Mensais';
-    return 'Bússola Astrológica Pessoal — Orientação Mensal Personalizada';
+    if (selectedBussola === 'profissional') return 'Bússola Astrológica Profissional — Compra Única';
+    if (selectedBussola === 'amorosa') return 'Bússola Astrológica Amorosa — Compra Única';
+    return 'Bússola Astrológica Pessoal — Compra Única';
   };
 
   return (
@@ -305,7 +304,7 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
 
               <div className="pt-2">
                 <span className="inline-block px-4 py-1.5 rounded-full bg-[#2B2566] text-[#F0B55E] text-xs font-bold uppercase tracking-wider shadow-sm">
-                  Todas as Bússolas por R$ 47,00 cada
+                  Compra Única • R$ 47,00 cada Bússola (Sem Recorrência)
                 </span>
               </div>
             </div>
@@ -560,7 +559,7 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
               <div className="absolute top-0 right-1/4 w-60 h-60 bg-[#F0B55E]/10 rounded-full blur-2xl pointer-events-none" />
 
               <span className="text-[11px] font-bold uppercase tracking-widest text-[#F0B55E] block">
-                VALOR ÚNICO DE LANÇAMENTO
+                COMPRA ÚNICA • SEM ASSINATURA RECORRENTE
               </span>
 
               <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F0B55E] tracking-tight">
@@ -568,7 +567,7 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
               </h2>
 
               <p className="text-xs sm:text-sm text-[#DAD2C4] max-w-xl mx-auto font-normal">
-                Selecione abaixo a Bússola desejada, preencha seus dados de nascimento e receba seu estudo astrológico completo em PDF.
+                Pagamento avulso sem renovação automática. Selecione abaixo a Bússola desejada, preencha seus dados de nascimento e receba seu estudo astrológico completo em PDF.
               </p>
             </div>
 

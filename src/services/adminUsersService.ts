@@ -46,6 +46,15 @@ export const INITIAL_ADMIN_USERS: AdminUser[] = [
     isProtected: false,
     createdAt: '2026-11-18T00:00:00.000Z',
     updatedAt: '2026-11-18T00:00:00.000Z'
+  },
+  {
+    id: 'larissa',
+    username: 'Larissa',
+    password: 'larissa',
+    role: 'patota_operador',
+    isProtected: false,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z'
   }
 ];
 
@@ -60,12 +69,24 @@ function getLocalAdminUsers(): AdminUser[] {
       localStorage.setItem(LOCAL_STORAGE_ADMIN_USERS_KEY, JSON.stringify(INITIAL_ADMIN_USERS));
       return INITIAL_ADMIN_USERS;
     }
-    const parsed = JSON.parse(raw) as AdminUser[];
+    let parsed = JSON.parse(raw) as AdminUser[];
+    let changed = false;
+
     // Garante que o Suporte sempre exista na lista
     if (!parsed.some((u) => u.id === 'suporte' || u.username.toLowerCase() === 'suporte')) {
-      const merged = [INITIAL_ADMIN_USERS[0], ...parsed];
-      localStorage.setItem(LOCAL_STORAGE_ADMIN_USERS_KEY, JSON.stringify(merged));
-      return merged;
+      parsed = [INITIAL_ADMIN_USERS[0], ...parsed];
+      changed = true;
+    }
+
+    // Garante que a Larissa (acesso exclusivo Patota Astral) exista na lista
+    const larissaSeed = INITIAL_ADMIN_USERS.find((u) => u.id === 'larissa')!;
+    if (!parsed.some((u) => u.id === 'larissa' || u.username.toLowerCase() === 'larissa')) {
+      parsed = [...parsed, larissaSeed];
+      changed = true;
+    }
+
+    if (changed) {
+      localStorage.setItem(LOCAL_STORAGE_ADMIN_USERS_KEY, JSON.stringify(parsed));
     }
     return parsed;
   } catch (err) {
@@ -101,6 +122,14 @@ export async function getAdminUsersList(): Promise<AdminUser[]> {
         if (!hasSuporte) {
           await setDoc(doc(db, 'admin_users', 'suporte'), INITIAL_ADMIN_USERS[0]);
           remoteUsers.unshift(INITIAL_ADMIN_USERS[0]);
+        }
+
+        // Garante que a Larissa (Patota Astral) esteja provisionada no Firestore
+        const larissaSeed = INITIAL_ADMIN_USERS.find((u) => u.id === 'larissa');
+        const hasLarissa = remoteUsers.some((u) => u.id === 'larissa' || u.username.toLowerCase() === 'larissa');
+        if (larissaSeed && !hasLarissa) {
+          await setDoc(doc(db, 'admin_users', 'larissa'), larissaSeed);
+          remoteUsers.push(larissaSeed);
         }
 
         saveLocalAdminUsers(remoteUsers);
@@ -147,10 +176,10 @@ export async function createAdminUser(
   data: {
     username: string;
     password: string;
-    role: 'admin' | 'operador';
+    role: 'admin' | 'operador' | 'patota_operador';
   }
 ): Promise<AdminUser> {
-  if (creator.role === 'operador' || creator.role === 'editor') {
+  if (creator.role === 'operador' || creator.role === 'patota_operador' || creator.role === 'editor') {
     throw new Error('Você não tem permissão para inserir novos usuários no banco de dados.');
   }
 
@@ -202,7 +231,7 @@ export async function updateAdminUser(
   updates: {
     username?: string;
     password?: string;
-    role?: 'admin' | 'operador';
+    role?: 'admin' | 'operador' | 'patota_operador';
   }
 ): Promise<AdminUser> {
   const currentUsers = await getAdminUsersList();
@@ -217,8 +246,8 @@ export async function updateAdminUser(
     throw new Error('O usuário Suporte é um administrador mestre protegido e não pode ser alterado ou ajustado.');
   }
 
-  // Se for operador (Caio), só pode alterar seu próprio cadastro
-  if (currentUser.role === 'operador' || currentUser.role === 'editor') {
+  // Se for operador (Caio ou Larissa), só pode alterar seu próprio cadastro
+  if (currentUser.role === 'operador' || currentUser.role === 'patota_operador' || currentUser.role === 'editor') {
     const isSelf =
       currentUser.id === targetId ||
       currentUser.displayName.toLowerCase() === targetUser.username.toLowerCase();
@@ -228,7 +257,7 @@ export async function updateAdminUser(
     }
 
     // Operador não pode mudar seu próprio cargo
-    if (updates.role && updates.role !== 'operador') {
+    if (updates.role && updates.role !== currentUser.role) {
       throw new Error('Você não tem permissão para alterar seu nível de acesso.');
     }
   }
@@ -292,7 +321,7 @@ export async function deleteAdminUser(
   }
 
   // Operador não pode excluir ninguém
-  if (currentUser.role === 'operador' || currentUser.role === 'editor') {
+  if (currentUser.role === 'operador' || currentUser.role === 'patota_operador' || currentUser.role === 'editor') {
     throw new Error('Operadores não têm permissão para excluir usuários do banco de dados.');
   }
 

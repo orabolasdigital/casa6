@@ -41,7 +41,9 @@ import {
   Award,
   ExternalLink,
   Check,
-  Share2
+  Share2,
+  ShoppingBag,
+  CreditCard
 } from 'lucide-react';
 import {
   CRMContactDetail,
@@ -52,6 +54,8 @@ import {
   calculatePatotaTenure,
   PatotaMilestone
 } from '../../../services/crmService';
+import { getOrdersByService } from '../../../services/mercadopago';
+import { OrderRecord } from '../../../types';
 import {
   calculateAstroProfile,
   calculateFullNatalChart,
@@ -65,7 +69,11 @@ import {
 } from '../../../utils/astroEngine';
 import { AstroChartMandala } from '../../../components/AstroChartMandala';
 
-export type CRMSubTab = 'geral' | 'patota' | 'bussola' | 'mapas';
+export type CRMSubTab = 'geral' | 'patota' | 'patota_compras' | 'bussola' | 'mapas';
+
+interface OperationsCRMProps {
+  patotaOnly?: boolean;
+}
 
 type SortColumn =
   | 'cadastro'
@@ -97,14 +105,15 @@ type SortColumn =
 
 type SortOrder = 'asc' | 'desc';
 
-export const OperationsCRM: React.FC = () => {
+export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false }) => {
   const [contacts, setContacts] = useState<CRMContactDetail[]>([]);
+  const [patotaOrders, setPatotaOrders] = useState<OrderRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState<{ current: number; total: number } | null>(null);
 
-  // Sub-Aba Ativa: 'geral' | 'patota' | 'bussola' | 'mapas'
-  const [activeSubTab, setActiveSubTab] = useState<CRMSubTab>('geral');
+  // Sub-Aba Ativa: se patotaOnly (Larissa), fixa em Patota / Compras Patota
+  const [activeSubTab, setActiveSubTab] = useState<CRMSubTab>(patotaOnly ? 'patota' : 'geral');
 
   // Filtros
   const [searchQuery, setSearchQuery] = useState('');
@@ -140,8 +149,9 @@ export const OperationsCRM: React.FC = () => {
   const loadContacts = async () => {
     setIsLoading(true);
     try {
-      const list = await getCRMContactsList();
+      const [list, orders] = await Promise.all([getCRMContactsList(), getOrdersByService('patota')]);
       setContacts(list);
+      setPatotaOrders(orders);
     } finally {
       setIsLoading(false);
     }
@@ -150,6 +160,12 @@ export const OperationsCRM: React.FC = () => {
   useEffect(() => {
     loadContacts();
   }, []);
+
+  useEffect(() => {
+    if (patotaOnly && activeSubTab !== 'patota' && activeSubTab !== 'patota_compras') {
+      setActiveSubTab('patota');
+    }
+  }, [patotaOnly, activeSubTab]);
 
   // Sincronização em lote para a coleção Firestore
   const handleSyncFirestore = async () => {
@@ -701,11 +717,12 @@ export const OperationsCRM: React.FC = () => {
         <div>
           <div className="flex items-center gap-2 text-[#D99426] text-xs font-bold uppercase tracking-widest">
             <Users className="h-4 w-4" />
-            <span>Operações &bull; Cadastros (CRM Master)</span>
+            <span>{patotaOnly ? 'Patota Astral • Gestão de Membros & Compras' : 'Operações • Cadastros (CRM Master)'}</span>
           </div>
           <h2 className="text-2xl font-heading font-black text-[#22205A] mt-1">
             {activeSubTab === 'geral' && `Planilha Geral (${filteredContacts.length} de ${contacts.length})`}
             {activeSubTab === 'patota' && `Assinantes da Patota (${filteredContacts.length} membros)`}
+            {activeSubTab === 'patota_compras' && `Compras da Patota Astral (${patotaOrders.length} pedidos)`}
             {activeSubTab === 'bussola' && `Bússola Astral (${filteredContacts.length} membros elegíveis)`}
             {activeSubTab === 'mapas' && `Mapas Astrais Calculados (${filteredContacts.length} mapas)`}
           </h2>
@@ -715,6 +732,9 @@ export const OperationsCRM: React.FC = () => {
             )}
             {activeSubTab === 'patota' && (
               <>Gestão de membros do grupo VIP, data de <strong>Entrada</strong>, alertas de tempo e envio do <strong>Link oficial do WhatsApp</strong>.</>
+            )}
+            {activeSubTab === 'patota_compras' && (
+              <>Acompanhamento de compras e assinaturas da <strong>Patota Astral</strong> (Trimestral, Semestral e Anual) com disparo rápido no WhatsApp.</>
             )}
             {activeSubTab === 'bussola' && (
               <>Membros ativos da Patota com mais de <strong>1 ano de jornada</strong> e dados de nascimento completos (data, horário, cidade e UF).</>
@@ -726,22 +746,24 @@ export const OperationsCRM: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Sincronização em Massa com Firestore */}
-          <button
-            onClick={handleSyncFirestore}
-            disabled={isSyncing}
-            title="Sincronizar todos os contatos com a coleção 'crm_contatos' no Firestore"
-            className="py-2.5 px-4 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50"
-          >
-            <CloudUpload className={`h-4 w-4 text-[#7C3AED] ${isSyncing ? 'animate-bounce' : ''}`} />
-            <span>
-              {isSyncing
-                ? syncProgress
-                  ? `Sincronizando ${syncProgress.current}/${syncProgress.total}...`
-                  : 'Sincronizando...'
-                : `Sincronizar Firestore (${contacts.length})`}
-            </span>
-          </button>
+          {/* Sincronização em Massa com Firestore (Oculto para acesso restrito Patota) */}
+          {!patotaOnly && (
+            <button
+              onClick={handleSyncFirestore}
+              disabled={isSyncing}
+              title="Sincronizar todos os contatos com a coleção 'crm_contatos' no Firestore"
+              className="py-2.5 px-4 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50"
+            >
+              <CloudUpload className={`h-4 w-4 text-[#7C3AED] ${isSyncing ? 'animate-bounce' : ''}`} />
+              <span>
+                {isSyncing
+                  ? syncProgress
+                    ? `Sincronizando ${syncProgress.current}/${syncProgress.total}...`
+                    : 'Sincronizando...'
+                  : `Sincronizar Firestore (${contacts.length})`}
+              </span>
+            </button>
+          )}
 
           <button
             onClick={handleExportCSV}
@@ -784,30 +806,32 @@ export const OperationsCRM: React.FC = () => {
         </div>
       )}
 
-      {/* NAVEGAÇÃO DAS 4 SUB-ABAS: GERAL | PATOTA | BÚSSOLA | MAPAS ASTRAIS */}
+      {/* NAVEGAÇÃO DAS SUB-ABAS */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-[#FAF8F5] p-2 rounded-2xl border border-[#E5E0D8]">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Sub-Aba 1: Geral */}
-          <button
-            onClick={() => setActiveSubTab('geral')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-heading font-bold text-xs transition-all cursor-pointer ${
-              activeSubTab === 'geral'
-                ? 'bg-[#22205A] text-[#FAF8F5] shadow-sm'
-                : 'bg-white text-[#554F70] hover:bg-[#F3EFEA] border border-[#E5E0D8]'
-            }`}
-          >
-            <Users className="h-4 w-4" />
-            <span>Geral</span>
-            <span
-              className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                activeSubTab === 'geral' ? 'bg-[#F0B55E] text-[#22205A]' : 'bg-[#EFECE6] text-[#68638C]'
+          {/* Sub-Aba 1: Geral (Oculta para acesso exclusivo Patota) */}
+          {!patotaOnly && (
+            <button
+              onClick={() => setActiveSubTab('geral')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-heading font-bold text-xs transition-all cursor-pointer ${
+                activeSubTab === 'geral'
+                  ? 'bg-[#22205A] text-[#FAF8F5] shadow-sm'
+                  : 'bg-white text-[#554F70] hover:bg-[#F3EFEA] border border-[#E5E0D8]'
               }`}
             >
-              {contacts.length}
-            </span>
-          </button>
+              <Users className="h-4 w-4" />
+              <span>Geral</span>
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  activeSubTab === 'geral' ? 'bg-[#F0B55E] text-[#22205A]' : 'bg-[#EFECE6] text-[#68638C]'
+                }`}
+              >
+                {contacts.length}
+              </span>
+            </button>
+          )}
 
-          {/* Sub-Aba 2: Patota */}
+          {/* Sub-Aba 2: Patota (Cadastrados & Contatos) */}
           <button
             onClick={() => setActiveSubTab('patota')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-heading font-bold text-xs transition-all cursor-pointer ${
@@ -817,7 +841,7 @@ export const OperationsCRM: React.FC = () => {
             }`}
           >
             <Sparkles className="h-4 w-4" />
-            <span>Patota</span>
+            <span>{patotaOnly ? 'Cadastrados & Contatos (Patota)' : 'Patota'}</span>
             <span
               className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                 activeSubTab === 'patota' ? 'bg-[#22205A] text-[#FAF8F5]' : 'bg-[#EFECE6] text-[#68638C]'
@@ -837,45 +861,69 @@ export const OperationsCRM: React.FC = () => {
             )}
           </button>
 
-          {/* Sub-Aba 3: Bússola (>1 ano Patota + dados completos) */}
+          {/* Sub-Aba: Compras Patota (Pedidos Mercado Pago) */}
           <button
-            onClick={() => setActiveSubTab('bussola')}
+            onClick={() => setActiveSubTab('patota_compras')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-heading font-bold text-xs transition-all cursor-pointer ${
-              activeSubTab === 'bussola'
-                ? 'bg-[#4B3B82] text-[#FAF8F5] shadow-sm'
+              activeSubTab === 'patota_compras'
+                ? 'bg-emerald-700 text-white shadow-sm'
                 : 'bg-white text-[#554F70] hover:bg-[#F3EFEA] border border-[#E5E0D8]'
             }`}
           >
-            <Compass className="h-4 w-4" />
-            <span>Bússola</span>
+            <ShoppingBag className="h-4 w-4" />
+            <span>Compras da Patota</span>
             <span
               className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                activeSubTab === 'bussola' ? 'bg-[#D99426] text-white' : 'bg-[#EFECE6] text-[#68638C]'
+                activeSubTab === 'patota_compras' ? 'bg-white text-emerald-800' : 'bg-[#EFECE6] text-[#68638C]'
               }`}
             >
-              {metrics.bussolaElegiveis}
+              {patotaOrders.length}
             </span>
           </button>
 
-          {/* Sub-Aba 4: Mapas Astrais (Todos com mapa calculado) */}
-          <button
-            onClick={() => setActiveSubTab('mapas')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-heading font-bold text-xs transition-all cursor-pointer ${
-              activeSubTab === 'mapas'
-                ? 'bg-[#1E1B4B] text-[#F0B55E] shadow-sm'
-                : 'bg-white text-[#554F70] hover:bg-[#F3EFEA] border border-[#E5E0D8]'
-            }`}
-          >
-            <Eye className="h-4 w-4 text-[#F0B55E]" />
-            <span>Mapas Astrais</span>
-            <span
-              className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                activeSubTab === 'mapas' ? 'bg-[#F0B55E] text-[#1E1B4B]' : 'bg-[#EFECE6] text-[#68638C]'
+          {/* Sub-Aba 3: Bússola (Oculta para acesso exclusivo Patota) */}
+          {!patotaOnly && (
+            <button
+              onClick={() => setActiveSubTab('bussola')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-heading font-bold text-xs transition-all cursor-pointer ${
+                activeSubTab === 'bussola'
+                  ? 'bg-[#4B3B82] text-[#FAF8F5] shadow-sm'
+                  : 'bg-white text-[#554F70] hover:bg-[#F3EFEA] border border-[#E5E0D8]'
               }`}
             >
-              {metrics.comMapaCalculado}
-            </span>
-          </button>
+              <Compass className="h-4 w-4" />
+              <span>Bússola</span>
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  activeSubTab === 'bussola' ? 'bg-[#D99426] text-white' : 'bg-[#EFECE6] text-[#68638C]'
+                }`}
+              >
+                {metrics.bussolaElegiveis}
+              </span>
+            </button>
+          )}
+
+          {/* Sub-Aba 4: Mapas Astrais (Oculta para acesso exclusivo Patota) */}
+          {!patotaOnly && (
+            <button
+              onClick={() => setActiveSubTab('mapas')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-heading font-bold text-xs transition-all cursor-pointer ${
+                activeSubTab === 'mapas'
+                  ? 'bg-[#1E1B4B] text-[#F0B55E] shadow-sm'
+                  : 'bg-white text-[#554F70] hover:bg-[#F3EFEA] border border-[#E5E0D8]'
+              }`}
+            >
+              <Eye className="h-4 w-4 text-[#F0B55E]" />
+              <span>Mapas Astrais</span>
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  activeSubTab === 'mapas' ? 'bg-[#F0B55E] text-[#1E1B4B]' : 'bg-[#EFECE6] text-[#68638C]'
+                }`}
+              >
+                {metrics.comMapaCalculado}
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Informação contextual */}
@@ -888,6 +936,11 @@ export const OperationsCRM: React.FC = () => {
               Compras no site ativam o cliente aqui. Envie o link VIP do WhatsApp com 1 clique!
             </span>
           )}
+          {activeSubTab === 'patota_compras' && (
+            <span className="font-semibold text-emerald-800">
+              Pedidos registrados pelo site na Patota Astral (Trimestral, Semestral e Anual).
+            </span>
+          )}
           {activeSubTab === 'bussola' && (
             <span>Membros da Patota há mais de 1 ano com nascimento, horário e cidade preenchidos.</span>
           )}
@@ -898,67 +951,231 @@ export const OperationsCRM: React.FC = () => {
       </div>
 
       {/* Cards de Métricas em Destaque */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Total Geral</span>
-            <div className="p-2 rounded-xl bg-[#FAF8F5] text-[#22205A]">
-              <Users className="h-4 w-4" />
+      {patotaOnly ? (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Total Patota</span>
+              <div className="p-2 rounded-xl bg-[#FAF8F5] text-[#22205A]">
+                <Users className="h-4 w-4" />
+              </div>
             </div>
+            <div className="text-2xl font-heading font-black text-[#22205A] mt-2">
+              {metrics.patotaTotal.toLocaleString('pt-BR')}
+            </div>
+            <div className="text-[11px] text-[#8C87A3] mt-1">Cadastrados no grupo VIP</div>
           </div>
-          <div className="text-2xl font-heading font-black text-[#22205A] mt-2">
-            {metrics.total.toLocaleString('pt-BR')}
-          </div>
-          <div className="text-[11px] text-[#8C87A3] mt-1">100% ativos no banco CRM</div>
-        </div>
 
-        <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Patota Ativos</span>
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-              <Sparkles className="h-4 w-4" />
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Patota Ativos</span>
+              <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                <Sparkles className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-heading font-black text-emerald-600 mt-2">
+              {metrics.patotaAtivos.toLocaleString('pt-BR')}
+            </div>
+            <div className="text-[11px] text-[#8C87A3] mt-1">
+              {metrics.patotaInativos} inativos
             </div>
           </div>
-          <div className="text-2xl font-heading font-black text-emerald-600 mt-2">
-            {metrics.patotaAtivos.toLocaleString('pt-BR')}
-          </div>
-          <div className="text-[11px] text-[#8C87A3] mt-1">
-            {metrics.patotaPendentesLink > 0 ? (
-              <span className="text-amber-700 font-bold">📲 {metrics.patotaPendentesLink} pendentes de link VIP</span>
-            ) : (
-              'Todos com acesso liberado'
-            )}
-          </div>
-        </div>
 
-        <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Bússola (&gt;1 Ano)</span>
-            <div className="p-2 rounded-xl bg-purple-50 text-[#7C3AED]">
-              <Compass className="h-4 w-4 text-[#7C3AED]" />
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Link WhatsApp</span>
+              <div className="p-2 rounded-xl bg-amber-50 text-[#D99426]">
+                <Send className="h-4 w-4 text-[#D99426]" />
+              </div>
             </div>
+            <div className="text-2xl font-heading font-black text-[#D99426] mt-2">
+              {metrics.patotaPendentesLink.toLocaleString('pt-BR')}
+            </div>
+            <div className="text-[11px] text-[#8C87A3] mt-1">Pendentes de envio do link VIP</div>
           </div>
-          <div className="text-2xl font-heading font-black text-[#7C3AED] mt-2">
-            {metrics.bussolaElegiveis.toLocaleString('pt-BR')}
-          </div>
-          <div className="text-[11px] text-[#8C87A3] mt-1">Membros VIP com dados completos</div>
-        </div>
 
-        <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Mapas Gerados</span>
-            <div className="p-2 rounded-xl bg-amber-50 text-[#D99426]">
-              <Eye className="h-4 w-4 text-[#D99426]" />
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Compras Site</span>
+              <div className="p-2 rounded-xl bg-purple-50 text-[#7C3AED]">
+                <ShoppingBag className="h-4 w-4 text-[#7C3AED]" />
+              </div>
+            </div>
+            <div className="text-2xl font-heading font-black text-[#7C3AED] mt-2">
+              {patotaOrders.length.toLocaleString('pt-BR')}
+            </div>
+            <div className="text-[11px] text-[#8C87A3] mt-1">Pedidos da Patota registrados</div>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Total Geral</span>
+              <div className="p-2 rounded-xl bg-[#FAF8F5] text-[#22205A]">
+                <Users className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-heading font-black text-[#22205A] mt-2">
+              {metrics.total.toLocaleString('pt-BR')}
+            </div>
+            <div className="text-[11px] text-[#8C87A3] mt-1">100% ativos no banco CRM</div>
+          </div>
+
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Patota Ativos</span>
+              <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                <Sparkles className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-heading font-black text-emerald-600 mt-2">
+              {metrics.patotaAtivos.toLocaleString('pt-BR')}
+            </div>
+            <div className="text-[11px] text-[#8C87A3] mt-1">
+              {metrics.patotaPendentesLink > 0 ? (
+                <span className="text-amber-700 font-bold">📲 {metrics.patotaPendentesLink} pendentes de link VIP</span>
+              ) : (
+                'Todos com acesso liberado'
+              )}
             </div>
           </div>
-          <div className="text-2xl font-heading font-black text-[#D99426] mt-2">
-            {metrics.comMapaCalculado.toLocaleString('pt-BR')}
+
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Bússola (&gt;1 Ano)</span>
+              <div className="p-2 rounded-xl bg-purple-50 text-[#7C3AED]">
+                <Compass className="h-4 w-4 text-[#7C3AED]" />
+              </div>
+            </div>
+            <div className="text-2xl font-heading font-black text-[#7C3AED] mt-2">
+              {metrics.bussolaElegiveis.toLocaleString('pt-BR')}
+            </div>
+            <div className="text-[11px] text-[#8C87A3] mt-1">Membros VIP com dados completos</div>
           </div>
-          <div className="text-[11px] text-[#8C87A3] mt-1">Motor Astro.com (Swiss Ephemeris)</div>
+
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Mapas Gerados</span>
+              <div className="p-2 rounded-xl bg-amber-50 text-[#D99426]">
+                <Eye className="h-4 w-4 text-[#D99426]" />
+              </div>
+            </div>
+            <div className="text-2xl font-heading font-black text-[#D99426] mt-2">
+              {metrics.comMapaCalculado.toLocaleString('pt-BR')}
+            </div>
+            <div className="text-[11px] text-[#8C87A3] mt-1">Motor Astro.com (Swiss Ephemeris)</div>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* VISÃO DEDICADA: COMPRAS DA PATOTA ASTRAL (PEDIDOS DO SITE / MERCADO PAGO) */}
+      {/* ========================================================================= */}
+      {activeSubTab === 'patota_compras' && (
+        <div className="bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
+          <div className="p-4 border-b border-[#F0EBE1] bg-[#FAF8F5] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="font-heading font-bold text-sm text-[#22205A] flex items-center gap-2">
+                <ShoppingBag className="h-4 w-4 text-emerald-700" />
+                <span>Histórico de Compras da Patota Astral ({patotaOrders.length})</span>
+              </h3>
+              <p className="text-[11px] text-[#68638C]">
+                Confira todas as assinaturas realizadas na página da Patota e envie o link VIP no WhatsApp diretamente daqui.
+              </p>
+            </div>
+            <button
+              onClick={loadContacts}
+              className="py-1.5 px-3 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#F3EFEA] text-xs font-bold text-[#22205A] flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+            >
+              <RefreshCw className="h-3.5 w-3.5 text-[#D99426]" />
+              <span>Atualizar Pedidos</span>
+            </button>
+          </div>
+
+          {patotaOrders.length === 0 ? (
+            <div className="p-12 text-center space-y-2">
+              <ShoppingBag className="h-10 w-10 text-[#D99426] mx-auto opacity-40" />
+              <p className="text-sm font-bold text-[#22205A]">Nenhuma nova compra registrada pelo checkout ainda.</p>
+              <p className="text-xs text-[#68638C] max-w-md mx-auto">
+                Todas as compras concluídas na página da Patota Astral aparecem automaticamente nesta lista e ativam o assinante na aba Cadastrados &amp; Contatos.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-[#FAF8F5] text-[#22205A] font-bold uppercase text-[10px] border-b border-[#DCD6CC]">
+                  <tr>
+                    <th className="py-3 px-4">Data</th>
+                    <th className="py-3 px-4">Cliente</th>
+                    <th className="py-3 px-4">Plano Adquirido</th>
+                    <th className="py-3 px-4">Valor</th>
+                    <th className="py-3 px-4">Pagamento</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Voucher</th>
+                    <th className="py-3 px-4 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F0EBE1]">
+                  {patotaOrders.map((ord) => (
+                    <tr key={ord.id} className="hover:bg-[#FAF8F5] transition-colors">
+                      <td className="py-3 px-4 font-mono text-[11px] text-[#68638C] whitespace-nowrap">
+                        {ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('pt-BR') : '—'}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-[#22205A]">{ord.customerName}</div>
+                        <div className="text-[11px] text-[#68638C]">{ord.memberEmail}</div>
+                        <div className="text-[11px] font-mono text-[#22205A]">{ord.whatsapp}</div>
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-[#22205A]">{ord.itemTitle}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-emerald-700 whitespace-nowrap">
+                        R$ {Number(ord.amount || 0).toFixed(2).replace('.', ',')}
+                      </td>
+                      <td className="py-3 px-4 uppercase text-[10px] font-bold text-[#68638C]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF8F5] border border-[#DCD6CC]">
+                          <CreditCard className="h-3 w-3" />
+                          {ord.paymentMethod === 'pix' ? 'Pix' : ord.paymentMethod === 'credit_card' ? 'Cartão' : ord.paymentMethod}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                            ord.status === 'approved'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {ord.status === 'approved' ? 'Aprovado' : 'Pendente'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[11px] text-[#D99426] font-bold">
+                        {ord.voucherCode || '—'}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          onClick={() => {
+                            const firstName = (ord.customerName || 'Querida(o)').split(' ')[0];
+                            const msg = `Olá, ${firstName}! Seja muito bem-vinda(o) à Patota Astral da Casa 6 ✨ Confirmamos sua assinatura (${ord.itemTitle}). Segue o link oficial para entrar no nosso grupo VIP do WhatsApp:`;
+                            handleOpenWhatsApp(ord.whatsapp, firstName, msg);
+                          }}
+                          className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer transition-colors"
+                        >
+                          <Send className="h-3 w-3" />
+                          <span>Enviar Link VIP</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Barra de Filtros Avançados */}
+      {activeSubTab !== 'patota_compras' && (
+      <>
       <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 space-y-3 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[260px]">
@@ -1863,6 +2080,8 @@ export const OperationsCRM: React.FC = () => {
           </div>
         </div>
       </div>
+      </>
+      )}
 
       {/* MODAL DE MANDALA E MAPA ASTRAL COMPLETO (MOTOR ASTRO.COM) */}
       {mandalaContact && activeMandalaChartData && (
@@ -2387,7 +2606,7 @@ export const OperationsCRM: React.FC = () => {
               </div>
 
               {/* Patota Astral & Entrada */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-[#22205A]">Status Patota</label>
                   <select
@@ -2398,6 +2617,21 @@ export const OperationsCRM: React.FC = () => {
                     <option value="Ativo">Ativo</option>
                     <option value="Inativo">Inativo</option>
                     <option value="Não Assinante">Não Assinante</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#22205A]">Plano Patota</label>
+                  <select
+                    value={editingContact.patotaAssinatura || '—'}
+                    onChange={(e) => setEditingContact({ ...editingContact, patotaAssinatura: e.target.value as any })}
+                    className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg text-xs text-[#22205A] focus:outline-none focus:border-[#F0B55E]"
+                  >
+                    <option value="—">—</option>
+                    <option value="Trimestral">Trimestral</option>
+                    <option value="Semestral">Semestral</option>
+                    <option value="Anual">Anual</option>
+                    <option value="Bonificado">Bonificado</option>
                   </select>
                 </div>
 

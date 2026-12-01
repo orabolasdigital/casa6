@@ -42,8 +42,8 @@ import {
 } from 'lucide-react';
 
 import { UserProfile, AdminUser } from '../../types';
-import { getCurrentUser, loginWithAdminAccount, logoutAdminSession, subscribeAuth } from '../../services/auth';
-import { getAdminUsersList } from '../../services/adminUsersService';
+import { getCurrentUser, isPatotaOnlyUser, loginWithAdminAccount, logoutAdminSession, subscribeAuth } from '../../services/auth';
+import { authenticateAdminUser, getAdminUsersList } from '../../services/adminUsersService';
 import { CRMContactDetail, getCRMContactsList } from '../../services/crmService';
 import { AppointmentItem, getAppointmentsList } from '../../services/agendaService';
 
@@ -143,13 +143,25 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
   };
 
   useEffect(() => {
-    const unsub = subscribeAuth((user) => {
-      setCurrentUser(user);
+    const unsub = subscribeAuth((state) => {
+      setCurrentUser(state.user);
     });
     refreshAdminUsers();
     refreshOperationalData();
     return () => unsub();
   }, []);
+
+  const isPatotaOnly = isPatotaOnlyUser(currentUser);
+
+  // Garante que usuários restritos à Patota (ex: Larissa) só acessem módulos da Patota Astral
+  useEffect(() => {
+    if (isPatotaOnly) {
+      const allowed: AdminItemKey[] = ['operacoes_cadastros', 'servicos_patota', 'fluxos_mensagens'];
+      if (!allowed.includes(activeItem)) {
+        setActiveItem('operacoes_cadastros');
+      }
+    }
+  }, [isPatotaOnly, activeItem]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,8 +176,14 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
         throw new Error('Digite a senha para prosseguir.');
       }
 
-      const authenticated = await loginWithAdminAccount(selectedLoginUsername, loginPassword);
+      const matchedAccount = await authenticateAdminUser(selectedLoginUsername, loginPassword);
+      if (!matchedAccount) {
+        throw new Error('Usuário ou senha incorretos. Verifique e tente novamente.');
+      }
+
+      const authenticated = loginWithAdminAccount(matchedAccount);
       setCurrentUser(authenticated);
+      setActiveItem('operacoes_cadastros');
       setLoginPassword('');
       await refreshOperationalData();
     } catch (err: any) {
@@ -224,7 +242,14 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
               >
                 {adminUsers.map((user) => (
                   <option key={user.id} value={user.username} className="bg-[#1D1B48] text-white">
-                    {user.username} {user.username.toLowerCase() === 'suporte' ? '(Mestre)' : user.role === 'admin' ? '(Administradora)' : '(Operador)'}
+                    {user.username}{' '}
+                    {user.username.toLowerCase() === 'suporte'
+                      ? '(Mestre)'
+                      : user.role === 'admin'
+                      ? '(Administradora)'
+                      : user.role === 'patota_operador'
+                      ? '(Patota Astral)'
+                      : '(Operador)'}
                   </option>
                 ))}
               </select>
@@ -312,7 +337,65 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
 
         {/* NAVEGAÇÃO POR SEÇÕES E MENUS SUSPENSOS */}
         <nav className="p-3 space-y-3 flex-1 text-xs overflow-y-auto">
-          
+          {isPatotaOnly ? (
+            /* ==========================================
+               MENU EXCLUSIVO PATOTA ASTRAL (LARISSA)
+               ========================================== */
+            <div className="rounded-xl bg-[#22205A]/80 border border-[#F0B55E]/40 overflow-hidden">
+              <div className="p-3.5 border-b border-[#372B69] flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-[#2B2566] text-[#F0B55E] border border-[#F0B55E]/40">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-heading font-black text-xs uppercase tracking-wider text-white">
+                    PATOTA ASTRAL
+                  </h3>
+                  <span className="text-[10px] text-[#F0B55E]">Acesso Exclusivo</span>
+                </div>
+              </div>
+
+              <div className="p-2 space-y-1.5">
+                <button
+                  onClick={() => setActiveItem('operacoes_cadastros')}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                    activeItem === 'operacoes_cadastros'
+                      ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
+                      : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Users className="h-3.5 w-3.5" />
+                    <span>Cadastrados, Contatos &amp; Compras</span>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => setActiveItem('servicos_patota')}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                    activeItem === 'servicos_patota'
+                      ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
+                      : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Planos da Patota</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveItem('fluxos_mensagens')}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                    activeItem === 'fluxos_mensagens'
+                      ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
+                      : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
+                  }`}
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  <span>Mensagens da Patota</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+          <>
           {/* ==========================================
               SEÇÃO 1: OPERAÇÕES (Ícone Grande & Accordion)
               ========================================== */}
@@ -566,6 +649,8 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
               </div>
             )}
           </div>
+          </>
+          )}
         </nav>
 
         {/* Rodapé da Sidebar */}
@@ -583,31 +668,42 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
 
       {/* ÁREA DE CONTEÚDO PRINCIPAL (TODA CLARA COM FUNDO #F8F6F2) */}
       <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto bg-[#F8F6F2]">
-        
-        {/* ROTEAMENTO DIRETO DOS ITENS (SEM TELA DE HUB GERAL) */}
-        {activeItem === 'operacoes_calculadora' && <OperationsCalculator />}
-        {activeItem === 'operacoes_agenda' && <OperationsAgenda />}
-        {activeItem === 'operacoes_cadastros' && <OperationsCRM />}
+        {isPatotaOnly ? (
+          <>
+            {activeItem === 'operacoes_cadastros' && <OperationsCRM patotaOnly />}
+            {activeItem === 'servicos_patota' && <ServicesManager initialSubTab="serv_patota" />}
+            {activeItem === 'fluxos_mensagens' && (
+              <FlowsManager initialSubTab="fluxo_mensagens" currentUser={currentUser} patotaOnly />
+            )}
+          </>
+        ) : (
+          <>
+            {/* ROTEAMENTO DIRETO DOS ITENS (SEM TELA DE HUB GERAL) */}
+            {activeItem === 'operacoes_calculadora' && <OperationsCalculator />}
+            {activeItem === 'operacoes_agenda' && <OperationsAgenda />}
+            {activeItem === 'operacoes_cadastros' && <OperationsCRM />}
 
-        {/* Serviços */}
-        {activeItem === 'servicos_atendimentos' && <ServicesManager initialSubTab="serv_atendimentos" />}
-        {activeItem === 'servicos_palestras' && <ServicesManager initialSubTab="serv_palestras" />}
-        {activeItem === 'servicos_parcerias' && <ServicesManager initialSubTab="serv_parcerias" />}
-        {activeItem === 'servicos_patota' && <ServicesManager initialSubTab="serv_patota" />}
-        {activeItem === 'servicos_bussola' && <ServicesManager initialSubTab="serv_bussola" />}
-        {activeItem === 'servicos_lojinha' && <ServicesManager initialSubTab="serv_lojinha" />}
+            {/* Serviços */}
+            {activeItem === 'servicos_atendimentos' && <ServicesManager initialSubTab="serv_atendimentos" />}
+            {activeItem === 'servicos_palestras' && <ServicesManager initialSubTab="serv_palestras" />}
+            {activeItem === 'servicos_parcerias' && <ServicesManager initialSubTab="serv_parcerias" />}
+            {activeItem === 'servicos_patota' && <ServicesManager initialSubTab="serv_patota" />}
+            {activeItem === 'servicos_bussola' && <ServicesManager initialSubTab="serv_bussola" />}
+            {activeItem === 'servicos_lojinha' && <ServicesManager initialSubTab="serv_lojinha" />}
 
-        {/* Fluxos */}
-        {activeItem === 'fluxos_mensagens' && <FlowsManager initialSubTab="fluxo_mensagens" currentUser={currentUser} />}
-        {activeItem === 'fluxos_automacoes' && <FlowsManager initialSubTab="fluxo_automacoes" currentUser={currentUser} />}
-        {activeItem === 'fluxos_blog' && <FlowsManager initialSubTab="fluxo_blog" currentUser={currentUser} />}
-        {activeItem === 'fluxos_pagamentos' && <FlowsManager initialSubTab="fluxo_pagamento" currentUser={currentUser} />}
-        {activeItem === 'fluxos_vinculacoes' && <FlowsManager initialSubTab="fluxo_vinculacoes" currentUser={currentUser} />}
-        {activeItem === 'fluxos_usuarios' && <FlowsManager initialSubTab="fluxo_acessos" currentUser={currentUser} />}
+            {/* Fluxos */}
+            {activeItem === 'fluxos_mensagens' && <FlowsManager initialSubTab="fluxo_mensagens" currentUser={currentUser} />}
+            {activeItem === 'fluxos_automacoes' && <FlowsManager initialSubTab="fluxo_automacoes" currentUser={currentUser} />}
+            {activeItem === 'fluxos_blog' && <FlowsManager initialSubTab="fluxo_blog" currentUser={currentUser} />}
+            {activeItem === 'fluxos_pagamentos' && <FlowsManager initialSubTab="fluxo_pagamento" currentUser={currentUser} />}
+            {activeItem === 'fluxos_vinculacoes' && <FlowsManager initialSubTab="fluxo_vinculacoes" currentUser={currentUser} />}
+            {activeItem === 'fluxos_usuarios' && <FlowsManager initialSubTab="fluxo_acessos" currentUser={currentUser} />}
 
-        {/* Páginas */}
-        {activeItem.startsWith('paginas_') && (
-          <PagesManager initialSlug={activeItem.replace('paginas_', '')} />
+            {/* Páginas */}
+            {activeItem.startsWith('paginas_') && (
+              <PagesManager initialSlug={activeItem.replace('paginas_', '')} />
+            )}
+          </>
         )}
       </main>
     </div>

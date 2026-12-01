@@ -6,7 +6,7 @@
 
 export type TechnicalStatus = 'REAL' | 'CONFIGURADO' | 'TESTADO' | 'PREPARADO' | 'MOCK' | 'PENDENTE';
 
-export type UserRole = 'master' | 'admin' | 'operador' | 'editor';
+export type UserRole = 'master' | 'admin' | 'operador' | 'patota_operador' | 'editor';
 
 export interface UserProfile {
   id: string;
@@ -21,7 +21,7 @@ export interface AdminUser {
   id: string;
   username: string;
   password: string;
-  role: 'master' | 'admin' | 'operador';
+  role: 'master' | 'admin' | 'operador' | 'patota_operador';
   isProtected?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -88,7 +88,7 @@ export interface ServiceItem {
 export interface PatotaPlan {
   id: string;
   title: string;
-  frequency: 'mensal' | 'semestral' | 'anual';
+  frequency: 'trimestral' | 'semestral' | 'anual';
   highlights: string[];
   isActive: boolean;
 }

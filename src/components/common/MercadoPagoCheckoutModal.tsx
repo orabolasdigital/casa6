@@ -337,7 +337,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
             email: cleanEmail,
             whatsapp: whatsapp.trim(),
             patotaStatus: 'Ativo',
-            patotaAssinatura: itemTitle.includes('Anual') ? 'Anual' : itemTitle.includes('Semestral') ? 'Semestral' : itemTitle.includes('Trimestral') ? 'Trimestral' : 'Mensal',
+            patotaAssinatura: itemTitle.includes('Anual') ? 'Anual' : itemTitle.includes('Semestral') ? 'Semestral' : 'Trimestral',
             patotaValor: String(amount),
             patotaWhatsAppStatus: 'Pendente',
             clienteDesde: new Date().toLocaleDateString('pt-BR'),
@@ -645,7 +645,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
     }
 
     if (serviceType === 'bussula') {
-      return `Olá, Bianca! Acabei de assinar a Bússola Guia ("${itemTitle}") pelo site da Casa 6.\n\n` +
+      return `Olá, Bianca! Acabei de adquirir a Bússola Guia ("${itemTitle}") pelo site da Casa 6.\n\n` +
         `• Pedido: #${confirmedOrderId}\n` +
         `• Voucher Oficial: ${confirmedVoucher}\n` +
         `• Valor: R$ ${amount.toFixed(2).replace('.', ',')}\n` +

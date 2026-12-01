@@ -47,7 +47,7 @@ export interface AssinaturaProduct {
   image: string;
   description: string;
   price: number;
-  billingPeriod: 'mensal' | 'trimestral' | 'semestral' | 'anual';
+  billingPeriod: 'unico' | 'trimestral' | 'semestral' | 'anual';
   isRecurring: boolean;
   priceFormatted: string;
   category: 'assinaturas';
@@ -231,18 +231,18 @@ export const CATALOG_PALESTRAS: PalestraProduct[] = [
   }
 ];
 
-// 3. Catálogo Oficial de Assinaturas Recorrentes
+// 3. Catálogo Oficial de Bússola (Compra Única) e Assinaturas da Patota (Trimestral, Semestral, Anual)
 export const CATALOG_ASSINATURAS: AssinaturaProduct[] = [
   {
-    id: 'bussula-guia-mensal',
+    id: 'bussula-guia-unica',
     serviceId: 'bussula',
-    title: 'Bússola Guia — Relatório Astral Mensal Personalizado',
+    title: 'Bússola Guia — Estudo Astrológico Personalizado (Compra Única)',
     image: 'https://static.wixstatic.com/media/02c8e0_688edec712d4401984a6e1cf8afeb93e~mv2.png',
-    description: 'Relatório em PDF com o seu mês astrológico personalizado entregue mensalmente no seu WhatsApp + acesso à Área de Membros.',
+    description: 'Relatório em PDF com o seu estudo astrológico personalizado entregue no seu WhatsApp + acesso à Área de Membros. Compra única, sem cobrança recorrente.',
     price: 47,
-    billingPeriod: 'mensal',
-    isRecurring: true,
-    priceFormatted: 'R$ 47,00/mês (renovação automática)',
+    billingPeriod: 'unico',
+    isRecurring: false,
+    priceFormatted: 'R$ 47,00 (compra única — sem recorrência)',
     category: 'assinaturas',
     ctaType: 'mercadopago'
   },
@@ -255,7 +255,7 @@ export const CATALOG_ASSINATURAS: AssinaturaProduct[] = [
     price: 53,
     billingPeriod: 'trimestral',
     isRecurring: true,
-    priceFormatted: 'R$ 53,00 (renovação automática)',
+    priceFormatted: 'R$ 53,00/mês (renovação trimestral)',
     category: 'assinaturas',
     ctaType: 'mercadopago'
   },
@@ -268,7 +268,7 @@ export const CATALOG_ASSINATURAS: AssinaturaProduct[] = [
     price: 51,
     billingPeriod: 'semestral',
     isRecurring: true,
-    priceFormatted: 'R$ 51,00 (renovação automática)',
+    priceFormatted: 'R$ 51,00/mês (renovação semestral)',
     category: 'assinaturas',
     ctaType: 'mercadopago'
   },
@@ -282,19 +282,6 @@ export const CATALOG_ASSINATURAS: AssinaturaProduct[] = [
     billingPeriod: 'anual',
     isRecurring: true,
     priceFormatted: 'R$ 47,00/mês (renovação anual)',
-    category: 'assinaturas',
-    ctaType: 'mercadopago'
-  },
-  {
-    id: 'patota-astral-mensal',
-    serviceId: 'patota',
-    title: 'Patota Astral — Assinatura Mensal',
-    image: 'https://static.wixstatic.com/media/02c8e0_e5132493b4a14c0498c5df95ee68c593~mv2.png',
-    description: 'Grupo VIP no WhatsApp com previsões diárias, encontros mensais ao vivo com Bianca Tofoli e materiais exclusivos.',
-    price: 47,
-    billingPeriod: 'mensal',
-    isRecurring: true,
-    priceFormatted: 'R$ 47,00/mês (renovação mensal)',
     category: 'assinaturas',
     ctaType: 'mercadopago'
   }

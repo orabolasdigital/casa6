@@ -33,15 +33,27 @@ function notifySubscribers() {
 
 // Inicializador de sessão
 export function initAuthListener(): () => void {
+  const restoreLocalSession = (): UserProfile | null => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const saved = localStorage.getItem(LOCAL_STORAGE_AUTH_KEY);
+      if (saved) {
+        return JSON.parse(saved) as UserProfile;
+      }
+    } catch {
+      // ignora cache inválido
+    }
+    return null;
+  };
+
   if (isFirebaseReady && auth) {
     const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
       if (fbUser) {
-        // Mapeia usuário do Firebase para UserProfile com role
         const mappedUser: UserProfile = {
           id: fbUser.uid,
           email: fbUser.email || '',
           displayName: fbUser.displayName || 'Operador Casa 6',
-          role: 'admin', // Em produção com Firestore, busca do documento /users/{uid}
+          role: 'admin',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
@@ -53,9 +65,10 @@ export function initAuthListener(): () => void {
           isFirebaseActive: true
         };
       } else {
+        const localUser = restoreLocalSession();
         currentState = {
-          isAuthenticated: false,
-          user: null,
+          isAuthenticated: Boolean(localUser),
+          user: localUser,
           isLoading: false,
           isFirebaseActive: true
         };
@@ -66,33 +79,13 @@ export function initAuthListener(): () => void {
     return unsubscribe;
   }
 
-  // Fallback seguro para ambiente de teste da Etapa 1
-  try {
-    const saved = localStorage.getItem(LOCAL_STORAGE_AUTH_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved) as UserProfile;
-      currentState = {
-        isAuthenticated: true,
-        user: parsed,
-        isLoading: false,
-        isFirebaseActive: false
-      };
-    } else {
-      currentState = {
-        isAuthenticated: false,
-        user: null,
-        isLoading: false,
-        isFirebaseActive: false
-      };
-    }
-  } catch {
-    currentState = {
-      isAuthenticated: false,
-      user: null,
-      isLoading: false,
-      isFirebaseActive: false
-    };
-  }
+  const localUser = restoreLocalSession();
+  currentState = {
+    isAuthenticated: Boolean(localUser),
+    user: localUser,
+    isLoading: false,
+    isFirebaseActive: false
+  };
 
   notifySubscribers();
   return () => {};
@@ -112,8 +105,16 @@ export function getCurrentUser(): UserProfile | null {
 
 export function hasRole(role: UserRole): boolean {
   if (!currentState.user) return false;
-  if (currentState.user.role === 'admin') return true;
+  if (currentState.user.role === 'master' || currentState.user.role === 'admin') return true;
   return currentState.user.role === role;
+}
+
+/**
+ * Verifica se o usuário autenticado possui acesso restrito exclusivamente à Patota Astral (ex: Larissa)
+ */
+export function isPatotaOnlyUser(user: UserProfile | null): boolean {
+  if (!user) return false;
+  return user.role === 'patota_operador' || user.displayName.trim().toLowerCase() === 'larissa';
 }
 
 /**

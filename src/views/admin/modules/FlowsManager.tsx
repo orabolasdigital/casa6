@@ -60,11 +60,13 @@ export type FlowSubTab =
 interface FlowsManagerProps {
   initialSubTab?: FlowSubTab;
   currentUser: UserProfile;
+  patotaOnly?: boolean;
 }
 
 export const FlowsManager: React.FC<FlowsManagerProps> = ({
   initialSubTab = 'fluxo_mensagens',
-  currentUser
+  currentUser,
+  patotaOnly = false
 }) => {
   const [activeTab, setActiveTab] = useState<FlowSubTab>(initialSubTab);
 
@@ -88,7 +90,7 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
   const [editingTargetUser, setEditingTargetUser] = useState<AdminUser | null>(null);
   const [newUserName, setNewUserName] = useState('');
   const [newUserPassword, setNewUserPassword] = useState('');
-  const [newUserRole, setNewUserRole] = useState<'admin' | 'operador'>('operador');
+  const [newUserRole, setNewUserRole] = useState<'admin' | 'operador' | 'patota_operador'>('operador');
   const [showNewUserPass, setShowNewUserPass] = useState(false);
 
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -255,7 +257,14 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {templates.map((tpl, idx) => (
+            {templates
+              .map((tpl, idx) => ({ tpl, idx }))
+              .filter(({ tpl }) => {
+                if (!patotaOnly) return true;
+                const hay = `${tpl.title} ${tpl.category} ${tpl.content}`.toLowerCase();
+                return hay.includes('patota') || hay.includes('boas') || hay.includes('grupo') || hay.includes('whatsapp');
+              })
+              .map(({ tpl, idx }) => (
               <div key={tpl.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-2">
                   <h4 className="font-bold text-[#22205A] text-sm">{tpl.title}</h4>
@@ -784,7 +793,13 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
                   <div>
                     <h4 className="font-heading text-base font-bold text-[#22205A] capitalize">{u.username}</h4>
                     <span className="text-xs font-bold text-[#D99426] uppercase">
-                      {u.role === 'master' ? 'Super Mestre' : u.role === 'admin' ? 'Administradora' : 'Operador'}
+                      {u.role === 'master'
+                        ? 'Super Mestre'
+                        : u.role === 'admin'
+                        ? 'Administradora'
+                        : u.role === 'patota_operador'
+                        ? 'Patota Astral (Restrito)'
+                        : 'Operador'}
                     </span>
                   </div>
 
@@ -793,6 +808,8 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
                       ? 'Administrador mestre inalterável para suporte e manutenção da plataforma.'
                       : u.username.toLowerCase() === 'bianca'
                       ? 'Administradora: gerencia outros membros, senhas e configurações gerais.'
+                      : u.role === 'patota_operador'
+                      ? 'Acesso exclusivo à Patota Astral: compras, lista de cadastrados, contatos, planos e envio de mensagens.'
                       : 'Operador básico: opera ferramentas do dia a dia e pode alterar sua própria senha.'}
                   </p>
 
@@ -863,6 +880,7 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
                       className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs"
                     >
                       <option value="operador">Operador (Acesso às funções operacionais)</option>
+                      <option value="patota_operador">Patota Astral (Acesso exclusivo aos serviços da Patota)</option>
                       <option value="admin">Administrador (Pode gerenciar outros usuários)</option>
                     </select>
                   </div>

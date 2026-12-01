@@ -114,38 +114,26 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
   const [editingParceria, setEditingParceria] = useState<ParceriaItem | null>(null);
   const [isParceriaModalOpen, setIsParceriaModalOpen] = useState(false);
 
-  // 4. PATOTA ASTRAL (4 PLANOS COMPLETOS CONFORME AS REGRAS ESPECIFICADAS)
+  // 4. PATOTA ASTRAL (3 PLANOS OFICIAIS: TRIMESTRAL, SEMESTRAL E ANUAL)
   const [patotaPlans, setPatotaPlans] = useState([
-    {
-      id: 'patota_mensal',
-      title: 'Patota Astral — Plano Mensal',
-      price: '47,00',
-      periodLabel: 'por mês',
-      ruleDescription: 'Cobrado a cada virada de mês (R$ 47,00/mês), sem interrupções e com renovação mensal automática.',
-      benefits: [
-        'Áudios diários no WhatsApp de segunda a sexta',
-        'Encontros mensais ao vivo com Bianca Tofoli',
-        'Canal VIP e acolhimento em comunidade'
-      ]
-    },
     {
       id: 'patota_trimestral',
       title: 'Patota Astral — Plano Trimestral',
-      price: '141,00',
-      periodLabel: 'a cada 3 meses',
-      ruleDescription: 'Cobrado o valor dos 3 meses de uma única vez (R$ 141,00 à vista) e renovado automaticamente a cada 3 meses.',
+      price: '53,00',
+      periodLabel: 'por mês (renovação trimestral)',
+      ruleDescription: 'Assinatura com renovação automática a cada 3 meses, acesso ao grupo VIP no WhatsApp e encontros mensais ao vivo.',
       benefits: [
-        'Todos os benefícios do plano mensal',
-        'Garantia de vaga nos encontros do trimestre',
-        'Condição especial de renovação'
+        'Áudios diários no WhatsApp de segunda a sexta',
+        'Encontros mensais ao vivo com Bianca Tofoli',
+        'Canal VIP, sorteios e acolhimento em comunidade'
       ]
     },
     {
       id: 'patota_semestral',
       title: 'Patota Astral — Plano Semestral',
-      price: '270,00',
-      periodLabel: 'a cada 6 meses',
-      ruleDescription: 'Cobrado em parcela única para os 6 meses (R$ 270,00) e renovado automaticamente a cada 6 meses.',
+      price: '51,00',
+      periodLabel: 'por mês (renovação semestral)',
+      ruleDescription: 'Assinatura com renovação automática a cada 6 meses e condição especial por ciclo semestral.',
       benefits: [
         'Acesso total contínuo por 6 meses',
         'Bônus: Guia dos Eclipses do semestre em PDF',
@@ -155,9 +143,9 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     {
       id: 'patota_anual',
       title: 'Patota Astral — Plano Anual',
-      price: '470,00',
-      periodLabel: 'por ano',
-      ruleDescription: 'Cobrado em valor único cheio (R$ 470,00/ano, equivalente a 2 meses grátis) e renovado automaticamente a cada ano.',
+      price: '47,00',
+      periodLabel: 'por mês (renovação anual)',
+      ruleDescription: 'Melhor custo-benefício (cerca de R$ 1,50 por dia) com renovação anual automática e acesso irrestrito aos 12 meses.',
       benefits: [
         'Acesso irrestrito por 12 meses',
         'Bússola Astral da Lunação inclusa gratuitamente',
@@ -166,35 +154,28 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     }
   ]);
 
-  // 5. BÚSSOLAS (R$ 47,00 UNIFICADO)
+  // 5. BÚSSOLAS (R$ 47,00 COMPRA ÚNICA — SEM RECORRÊNCIA)
   const [bussolasList, setBussolasList] = useState([
     {
       id: 'bus_carreira',
-      title: 'Bússola Vocacional & Carreira',
+      title: 'Bússola Profissional',
       price: '47,00',
-      category: 'Trabalho & Propósito',
-      description: 'Direcionamento cósmico para tomadas de decisão na carreira, transição profissional e alinhamento com seus dons.'
+      category: 'Compra Única • Carreira & Vocação',
+      description: 'Direcionamento cósmico para decisões em projetos, vocação e alinhamento com seus talentos. Pagamento único, sem recorrência.'
     },
     {
       id: 'bus_amor',
-      title: 'Bússola Afetiva & Relacionamentos',
+      title: 'Bússola Amorosa',
       price: '47,00',
-      category: 'Amor & Conexão',
-      description: 'Análise dos trânsitos de Vênus e da Casa 7 para desatar nós afetivos e cultivar vínculos maduros e conscientes.'
-    },
-    {
-      id: 'bus_saude',
-      title: 'Bússola de Vitalidade & Bem-Estar (Casa 6)',
-      price: '47,00',
-      category: 'Saúde & Rotina',
-      description: 'O olhar da enfermeira e astróloga Bianca Tofoli para o equilíbrio da sua rotina, descanso e cura diária.'
+      category: 'Compra Única • Amor & Vínculos',
+      description: 'Análise dos trânsitos de Vênus e da Casa 7 para cultivar vínculos maduros e conscientes. Pagamento único, sem recorrência.'
     },
     {
       id: 'bus_pessoal',
-      title: 'Bússola Pessoal da Nova Lunação',
+      title: 'Bússola Pessoal',
       price: '47,00',
-      category: 'Ciclos & Lunações',
-      description: 'Relatório quinzenal personalizado gerado com seus trânsitos e entregue diretamente em PDF no seu WhatsApp.'
+      category: 'Compra Única • Orientação Mensal',
+      description: 'Relatório personalizado gerado com seus trânsitos do mês e entregue em PDF no WhatsApp. Pagamento único, sem assinatura recorrente.'
     }
   ]);
 
@@ -678,20 +659,20 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       )}
 
       {/* =========================================================================
-          ABA 4: PATOTA ASTRAL (4 PLANOS COMPLETOS CONFORME AS REGRAS)
+          ABA 4: PATOTA ASTRAL (3 PLANOS OFICIAIS: TRIMESTRAL, SEMESTRAL E ANUAL)
           ========================================================================= */}
       {activeTab === 'serv_patota' && (
         <div className="space-y-4">
           <div>
             <h3 className="font-heading text-base font-bold text-[#22205A]">
-              Planos de Assinatura da Patota Astral (4 Modalidades)
+              Planos de Assinatura da Patota Astral (Trimestral, Semestral e Anual)
             </h3>
             <p className="text-xs text-[#68638C]">
-              Configuração das regras de cobrança e renovação automática sincronizadas com o Mercado Pago.
+              Configuração das 3 modalidades oficiais de assinatura sincronizadas com o Mercado Pago (sem plano mensal).
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {patotaPlans.map((plan, idx) => (
               <div key={plan.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-2">
@@ -750,20 +731,20 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       )}
 
       {/* =========================================================================
-          ABA 5: BÚSSOLAS (R$ 47,00)
+          ABA 5: BÚSSOLAS (R$ 47,00 — COMPRA ÚNICA SEM RECORRÊNCIA)
           ========================================================================= */}
       {activeTab === 'serv_bussola' && (
         <div className="space-y-4">
           <div>
             <h3 className="font-heading text-base font-bold text-[#22205A]">
-              Catálogo de Bússolas Astrológicas
+              Catálogo de Bússolas Astrológicas (Compra Única)
             </h3>
             <p className="text-xs text-[#68638C]">
-              Todas as bússolas padronizadas em R$ 47,00 cada em PDF via WhatsApp.
+              Todas as bússolas padronizadas em R$ 47,00 em compra única (sem assinatura recorrente) em PDF via WhatsApp.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {bussolasList.map((bus, idx) => (
               <div key={bus.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
                 <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-2">
