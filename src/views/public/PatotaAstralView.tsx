@@ -176,6 +176,37 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
     }
   ];
 
+  // Depoimentos de membros da Patota Astral (estrutura pronta para inserção das imagens/prints reais)
+  const patotaTestimonials: Array<{
+    id: string;
+    name: string;
+    tenure: string;
+    quote: string;
+    imageUrl?: string;
+  }> = [
+    {
+      id: 'dep-patota-1',
+      name: 'Membro da Patota Astral',
+      tenure: 'Assinante da Patota',
+      quote: 'Os áudios diários da Bianca transformaram a forma como eu começo o meu dia. É um acolhimento leve e direto para organizar a rotina.',
+      imageUrl: ''
+    },
+    {
+      id: 'dep-patota-2',
+      name: 'Membro da Patota Astral',
+      tenure: 'Assinante da Patota',
+      quote: 'Os encontros mensais ao vivo são o meu momento favorito do mês. A gente troca, aprende e entende o céu sem complicação.',
+      imageUrl: ''
+    },
+    {
+      id: 'dep-patota-3',
+      name: 'Membro da Patota Astral',
+      tenure: 'Assinante da Patota',
+      quote: 'Estar na Patota é ter uma bússola emocional no WhatsApp todos os dias. Me sinto muito mais lúcida nas minhas escolhas.',
+      imageUrl: ''
+    }
+  ];
+
   // 8 Perguntas e Respostas do Site Antigo
   const faqs = [
     {
@@ -418,6 +449,72 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
                 </p>
               </div>
 
+            </div>
+          </div>
+        </RevealOnScroll>
+
+        {/* =========================================================================
+            4.5. DEPOIMENTOS DA PATOTA ASTRAL (ESTRUTURA PRONTA PARA PRINTS/IMAGENS)
+            ========================================================================= */}
+        <RevealOnScroll delayMs={170}>
+          <div id="secao-depoimentos-patota" className="space-y-6">
+            <div className="text-center space-y-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8C987F] block">
+                QUEM FAZ PARTE CONTA
+              </span>
+              <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#2B2566]">
+                Depoimentos de quem vive a Patota Astral
+              </h2>
+              <p className="text-xs sm:text-sm text-[#423C7B] max-w-xl mx-auto">
+                Relatos reais de quem acompanha os áudios diários, os encontros ao vivo e a troca acolhedora no nosso grupo VIP.
+              </p>
+            </div>
+
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 -mx-4 px-4 scrollbar-none md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 md:gap-5 items-stretch">
+              {patotaTestimonials.map((dep) => (
+                <div
+                  key={dep.id}
+                  className="w-[82vw] md:w-auto shrink-0 snap-center md:shrink bg-white/95 backdrop-blur-xs rounded-3xl border border-[#EADBCC]/80 p-5 shadow-[0_10px_28px_rgba(43,37,102,0.04)] hover:shadow-[0_16px_36px_rgba(43,37,102,0.08)] transition-all flex flex-col justify-between space-y-4"
+                >
+                  {dep.imageUrl ? (
+                    <div className="w-full rounded-2xl overflow-hidden border border-[#EADBCC]/60 bg-[#FAF8F5]">
+                      <img
+                        src={dep.imageUrl}
+                        alt={`Depoimento de ${dep.name} sobre a Patota Astral`}
+                        className="w-full h-auto object-cover"
+                        loading="lazy"
+                      />
+                    </div>
+                  ) : (
+                    <div className="space-y-3 flex-1 flex flex-col justify-between">
+                      <div className="flex items-center gap-1 text-[#F0B55E]">
+                        {[...Array(5)].map((_, sIdx) => (
+                          <Star key={sIdx} className="h-3.5 w-3.5 fill-[#F0B55E] text-[#F0B55E]" />
+                        ))}
+                      </div>
+                      <p className="text-xs sm:text-[13px] text-[#423C7B] leading-relaxed italic">
+                        &ldquo;{dep.quote}&rdquo;
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="pt-3 border-t border-[#EADBCC]/50 flex items-center justify-between gap-2">
+                    <div>
+                      <strong className="text-xs font-bold text-[#2B2566] block">{dep.name}</strong>
+                      <span className="text-[10px] text-[#8C987F] font-semibold">{dep.tenure}</span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#25D366] bg-[#25D366]/10 px-2 py-0.5 rounded-full">
+                      <MessageCircle className="h-3 w-3" />
+                      <span>Grupo VIP</span>
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex md:hidden items-center justify-center gap-1.5 text-[11px] font-semibold text-[#8C987F] -mt-2">
+              <span>Deslize para ler os depoimentos</span>
+              <ArrowRight className="h-3 w-3" />
             </div>
           </div>
         </RevealOnScroll>

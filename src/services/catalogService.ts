@@ -12,7 +12,7 @@
  */
 
 import { db, isFirebaseReady } from './firebase';
-import { collection, doc, setDoc, getDocs } from 'firebase/firestore';
+import { collection, doc, setDoc, getDocs, deleteDoc } from 'firebase/firestore';
 
 export interface AtendimentoProduct {
   id: string;
@@ -58,14 +58,20 @@ export interface LojinhaProduct {
   id: string;
   title: string;
   image: string;
+  images?: string[];
   description: string;
   collectionName: string;
   collectionDescription: string;
   boxItems: string[];
   price: number;
   priceFormatted: string;
+  isActive?: boolean;
+  status?: 'available' | 'sold_out' | 'coming_soon' | 'inactive';
+  statusBadge?: string;
   category: 'lojinha';
   ctaType: 'mercadopago';
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface BlogPostItem {
@@ -308,10 +314,151 @@ export const CATALOG_LOJINHA: LojinhaProduct[] = [
     ],
     price: 147,
     priceFormatted: 'R$ 147,00',
+    isActive: true,
+    status: 'sold_out',
+    statusBadge: 'Esgotado',
     category: 'lojinha',
     ctaType: 'mercadopago'
   }
 ];
+
+const LOCAL_STORAGE_LOJINHA_KEY = 'casa6_lojinha_products_v1';
+
+function getLocalLojinhaProducts(): LojinhaProduct[] {
+  if (typeof window === 'undefined') return CATALOG_LOJINHA;
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_LOJINHA_KEY);
+    if (!raw) {
+      localStorage.setItem(LOCAL_STORAGE_LOJINHA_KEY, JSON.stringify(CATALOG_LOJINHA));
+      return CATALOG_LOJINHA;
+    }
+    const parsed = JSON.parse(raw) as LojinhaProduct[];
+    return parsed.length > 0 ? parsed : CATALOG_LOJINHA;
+  } catch {
+    return CATALOG_LOJINHA;
+  }
+}
+
+function saveLocalLojinhaProducts(items: LojinhaProduct[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LOCAL_STORAGE_LOJINHA_KEY, JSON.stringify(items));
+  } catch (e) {
+    console.warn('[Lojinha] Erro ao salvar cache local:', e);
+  }
+}
+
+/**
+ * Lista todos os produtos da coleção 'produtos_lojinha' no Firestore (com fallback local)
+ */
+export async function getLojinhaProductsList(): Promise<LojinhaProduct[]> {
+  if (isFirebaseReady && db) {
+    try {
+      const snap = await getDocs(collection(db, 'produtos_lojinha'));
+      if (!snap.empty) {
+        const remote = snap.docs.map((d) => {
+          const data = d.data() as LojinhaProduct;
+          return {
+            ...data,
+            id: data.id || d.id,
+            isActive: data.isActive !== false,
+            boxItems: Array.isArray(data.boxItems) ? data.boxItems : []
+          };
+        });
+        saveLocalLojinhaProducts(remote);
+        return remote;
+      }
+    } catch (err) {
+      console.warn('[Lojinha] Aviso ao ler produtos_lojinha no Firestore:', err);
+    }
+  }
+  return getLocalLojinhaProducts();
+}
+
+/**
+ * Salva ou atualiza um produto/coleção na coleção 'produtos_lojinha' do Firestore
+ */
+export async function saveLojinhaProduct(product: LojinhaProduct): Promise<LojinhaProduct> {
+  const now = new Date().toISOString();
+  const cleanId =
+    product.id && product.id.trim()
+      ? product.id.trim()
+      : `prod_${product.title.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24)}_${Date.now().toString().slice(-4)}`;
+
+  const numericPrice = Number(product.price) || 0;
+  const formattedPrice = `R$ ${numericPrice.toFixed(2).replace('.', ',')}`;
+
+  const itemToSave: LojinhaProduct = {
+    ...product,
+    id: cleanId,
+    price: numericPrice,
+    priceFormatted: product.priceFormatted || formattedPrice,
+    isActive: product.isActive !== false,
+    status: product.isActive === false ? 'inactive' : product.status || 'available',
+    statusBadge:
+      product.isActive === false
+        ? product.statusBadge || 'Inativo / Parceria Encerrada'
+        : product.statusBadge || 'Disponível',
+    category: 'lojinha',
+    ctaType: 'mercadopago',
+    boxItems: Array.isArray(product.boxItems) ? product.boxItems.filter((i) => i.trim().length > 0) : [],
+    images: Array.isArray(product.images) ? product.images.filter((i) => i.trim().length > 0) : product.image ? [product.image] : [],
+    createdAt: product.createdAt || now,
+    updatedAt: now
+  };
+
+  if (isFirebaseReady && db) {
+    try {
+      await setDoc(doc(db, 'produtos_lojinha', cleanId), itemToSave, { merge: true });
+    } catch (err) {
+      console.warn('[Lojinha] Erro ao gravar produto no Firestore (salvo localmente):', err);
+    }
+  }
+
+  const local = getLocalLojinhaProducts();
+  const idx = local.findIndex((p) => p.id === cleanId);
+  const updated = idx >= 0 ? local.map((p) => (p.id === cleanId ? itemToSave : p)) : [itemToSave, ...local];
+  saveLocalLojinhaProducts(updated);
+  return itemToSave;
+}
+
+/**
+ * Alterna rapidamente status Ativo / Inativo de um produto na coleção 'produtos_lojinha'
+ */
+export async function toggleLojinhaProductActive(id: string, isActive: boolean): Promise<LojinhaProduct[]> {
+  const current = await getLojinhaProductsList();
+  const target = current.find((p) => p.id === id);
+  if (!target) return current;
+
+  const updatedItem: LojinhaProduct = {
+    ...target,
+    isActive,
+    status: isActive ? (target.status === 'inactive' ? 'available' : target.status || 'available') : 'inactive',
+    statusBadge: isActive
+      ? target.statusBadge === 'Inativo / Parceria Encerrada'
+        ? 'Disponível'
+        : target.statusBadge || 'Disponível'
+      : 'Inativo / Parceria Encerrada'
+  };
+
+  await saveLojinhaProduct(updatedItem);
+  return getLojinhaProductsList();
+}
+
+/**
+ * Exclui um produto da coleção 'produtos_lojinha'
+ */
+export async function deleteLojinhaProduct(id: string): Promise<void> {
+  if (isFirebaseReady && db) {
+    try {
+      await deleteDoc(doc(db, 'produtos_lojinha', id));
+    } catch (err) {
+      console.warn('[Lojinha] Erro ao excluir produto no Firestore:', err);
+    }
+  }
+  const local = getLocalLojinhaProducts().filter((p) => p.id !== id);
+  saveLocalLojinhaProducts(local);
+}
 
 // 5. Catálogo Oficial do Blog (6 Artigos Originais do Wix com SEO & GEO)
 // Ordenados cronologicamente do mais recente para o mais antigo:

@@ -157,18 +157,18 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
         <div className="absolute bottom-52 right-1/4 text-[#8C987F]/30 text-[10px]">★</div>
       </div>
 
-      <div className="mx-auto max-w-7xl space-y-12 sm:space-y-16 lg:space-y-20 relative z-10">
+      <div className="mx-auto max-w-6xl space-y-12 sm:space-y-16 relative z-10">
 
         {/* =========================================================================
-            1. CABEÇALHO CLEAN & MANIFESTO DE PARCERIAS
+            1. CABEÇALHO PORTFÓLIO DE PARCERIAS
             ========================================================================= */}
         <RevealOnScroll delayMs={50}>
-          <div className="space-y-6 text-center max-w-4xl mx-auto">
+          <div className="space-y-5 text-center max-w-3xl mx-auto">
             <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#8C987F] block">
-              CONEXÕES COM PROPÓSITO & CO-BRANDING
+              PORTFÓLIO DE PARCERIAS &amp; CO-BRANDING
             </span>
             <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-[#2B2566] tracking-tight">
-              Parcerias & Permutas Estratégicas
+              Parcerias
             </h1>
 
             {/* Linha Divisória de Marca */}
@@ -178,230 +178,113 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
               <span className="w-20 h-px bg-[#2B2566]/20" />
             </div>
 
-            <p className="text-sm sm:text-base md:text-lg text-[#423C7B] leading-relaxed font-normal max-w-3xl mx-auto">
-              Conectamos sua marca a uma comunidade leal, atenta e consciente. Trabalhamos modelos de <strong>Publicidade</strong>, <strong>Permuta</strong>, <strong>Divulgação</strong> e <strong>Co-criação de Produtos</strong> com marcas que compartilham valores de saúde, bem-estar, beleza e autoconhecimento.
+            <p className="text-sm sm:text-base text-[#423C7B] leading-relaxed font-normal max-w-2xl mx-auto">
+              Conheça as principais marcas e projetos que caminharam com a <strong>Bianca Tofoli</strong> em ações de publicidade, permuta, divulgação e co-criação de produtos autorais.
             </p>
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => scrollToFormWithCategory('Permuta')}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer"
+              >
+                <span>Quero fazer uma parceria</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </RevealOnScroll>
 
         {/* =========================================================================
-            2. ARQUITETURA EM 2 COLUNAS:
-               - COLUNA ESQUERDA FIXA: BANNER VERTICAL COM TEXTO DE IMPACTO E MODALIDADES
-               - COLUNA DIREITA: BOXES DAS PARCERIAS (CARA DA PÁGINA LOJINHAS)
+            2. PORTFÓLIO DE CASES DE PARCERIAS RECENTES (FOTOS + TEXTOS)
             ========================================================================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          
-          {/* COLUNA ESQUERDA: BANNER VERTICAL FIXO / STICKY */}
-          <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
-            
-            {/* Box 1: Frase e Texto de Impacto */}
-            <div className="rounded-3xl bg-gradient-to-br from-[#2B2566] via-[#352668] to-[#201C4E] text-white p-7 shadow-xl border border-[#F0B55E]/30 space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F0B55E]/20 text-[#F0B55E] text-[10px] font-bold uppercase tracking-wider border border-[#F0B55E]/40">
-                <Handshake className="h-3.5 w-3.5" />
-                <span>Aliança Estratégica</span>
-              </div>
-
-              <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#F0B55E] leading-snug">
-                &ldquo;Mais que visibilidade: uma conversa verdadeira com quem confia na nossa voz.&rdquo;
-              </h3>
-
-              <p className="text-xs sm:text-sm text-[#DAD2C4] leading-relaxed font-light">
-                A Casa 6 não faz publicidade tradicional. Selecionamos marcas cujos produtos e serviços fazem parte genuína da rotina da Bianca e da vida dos membros da <strong>Patota Astral</strong>.
-              </p>
-
-              <div className="pt-2 border-t border-white/10 space-y-2 text-xs text-[#DAD2C4]/90">
-                <p className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#F0B55E] shrink-0" />
-                  <span>Audiência 85% feminina, qualificada e decidora de compra</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#F0B55E] shrink-0" />
-                  <span>Altíssima taxa de abertura e engajamento no WhatsApp</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#F0B55E] shrink-0" />
-                  <span>Associação a saúde mental, estética consciente e autocuidado</span>
-                </p>
-              </div>
-
-              <div className="pt-3">
-                <button
-                  type="button"
-                  onClick={() => scrollToFormWithCategory('Permuta')}
-                  className="w-full py-3 px-5 rounded-full bg-[#F0B55E] hover:bg-[#E2A34A] text-[#2B2566] font-bold text-xs uppercase tracking-wider transition-all shadow-md cursor-pointer text-center"
-                >
-                  Propor Parceria com a Bianca
-                </button>
-              </div>
-            </div>
-
-            {/* Box 2: Modalidades Aceitas */}
-            <div className="rounded-2xl bg-white/95 backdrop-blur-xs border border-[#EADBCC]/80 p-6 shadow-[0_10px_30px_rgba(43,37,102,0.03)] space-y-4">
-              <div className="border-b border-[#EADBCC]/50 pb-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F] block">
-                  FORMATOS DISPONÍVEIS
-                </span>
-                <h4 className="font-heading text-base font-bold text-[#2B2566] mt-0.5">
-                  Modalidades de Colaboração
-                </h4>
-              </div>
-
-              <div className="space-y-3 text-xs">
-                <div
-                  onClick={() => scrollToFormWithCategory('Permuta')}
-                  className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/60 hover:border-[#F0B55E] transition-all cursor-pointer group"
-                >
-                  <span className="font-bold text-[#2B2566] group-hover:text-[#F0B55E] flex items-center justify-between">
-                    <span>✦ Permuta Estratégica</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                  <p className="text-[11px] text-[#534D6B] mt-1">
-                    Troca direta de produtos de alto valor agregado para inclusão em edições da Lojinha ou eventos.
-                  </p>
-                </div>
-
-                <div
-                  onClick={() => scrollToFormWithCategory('Publicidade')}
-                  className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/60 hover:border-[#F0B55E] transition-all cursor-pointer group"
-                >
-                  <span className="font-bold text-[#2B2566] group-hover:text-[#F0B55E] flex items-center justify-between">
-                    <span>✦ Publicidade & Conteúdo</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                  <p className="text-[11px] text-[#534D6B] mt-1">
-                    Apresentação contextualizada no Instagram, YouTube ou cadernos editoriais autorais.
-                  </p>
-                </div>
-
-                <div
-                  onClick={() => scrollToFormWithCategory('Divulgação')}
-                  className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/60 hover:border-[#F0B55E] transition-all cursor-pointer group"
-                >
-                  <span className="font-bold text-[#2B2566] group-hover:text-[#F0B55E] flex items-center justify-between">
-                    <span>✦ Divulgação em Eventos</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                  <p className="text-[11px] text-[#534D6B] mt-1">
-                    Stands, presença em convenções presenciais, kits de boas-vindas e apoio institucional.
-                  </p>
-                </div>
-
-                <div
-                  onClick={() => scrollToFormWithCategory('Personalizado')}
-                  className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/60 hover:border-[#F0B55E] transition-all cursor-pointer group"
-                >
-                  <span className="font-bold text-[#2B2566] group-hover:text-[#F0B55E] flex items-center justify-between">
-                    <span>✦ Co-branding & Linha Autoral</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                  <p className="text-[11px] text-[#534D6B] mt-1">
-                    Criação conjunta de produtos físicos (velas, incensários, papelaria, cosméticos limpos).
-                  </p>
-                </div>
-              </div>
-            </div>
-
-          </aside>
-
-          {/* COLUNA DIREITA: BOXES COM CADA PARCERIA (ESTILO LOJINHA) */}
-          <section className="lg:col-span-8 space-y-6">
-            <div className="flex items-center justify-between border-b border-[#EADBCC]/60 pb-3">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F] block">
-                  CONEXÕES CONSOLIDADAS
-                </span>
-                <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#2B2566]">
-                  Exemplos de Parcerias & Colaborações
-                </h2>
-              </div>
-              <span className="text-xs text-[#8C987F] font-semibold">
-                {parcerias.length} parcerias ativas
+        <section className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-[#EADBCC]/60 pb-3 gap-2">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F] block">
+                PRINCIPAIS CASES RECENTES
               </span>
+              <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#2B2566]">
+                Parcerias Realizadas
+              </h2>
             </div>
+            <span className="text-xs text-[#8C987F] font-semibold">
+              {parcerias.length} {parcerias.length === 1 ? 'case publicado' : 'cases publicados'}
+            </span>
+          </div>
 
-            {/* Boxes das Parcerias cadastradas no banco de dados */}
-            <div className="space-y-8">
-              {parcerias.map((parceria, idx) => (
-                <RevealOnScroll key={parceria.id || idx} delayMs={idx * 100}>
-                  <article className="bg-white/95 backdrop-blur-xs rounded-[28px] sm:rounded-3xl border border-[#EADBCC]/70 shadow-[0_16px_40px_rgba(43,37,102,0.04)] hover:shadow-[0_20px_50px_rgba(43,37,102,0.07)] transition-all duration-500 overflow-hidden p-6 sm:p-8 flex flex-col justify-between">
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-                      
-                      {/* Foto / Galeria da Parceria */}
-                      <div className="md:col-span-5 space-y-2">
-                        <div className="relative w-full aspect-4/3 rounded-2xl overflow-hidden border border-[#EADBCC]/60 bg-black/5 shadow-xs group">
-                          <img
-                            src={parceria.fotos[0] || 'https://static.wixstatic.com/media/02c8e0_ba9bbb820abf45ceaf08609f65cdd001~mv2.jpeg'}
-                            alt={`Parceria com ${parceria.empresa}`}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                            loading="lazy"
-                          />
-                          <div className="absolute top-3 left-3 bg-[#2B2566]/90 backdrop-blur-xs text-[#F0B55E] px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
-                            {parceria.tipo}
-                          </div>
-                        </div>
-
-                        {/* Segunda foto opcional */}
-                        {parceria.fotos.length > 1 && (
-                          <div className="h-16 rounded-xl overflow-hidden border border-[#EADBCC]/60">
-                            <img src={parceria.fotos[1]} alt="Produto da parceria" className="w-full h-full object-cover" loading="lazy" />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Conteúdo: Logo, O que a Bianca faz, O que a empresa oferece */}
-                      <div className="md:col-span-7 space-y-4">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-3">
-                            {parceria.logoUrl && (
-                              <img src={parceria.logoUrl} alt={parceria.empresa} className="h-8 w-auto object-contain filter drop-shadow-2xs" />
-                            )}
-                            <h3 className="font-heading text-2xl font-bold text-[#2B2566]">
-                              {parceria.empresa}
-                            </h3>
-                          </div>
-
-                          <div className="pt-2 space-y-3">
-                            <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/60 space-y-1">
-                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#F0B55E] block">
-                                O QUE A BIANCA FAZ COM A MARCA:
-                              </span>
-                              <p className="text-xs sm:text-[13px] text-[#423C7B] leading-relaxed">
-                                {parceria.descricao}
-                              </p>
-                            </div>
-
-                            <div className="p-3.5 rounded-xl bg-white border border-[#EADBCC]/60 space-y-1">
-                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8C987F] block">
-                                O QUE A EMPRESA OFERECE / CONTRAPARTIDA:
-                              </span>
-                              <p className="text-xs sm:text-[13px] text-[#534D6B] leading-relaxed">
-                                {parceria.oQueOferece}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="pt-1 flex items-center justify-end">
-                          <button
-                            type="button"
-                            onClick={() => scrollToFormWithCategory(parceria.tipo)}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2B2566] hover:text-[#F0B55E] transition-colors cursor-pointer"
-                          >
-                            <span>Propor modelo semelhante</span>
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+            {parcerias.map((parceria, idx) => (
+              <RevealOnScroll key={parceria.id || idx} delayMs={idx * 80}>
+                <article className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/80 shadow-[0_14px_36px_rgba(43,37,102,0.04)] hover:shadow-[0_20px_48px_rgba(43,37,102,0.08)] transition-all duration-500 overflow-hidden h-full flex flex-col">
+                  {/* Foto Principal da Parceria */}
+                  <div className="relative w-full aspect-16/10 overflow-hidden bg-[#F4EFE6] border-b border-[#EADBCC]/60 group">
+                    <img
+                      src={parceria.fotos[0] || 'https://static.wixstatic.com/media/02c8e0_ba9bbb820abf45ceaf08609f65cdd001~mv2.jpeg'}
+                      alt={`Parceria com ${parceria.empresa}`}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className="absolute top-3 left-3 bg-[#2B2566]/90 backdrop-blur-xs text-[#F0B55E] px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                      {parceria.tipo}
                     </div>
-                  </article>
-                </RevealOnScroll>
-              ))}
-            </div>
+                  </div>
 
-          </section>
+                  {/* Mini Galeria se houver fotos extras */}
+                  {parceria.fotos.length > 1 && (
+                    <div className="grid grid-cols-3 gap-1.5 px-6 pt-4">
+                      {parceria.fotos.slice(1, 4).map((thumb, tIdx) => (
+                        <div key={tIdx} className="aspect-video rounded-lg overflow-hidden border border-[#EADBCC]/60 bg-black/5">
+                          <img src={thumb} alt={`Detalhe parceria ${parceria.empresa}`} className="w-full h-full object-cover" loading="lazy" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-        </div>
+                  {/* Conteúdo da Parceria */}
+                  <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-3">
+                        {parceria.logoUrl && (
+                          <img src={parceria.logoUrl} alt={parceria.empresa} className="h-8 w-auto object-contain filter drop-shadow-2xs" />
+                        )}
+                        <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#2B2566]">
+                          {parceria.empresa}
+                        </h3>
+                      </div>
+
+                      <p className="text-xs sm:text-sm text-[#423C7B] leading-relaxed">
+                        {parceria.descricao}
+                      </p>
+
+                      {parceria.oQueOferece && (
+                        <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/60 space-y-1">
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8C987F] block">
+                            ENTREGA &amp; FORMATO DA PARCERIA:
+                          </span>
+                          <p className="text-xs text-[#534D6B] leading-relaxed">
+                            {parceria.oQueOferece}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-3 border-t border-[#EADBCC]/50">
+                      <button
+                        type="button"
+                        onClick={() => scrollToFormWithCategory(parceria.tipo)}
+                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider shadow-xs transition-all cursor-pointer"
+                      >
+                        <span>Propor parceria semelhante</span>
+                        <ArrowRight className="h-4 w-4 text-[#F0B55E]" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              </RevealOnScroll>
+            ))}
+          </div>
+        </section>
 
         {/* =========================================================================
             3. FORMULÁRIO FINAL DE PROPOSTA DE PARCERIA

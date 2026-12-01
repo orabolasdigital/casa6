@@ -30,7 +30,7 @@ import {
   Layers,
   Heart
 } from 'lucide-react';
-import { CATALOG_LOJINHA } from '../../services/catalogService';
+import { CATALOG_LOJINHA, LojinhaProduct, getLojinhaProductsList } from '../../services/catalogService';
 
 interface LojaViewProps {
   onOpenBooking?: (serviceId?: string) => void;
@@ -185,6 +185,15 @@ const STORE_PRODUCTS = [
 export const LojaView: React.FC<LojaViewProps> = ({ onOpenBooking }) => {
   // Estado para foto ativa da galeria do Box Semeadura
   const [activeSemeaduraPhoto, setActiveSemeaduraPhoto] = useState<number>(0);
+  // Produtos extras ativos cadastrados via Painel de Controle (produtos_lojinha)
+  const [extraActiveProducts, setExtraActiveProducts] = useState<LojinhaProduct[]>([]);
+
+  useEffect(() => {
+    getLojinhaProductsList().then((list) => {
+      const staticIds = new Set(STORE_PRODUCTS.map((s) => s.id));
+      setExtraActiveProducts(list.filter((p) => p.isActive !== false && !staticIds.has(p.id)));
+    });
+  }, []);
 
   // Slideshow automático transitando entre as fotos do Box Semeadura a cada 3.5 segundos
   useEffect(() => {
@@ -520,6 +529,67 @@ export const LojaView: React.FC<LojaViewProps> = ({ onOpenBooking }) => {
                       </span>
                     </div>
 
+                  </div>
+                </div>
+              </div>
+            </RevealOnScroll>
+          ))}
+
+          {/* Produtos Extras ATIVOS cadastrados pelo Painel (produtos_lojinha) — itens Inativos ficam ocultos */}
+          {extraActiveProducts.map((item, idx) => (
+            <RevealOnScroll key={item.id} delayMs={180 + idx * 50} className="w-[86vw] sm:w-full shrink-0 snap-center sm:shrink flex flex-col">
+              <div className="bg-white/95 backdrop-blur-xs rounded-[28px] sm:rounded-3xl lg:rounded-[32px] border border-[#EADBCC]/70 shadow-[0_14px_36px_rgba(43,37,102,0.04)] overflow-hidden p-6 sm:p-8 lg:p-10 h-full flex flex-col justify-between">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
+                  <div className="lg:col-span-5">
+                    <div className="relative w-full aspect-4/3 rounded-2xl overflow-hidden border border-[#EADBCC]/60 bg-[#FAF8F5]">
+                      {item.image ? (
+                        <img src={item.image} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[#8C987F]">
+                          <Package className="h-12 w-12 opacity-40" />
+                        </div>
+                      )}
+                      {item.statusBadge && (
+                        <div className="absolute top-3 left-3 bg-[#2B2566] text-[#F0B55E] px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                          {item.statusBadge}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="lg:col-span-7 flex flex-col justify-between space-y-4 text-center lg:text-left">
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C987F] block">
+                        {item.collectionName}
+                      </span>
+                      <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#2B2566]">
+                        {item.title}
+                      </h2>
+                      <div className="font-heading text-2xl sm:text-3xl font-extrabold text-[#2B2566]">
+                        {item.priceFormatted}
+                      </div>
+                      <p className="text-xs sm:text-sm text-[#423C7B] leading-relaxed">{item.description}</p>
+                      {item.boxItems && item.boxItems.length > 0 && (
+                        <ul className="space-y-1 text-xs text-[#534D6B] pt-2 border-t border-[#EADBCC]/50 text-left">
+                          {item.boxItems.map((feat, fIdx) => (
+                            <li key={fIdx} className="flex items-start gap-2">
+                              <span className="text-[#F0B55E] font-bold">•</span>
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                    <div className="pt-3 border-t border-[#EADBCC]/60">
+                      <button
+                        type="button"
+                        onClick={() => handleWhatsAppNotify(item.title, item.status === 'sold_out')}
+                        className="w-full py-3.5 px-6 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        <span>QUERO ESTE PRODUTO VIA WHATSAPP</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -45,7 +45,14 @@ import {
   INITIAL_PARCERIAS
 } from '../../../services/corporateService';
 import { PalestraItem, ParceriaItem } from '../../../types';
-import { CATALOG_LOJINHA, LojinhaProduct } from '../../../services/catalogService';
+import {
+  CATALOG_LOJINHA,
+  LojinhaProduct,
+  getLojinhaProductsList,
+  saveLojinhaProduct,
+  toggleLojinhaProductActive,
+  deleteLojinhaProduct
+} from '../../../services/catalogService';
 
 export type ServiceSubTab =
   | 'serv_atendimentos'
@@ -179,8 +186,12 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     }
   ]);
 
-  // 6. LOJINHA & FRETE
+  // 6. LOJINHA & FRETE (Coleção Firestore: 'produtos_lojinha')
   const [lojinhaProducts, setLojinhaProducts] = useState<LojinhaProduct[]>(CATALOG_LOJINHA);
+  const [editingLojinhaProduct, setEditingLojinhaProduct] = useState<LojinhaProduct | null>(null);
+  const [isLojinhaModalOpen, setIsLojinhaModalOpen] = useState(false);
+  const [lojinhaCollectionFilter, setLojinhaCollectionFilter] = useState<string>('all');
+  const [lojinhaStatusFilter, setLojinhaStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [shippingConfig, setShippingConfig] = useState<LojinhaShippingConfig>({
     shippingType: 'fixo',
     fixedPrice: 25.0,
@@ -210,6 +221,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     getPalestrasPortfolio().then(setPalestras);
     getParceriasPortfolio().then(setParcerias);
     getLojinhaShippingConfig().then(setShippingConfig);
+    getLojinhaProductsList().then(setLojinhaProducts);
   }, []);
 
   useEffect(() => {
@@ -270,6 +282,64 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     } catch {
       setNotification({ type: 'error', text: 'Erro ao remover parceria.' });
     }
+  };
+
+  // Handlers Lojinha (CRUD completo sincronizado com Firestore 'produtos_lojinha')
+  const handleOpenNewLojinhaProduct = (presetCollection = 'COLEÇÃO PIJAMAS', defaultInactive = false) => {
+    setEditingLojinhaProduct({
+      id: '',
+      title: '',
+      image: '',
+      images: [],
+      description: '',
+      collectionName: presetCollection,
+      collectionDescription: '',
+      boxItems: [],
+      price: 0,
+      priceFormatted: 'R$ 0,00',
+      isActive: !defaultInactive,
+      status: defaultInactive ? 'inactive' : 'available',
+      statusBadge: defaultInactive ? 'Inativo / Parceria Encerrada' : 'Disponível',
+      category: 'lojinha',
+      ctaType: 'mercadopago'
+    });
+    setIsLojinhaModalOpen(true);
+  };
+
+  const handleSaveLojinhaProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingLojinhaProduct) return;
+    try {
+      const saved = await saveLojinhaProduct(editingLojinhaProduct);
+      const list = await getLojinhaProductsList();
+      setLojinhaProducts(list);
+      setIsLojinhaModalOpen(false);
+      setEditingLojinhaProduct(null);
+      setNotification({
+        type: 'success',
+        text: `Produto "${saved.title}" (${saved.isActive ? 'Ativo' : 'Inativo'}) salvo na coleção produtos_lojinha!`
+      });
+    } catch {
+      setNotification({ type: 'error', text: 'Erro ao salvar produto da Lojinha.' });
+    }
+  };
+
+  const handleToggleLojinhaStatus = async (product: LojinhaProduct) => {
+    const nextActive = product.isActive === false;
+    const updatedList = await toggleLojinhaProductActive(product.id, nextActive);
+    setLojinhaProducts(updatedList);
+    setNotification({
+      type: 'success',
+      text: `Produto "${product.title}" marcado como ${nextActive ? 'ATIVO na Lojinha' : 'INATIVO (arquivado no banco)'}.`
+    });
+  };
+
+  const handleDeleteLojinhaProduct = async (product: LojinhaProduct) => {
+    if (!window.confirm(`Deseja realmente remover "${product.title}" da coleção produtos_lojinha?`)) return;
+    await deleteLojinhaProduct(product.id);
+    const list = await getLojinhaProductsList();
+    setLojinhaProducts(list);
+    setNotification({ type: 'success', text: `Produto "${product.title}" removido do banco de dados.` });
   };
 
   // Salvar Frete
@@ -972,41 +1042,333 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
             </div>
           </div>
 
-          {/* PRODUTOS DA LOJINHA CADASTRADOS */}
+          {/* PRODUTOS & COLEÇÕES DA LOJINHA (BANCO DE DADOS: produtos_lojinha) */}
           <div className="space-y-4">
-            <h4 className="font-heading text-base font-bold text-[#22205A]">
-              Produtos Cadastrados na Lojinha ({lojinhaProducts.length})
-            </h4>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
+              <div>
+                <h4 className="font-heading text-base font-bold text-[#22205A] flex items-center gap-2">
+                  <ShoppingBag className="h-4 w-4 text-[#D99426]" />
+                  <span>Produtos &amp; Coleções na Lojinha ({lojinhaProducts.length})</span>
+                </h4>
+                <p className="text-xs text-[#68638C]">
+                  Coleção Firestore: <code className="bg-[#FAF8F5] px-1.5 py-0.5 rounded text-[#22205A] font-mono">produtos_lojinha</code> &bull; Cadastre produtos ativos ou arquivados/inativos (ex: Coleção de Pijamas).
+                </p>
+              </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {lojinhaProducts.map((p) => (
-                <div key={p.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
-                  <div className="flex gap-4">
-                    <img src={p.image} alt={p.title} className="w-24 h-24 object-cover rounded-xl shrink-0" />
-                    <div className="space-y-1">
-                      <span className="text-[10px] text-[#D99426] font-bold uppercase">{p.collectionName}</span>
-                      <h5 className="font-bold text-[#22205A] text-sm">{p.title}</h5>
-                      <span className="text-xs font-mono font-bold text-[#22205A]">{p.priceFormatted}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleOpenNewLojinhaProduct('COLEÇÃO PIJAMAS', true)}
+                  className="py-2 px-3.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE1] border border-[#DCD6CC] text-[#22205A] font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5 text-[#D99426]" />
+                  <span>+ Item Pijamas (Inativo)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenNewLojinhaProduct('COLEÇÃO RITOS DO UNIVERSO', false)}
+                  className="py-2 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase flex items-center gap-1.5 shadow-xs cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Novo Produto</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Filtros por Coleção e Status */}
+            {(() => {
+              const collections = Array.from(
+                new Set(lojinhaProducts.map((p) => p.collectionName).filter(Boolean))
+              );
+              const filteredLojinha = lojinhaProducts.filter((p) => {
+                if (lojinhaCollectionFilter !== 'all' && p.collectionName !== lojinhaCollectionFilter) return false;
+                const active = p.isActive !== false;
+                if (lojinhaStatusFilter === 'active' && !active) return false;
+                if (lojinhaStatusFilter === 'inactive' && active) return false;
+                return true;
+              });
+
+              return (
+                <>
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-[#68638C]">Coleção:</span>
+                      <select
+                        value={lojinhaCollectionFilter}
+                        onChange={(e) => setLojinhaCollectionFilter(e.target.value)}
+                        className="bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 text-xs text-[#22205A]"
+                      >
+                        <option value="all">Todas as Coleções ({lojinhaProducts.length})</option>
+                        {collections.map((col) => (
+                          <option key={col} value={col}>
+                            {col}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-[#68638C]">Status:</span>
+                      <select
+                        value={lojinhaStatusFilter}
+                        onChange={(e) => setLojinhaStatusFilter(e.target.value as any)}
+                        className="bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 text-xs text-[#22205A]"
+                      >
+                        <option value="all">Todos</option>
+                        <option value="active">Somente Ativos</option>
+                        <option value="inactive">Somente Inativos / Encerrados</option>
+                      </select>
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#554F70] leading-relaxed line-clamp-3">
-                    {p.description}
-                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filteredLojinha.map((p) => {
+                      const isActive = p.isActive !== false;
+                      return (
+                        <div
+                          key={p.id}
+                          className={`bg-white border rounded-2xl p-5 space-y-3 shadow-xs transition-all ${
+                            isActive ? 'border-[#E5E0D8]' : 'border-amber-200 bg-[#FAF8F5]/70 opacity-90'
+                          }`}
+                        >
+                          <div className="flex gap-4">
+                            {p.image ? (
+                              <img src={p.image} alt={p.title} className="w-24 h-24 object-cover rounded-xl shrink-0 border border-[#E5E0D8]" />
+                            ) : (
+                              <div className="w-24 h-24 rounded-xl shrink-0 border border-dashed border-[#DCD6CC] bg-[#FAF8F5] flex items-center justify-center text-[#8C87A3]">
+                                <ImageIcon className="h-6 w-6" />
+                              </div>
+                            )}
+                            <div className="space-y-1 flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <span className="text-[10px] text-[#D99426] font-bold uppercase">{p.collectionName || 'SEM COLEÇÃO'}</span>
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                    isActive
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-slate-200 text-slate-700'
+                                  }`}
+                                >
+                                  {isActive ? p.statusBadge || 'Ativo' : 'Inativo / Encerrado'}
+                                </span>
+                              </div>
+                              <h5 className="font-bold text-[#22205A] text-sm truncate">{p.title}</h5>
+                              <span className="text-xs font-mono font-bold text-[#22205A]">{p.priceFormatted}</span>
+                            </div>
+                          </div>
 
-                  {p.boxItems && p.boxItems.length > 0 && (
-                    <div className="bg-[#FAF8F5] p-3 rounded-xl border border-[#EAE5DC] space-y-1">
-                      <span className="text-[10px] font-bold uppercase text-[#22205A]">Itens inclusos no box:</span>
-                      <ul className="text-[11px] text-[#554F70] space-y-0.5 list-disc list-inside">
-                        {p.boxItems.map((item, idx) => (
-                          <li key={idx}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              ))}
+                          <p className="text-xs text-[#554F70] leading-relaxed line-clamp-3">
+                            {p.description || 'Sem descrição cadastrada.'}
+                          </p>
+
+                          {p.boxItems && p.boxItems.length > 0 && (
+                            <div className="bg-[#FAF8F5] p-3 rounded-xl border border-[#EAE5DC] space-y-1">
+                              <span className="text-[10px] font-bold uppercase text-[#22205A]">Detalhes / Itens inclusos:</span>
+                              <ul className="text-[11px] text-[#554F70] space-y-0.5 list-disc list-inside">
+                                {p.boxItems.slice(0, 4).map((item, idx) => (
+                                  <li key={idx}>{item}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          <div className="pt-3 border-t border-[#F0EBE1] flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleLojinhaStatus(p)}
+                              className={`py-1.5 px-3 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                                isActive
+                                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                  : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800'
+                              }`}
+                            >
+                              {isActive ? 'Marcar como Inativo' : 'Reativar na Loja'}
+                            </button>
+
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingLojinhaProduct({ ...p });
+                                  setIsLojinhaModalOpen(true);
+                                }}
+                                className="p-1.5 rounded-lg border border-[#DCD6CC] bg-white hover:bg-[#FAF8F5] text-[#22205A] cursor-pointer"
+                                title="Editar Produto"
+                              >
+                                <Edit2 className="h-3.5 w-3.5 text-[#D99426]" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteLojinhaProduct(p)}
+                                className="p-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"
+                                title="Excluir Produto"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: CRIAR / EDITAR PRODUTO DA LOJINHA (FIRESTORE: produtos_lojinha) */}
+      {isLojinhaModalOpen && editingLojinhaProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase text-[#D99426] block">Coleção Firestore: produtos_lojinha</span>
+                <h3 className="font-heading text-base font-bold text-[#22205A]">
+                  {editingLojinhaProduct.id ? `Editar: ${editingLojinhaProduct.title}` : 'Cadastrar Novo Produto / Coleção'}
+                </h3>
+              </div>
+              <button onClick={() => setIsLojinhaModalOpen(false)} className="text-[#68638C] cursor-pointer">✕</button>
             </div>
+
+            <form onSubmit={handleSaveLojinhaProduct} className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-[#22205A]">Nome do Produto *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ex: Pijama Astral Lua Nova"
+                    value={editingLojinhaProduct.title}
+                    onChange={(e) => setEditingLojinhaProduct({ ...editingLojinhaProduct, title: e.target.value })}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-[#22205A]">Coleção *</label>
+                  <input
+                    type="text"
+                    required
+                    list="lojinha-collections-suggestions"
+                    placeholder="Ex: COLEÇÃO PIJAMAS"
+                    value={editingLojinhaProduct.collectionName}
+                    onChange={(e) => setEditingLojinhaProduct({ ...editingLojinhaProduct, collectionName: e.target.value })}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 uppercase"
+                  />
+                  <datalist id="lojinha-collections-suggestions">
+                    <option value="COLEÇÃO RITOS DO UNIVERSO" />
+                    <option value="COLEÇÃO PIJAMAS" />
+                  </datalist>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-[#22205A]">Preço (R$)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={editingLojinhaProduct.price}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value) || 0;
+                      setEditingLojinhaProduct({
+                        ...editingLojinhaProduct,
+                        price: val,
+                        priceFormatted: `R$ ${val.toFixed(2).replace('.', ',')}`
+                      });
+                    }}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 font-bold"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-[#22205A]">Status na Loja</label>
+                  <select
+                    value={editingLojinhaProduct.isActive === false ? 'inactive' : 'active'}
+                    onChange={(e) => {
+                      const active = e.target.value === 'active';
+                      setEditingLojinhaProduct({
+                        ...editingLojinhaProduct,
+                        isActive: active,
+                        status: active ? 'available' : 'inactive',
+                        statusBadge: active ? 'Disponível' : 'Inativo / Parceria Encerrada'
+                      });
+                    }}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 font-semibold"
+                  >
+                    <option value="active">Ativo (Exibir na Lojinha)</option>
+                    <option value="inactive">Inativo (Arquivado / Parceria Encerrada)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-[#22205A]">Selo / Tag</label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Parceria Encerrada"
+                    value={editingLojinhaProduct.statusBadge || ''}
+                    onChange={(e) => setEditingLojinhaProduct({ ...editingLojinhaProduct, statusBadge: e.target.value })}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-[#22205A]">URL da Imagem Principal</label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={editingLojinhaProduct.image}
+                  onChange={(e) => setEditingLojinhaProduct({ ...editingLojinhaProduct, image: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 font-mono"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-[#22205A]">Descrição do Produto</label>
+                <textarea
+                  rows={3}
+                  placeholder="Descreva o produto, tecido, proposta ou história da parceria..."
+                  value={editingLojinhaProduct.description}
+                  onChange={(e) => setEditingLojinhaProduct({ ...editingLojinhaProduct, description: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-3"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-[#22205A]">Itens / Especificações (1 por linha)</label>
+                <textarea
+                  rows={3}
+                  placeholder="Ex: 100% algodão egípcio&#10;Estampa exclusiva Casa 6&#10;Edição limitada"
+                  value={(editingLojinhaProduct.boxItems || []).join('\n')}
+                  onChange={(e) =>
+                    setEditingLojinhaProduct({
+                      ...editingLojinhaProduct,
+                      boxItems: e.target.value.split('\n')
+                    })
+                  }
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-3"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#F0EBE1]">
+                <button
+                  type="button"
+                  onClick={() => setIsLojinhaModalOpen(false)}
+                  className="px-4 py-2 text-xs text-[#68638C] font-bold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase tracking-wider cursor-pointer"
+                >
+                  Salvar na Lojinha
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
