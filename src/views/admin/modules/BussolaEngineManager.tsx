@@ -755,12 +755,22 @@ export const BussolaEngineManager: React.FC = () => {
               </div>
             </div>
 
-            {/* Iframe com o HTML Oficial rendered */}
-            <div className="flex-1 overflow-y-auto p-4 bg-[#E5E0D8] flex justify-center">
+            {/* Iframe com o HTML Oficial rendered (altura ajustada exatamente ao conteúdo) */}
+            <div className="flex-1 overflow-y-auto p-4 bg-[#E5E0D8] flex justify-center items-start">
               <iframe
                 srcDoc={renderBussolaMobileHTML(previewItem)}
                 title="Bússola Mobile Preview"
-                className="w-[440px] min-h-[900px] border-0 rounded-2xl shadow-xl bg-[#F4EFE6]"
+                onLoad={(e) => {
+                  const iframe = e.currentTarget;
+                  const doc = iframe.contentDocument;
+                  const wrapper = doc?.getElementById('bussola-page');
+                  const h = wrapper?.scrollHeight || doc?.body?.scrollHeight;
+                  if (h) {
+                    iframe.style.height = `${Math.ceil(h)}px`;
+                  }
+                }}
+                className="w-[440px] shrink-0 border-0 rounded-2xl shadow-xl bg-[#F4EFE6]"
+                style={{ height: '1240px' }}
               />
             </div>
           </div>

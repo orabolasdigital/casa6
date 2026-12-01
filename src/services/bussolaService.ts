@@ -1482,14 +1482,47 @@ export function validateBussolaItem(
 }
 
 /**
- * Renderiza o HTML oficial da Bússola Mobile (440px x 1800px) idêntico ao padrão Casa 6
+ * URL da Logo Oficial Branca/Dourada da Casa 6 (para cabeçalho escuro #282566)
  */
-export function renderBussolaMobileHTML(item: BussolaItem): string {
+const CASA6_LOGO_PATH = '/assets/brand/logo-quadrado-branco.png';
+
+function resolveCasa6LogoUrl(override?: string): string {
+  if (override) return override;
+  if (typeof window !== 'undefined' && window.location && window.location.origin) {
+    return `${window.location.origin}${CASA6_LOGO_PATH}`;
+  }
+  return CASA6_LOGO_PATH;
+}
+
+/**
+ * Converte a logo oficial em Data URL (base64) para embutir direto no PDF sem falhas de carregamento
+ */
+async function loadCasa6LogoDataUrl(): Promise<string> {
+  const url = resolveCasa6LogoUrl();
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return url;
+    const blob = await response.blob();
+    return await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : url);
+      reader.onerror = () => resolve(url);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * Renderiza o HTML oficial da Bússola Mobile (largura 440px, altura exata ao conteúdo sem espaço em branco)
+ */
+export function renderBussolaMobileHTML(item: BussolaItem, logoSrcOverride?: string): string {
   const cuidadosLinhas = (item.cuidados || '').split('\n').filter((l) => l.trim().length > 0);
   const cuidadosHTML = cuidadosLinhas
     .map(
       (linha) =>
-        `<p style="margin-bottom: 8px; text-align: justify;">${stripListPrefixes(linha)}</p>`
+        `<p style="margin-bottom: 7px; text-align: justify;">${stripListPrefixes(linha)}</p>`
     )
     .join('');
 
@@ -1497,7 +1530,7 @@ export function renderBussolaMobileHTML(item: BussolaItem): string {
   const dirHTML = dirLinhas
     .map(
       (linha) =>
-        `<p style="margin-bottom: 8px; text-align: justify;">${stripListPrefixes(linha)}</p>`
+        `<p style="margin-bottom: 7px; text-align: justify;">${stripListPrefixes(linha)}</p>`
     )
     .join('');
 
@@ -1508,131 +1541,140 @@ export function renderBussolaMobileHTML(item: BussolaItem): string {
       ? 'Bússola Profissional'
       : 'Bússola Pessoal';
 
+  const origin =
+    typeof window !== 'undefined' && window.location && window.location.origin
+      ? window.location.origin
+      : '';
+  const logoSrc = resolveCasa6LogoUrl(logoSrcOverride);
+
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+${origin ? `<base href="${origin}/">` : ''}
 <title>${item.nomeCliente} — ${tipoLabel} (${item.competencia})</title>
-<style>
+<style id="base-page-style">
   @page {
-    size: 440px 1800px;
+    size: 440px 1280px;
     margin: 0;
     background-color: #F4EFE6;
   }
   @media print {
-    body {
+    html, body {
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
+      background-color: #F4EFE6;
     }
   }
   * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: #F4EFE6;
+    width: 440px;
+    max-width: 440px;
+  }
   body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     color: #282566;
     font-size: 13.5px;
     line-height: 1.45;
-    background-color: #F4EFE6;
-    margin: 0;
-    padding: 0;
-    width: 440px;
-    max-width: 440px;
     margin: 0 auto;
+  }
+  .page-wrapper {
+    width: 440px;
+    background-color: #F4EFE6;
+    overflow: hidden;
   }
   .header {
     background-color: #282566;
     color: #FFFFFF;
-    padding: 45px 25px 35px 25px;
+    padding: 34px 24px 28px 24px;
   }
   .header-table { width: 100%; border-collapse: collapse; }
-  .header-text-col { width: 75%; vertical-align: top; }
-  .header-logo-col { width: 25%; vertical-align: middle; text-align: right; }
+  .header-text-col { width: 70%; vertical-align: middle; padding-right: 10px; }
+  .header-logo-col { width: 30%; vertical-align: middle; text-align: right; }
   .marca-topo {
     color: #F0B55E;
     font-size: 9px;
     letter-spacing: 2px;
     text-transform: uppercase;
     font-weight: bold;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
   .cliente-nome {
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 34px;
-    margin: 6px 0 10px 0;
+    font-size: 31px;
+    margin: 4px 0 8px 0;
     font-weight: normal;
     color: #FFFFFF;
-    line-height: 1.15;
+    line-height: 1.12;
   }
   .subtitulo {
-    font-size: 12.5px;
+    font-size: 12px;
     color: #E6E3F1;
     font-weight: 500;
   }
-  .logo-circulo {
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
-    border: 2px solid #F0B55E;
-    background: #1D1B48;
-    color: #F0B55E;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    font-family: Georgia, serif;
-    font-weight: bold;
+  .logo-img {
+    height: 62px;
+    width: auto;
+    max-width: 100%;
+    display: inline-block;
+    vertical-align: middle;
+    object-fit: contain;
   }
   .triade {
     background-color: #E6E3F1;
     color: #282566;
     text-align: left;
-    padding: 12px 25px;
-    font-size: 11px;
+    padding: 11px 24px;
+    font-size: 10.5px;
     font-weight: bold;
-    letter-spacing: 1.5px;
+    letter-spacing: 1.3px;
     text-transform: uppercase;
   }
-  .content { padding: 25px; }
+  .content { padding: 20px 24px 18px 24px; }
   .box-branca {
     background-color: #FFFFFF;
     border: 1px solid #D5D8CC;
     border-radius: 8px;
-    padding: 16px;
-    margin-bottom: 14px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.03);
   }
   .box-title-gold {
     color: #F0B55E;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: bold;
     text-transform: uppercase;
-    margin-bottom: 8px;
-    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    letter-spacing: 0.6px;
   }
-  p { margin: 0 0 10px 0; text-align: justify; }
+  p { margin: 0 0 8px 0; text-align: justify; }
   .section-title-serif {
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 20px;
+    font-size: 19px;
     color: #282566;
-    margin: 24px 0 12px 0;
+    margin: 18px 0 10px 0;
   }
   .section-title-green {
-    font-size: 11px;
+    font-size: 10.5px;
     color: #8C987F;
     text-transform: uppercase;
     letter-spacing: 1.2px;
     font-weight: bold;
-    margin: 22px 0 10px 0;
+    margin: 18px 0 9px 0;
   }
   .box-pergunta {
     background-color: #F7E6CD;
     color: #282566;
     font-weight: 600;
-    padding: 18px;
+    padding: 16px;
     border-radius: 8px;
-    margin: 22px 0;
+    margin: 16px 0;
     text-align: justify;
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 1.48;
     border-left: 4px solid #F0B55E;
   }
   .box-final {
@@ -1640,19 +1682,20 @@ export function renderBussolaMobileHTML(item: BussolaItem): string {
     border: 2px solid #F0B55E;
     border-radius: 8px;
     text-align: center;
-    padding: 28px 16px;
-    margin-top: 14px;
+    padding: 22px 16px;
+    margin-top: 12px;
     color: #FFFFFF;
   }
   .palavra-label {
     font-family: Georgia, serif;
-    font-size: 18px;
+    font-size: 17px;
     color: #FFFFFF;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
+    line-height: 1.3;
   }
   .palavra-destaque {
     font-family: Georgia, 'Times New Roman', serif;
-    font-size: 42px;
+    font-size: 38px;
     color: #F0B55E;
     font-style: italic;
     letter-spacing: 1px;
@@ -1660,89 +1703,133 @@ export function renderBussolaMobileHTML(item: BussolaItem): string {
   }
   .footer-marca {
     text-align: center;
-    font-size: 9.5px;
+    font-size: 9px;
     color: #8C8E82;
     text-transform: uppercase;
     letter-spacing: 1.5px;
-    margin-top: 28px;
-    margin-bottom: 15px;
+    margin-top: 18px;
+    margin-bottom: 4px;
   }
 </style>
 </head>
 <body>
-  <div class="header">
-    <table class="header-table">
-      <tr>
-        <td class="header-text-col">
-          <div class="marca-topo">CASA 6 • PATOTA ASTRAL</div>
-          <h1 class="cliente-nome">${item.nomeCliente}</h1>
-          <div class="subtitulo">${tipoLabel} • ${item.competencia}</div>
-        </td>
-        <td class="header-logo-col">
-          <div class="logo-circulo">C6</div>
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <div class="triade">
-    SOL: ${item.sol.toUpperCase()} &nbsp;&nbsp;|&nbsp;&nbsp; ASC: ${item.ascendente.toUpperCase()} &nbsp;&nbsp;|&nbsp;&nbsp; LUA: ${item.lua.toUpperCase()}
-  </div>
-
-  <div class="content">
-    <div class="box-branca" style="margin-top: 4px;">
-      <div class="box-title-gold">FOCO ASTROLÓGICO DO MÊS</div>
-      <p style="margin: 0; line-height: 1.55; text-align: justify;">${item.focoMensal || item.focoPrimeiraQuinzena}</p>
+  <div id="bussola-page" class="page-wrapper">
+    <div class="header">
+      <table class="header-table">
+        <tr>
+          <td class="header-text-col">
+            <div class="marca-topo">CASA 6 • PATOTA ASTRAL</div>
+            <h1 class="cliente-nome">${item.nomeCliente}</h1>
+            <div class="subtitulo">${tipoLabel} • ${item.competencia}</div>
+          </td>
+          <td class="header-logo-col">
+            <img id="casa6-header-logo" src="${logoSrc}" alt="Casa 6" class="logo-img" />
+          </td>
+        </tr>
+      </table>
     </div>
 
-    <h2 class="section-title-serif">Cuidados & Pontos de Atenção</h2>
-    <div style="margin-bottom: 14px;">
-      ${cuidadosHTML}
+    <div class="triade">
+      SOL: ${item.sol.toUpperCase()} &nbsp;&nbsp;|&nbsp;&nbsp; ASC: ${item.ascendente.toUpperCase()} &nbsp;&nbsp;|&nbsp;&nbsp; LUA: ${item.lua.toUpperCase()}
     </div>
 
-    <div class="box-branca" style="margin-top: 16px;">
-      <div class="box-title-gold">DIAS ASTRAIS</div>
-      <p style="margin: 0;">${item.diasAstrais}</p>
+    <div class="content">
+      <div class="box-branca" style="margin-top: 2px;">
+        <div class="box-title-gold">FOCO ASTROLÓGICO DO MÊS</div>
+        <p style="margin: 0; line-height: 1.5; text-align: justify;">${item.focoMensal || item.focoPrimeiraQuinzena}</p>
+      </div>
+
+      <h2 class="section-title-serif">Cuidados & Pontos de Atenção</h2>
+      <div style="margin-bottom: 12px;">
+        ${cuidadosHTML}
+      </div>
+
+      <div class="box-branca" style="margin-top: 12px;">
+        <div class="box-title-gold">DIAS ASTRAIS</div>
+        <p style="margin: 0;">${item.diasAstrais}</p>
+      </div>
+
+      <div class="box-branca">
+        <div class="box-title-gold">DIAS DE ATENÇÃO</div>
+        <p style="margin: 0;">${item.diasAtencao}</p>
+      </div>
+
+      <div class="section-title-green">DIRECIONAMENTO PRÁTICO</div>
+      ${dirHTML}
+
+      <div class="box-pergunta">
+        ${item.perguntaDiario}
+      </div>
+
+      <div class="box-final">
+        <div class="palavra-label">A sua principal chave do mês se resume<br>em</div>
+        <div class="palavra-destaque">${item.palavraOrdem}</div>
+      </div>
+
+      <div class="footer-marca">CASA 6 • DIRECIONAMENTO E PRÁTICA NA ROTINA</div>
     </div>
-
-    <div class="box-branca">
-      <div class="box-title-gold">DIAS DE ATENÇÃO</div>
-      <p style="margin: 0;">${item.diasAtencao}</p>
-    </div>
-
-    <div class="section-title-green">DIRECIONAMENTO PRÁTICO</div>
-    ${dirHTML}
-
-    <div class="box-pergunta">
-      ${item.perguntaDiario}
-    </div>
-
-    <div class="box-final">
-      <div class="palavra-label">A sua principal chave do mês se resume<br>em</div>
-      <div class="palavra-destaque">${item.palavraOrdem}</div>
-    </div>
-
-    <div class="footer-marca">CASA 6 • DIRECIONAMENTO E PRÁTICA NA ROTINA</div>
   </div>
 </body>
 </html>`;
 }
 
 /**
- * Abre a janela de visualização e aciona a impressão/download de PDF
+ * Abre a janela de visualização, ajusta a altura exata da página ao conteúdo (zero espaço em branco)
+ * e garante o carregamento completo da logo oficial da Casa 6 antes de gerar o PDF
  */
 export function downloadBussolaPDF(item: BussolaItem): void {
-  const html = renderBussolaMobileHTML(item);
   const printWindow = window.open('', '_blank', 'width=480,height=900,scrollbars=yes');
-  if (printWindow) {
+  if (!printWindow) return;
+
+  printWindow.document.open();
+  printWindow.document.write(
+    '<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#282566;background:#F4EFE6;">Preparando PDF da Bússola com a logo da Casa 6...</body></html>'
+  );
+  printWindow.document.close();
+
+  loadCasa6LogoDataUrl().then((logoDataUrl) => {
+    const html = renderBussolaMobileHTML(item, logoDataUrl);
     printWindow.document.open();
     printWindow.document.write(html);
     printWindow.document.close();
-    setTimeout(() => {
-      printWindow.focus();
-      printWindow.print();
-    }, 400);
-  }
+
+    const finalizeAndPrint = () => {
+      const wrapper = printWindow.document.getElementById('bussola-page');
+      if (wrapper) {
+        const exactHeight = Math.ceil(wrapper.getBoundingClientRect().height);
+        const existingDynamic = printWindow.document.getElementById('dynamic-page-size');
+        if (existingDynamic) existingDynamic.remove();
+        const styleEl = printWindow.document.createElement('style');
+        styleEl.id = 'dynamic-page-size';
+        styleEl.textContent = `
+          @page {
+            size: 440px ${exactHeight}px;
+            margin: 0;
+            background-color: #F4EFE6;
+          }
+          html, body {
+            width: 440px;
+            height: ${exactHeight}px;
+            overflow: hidden;
+          }
+        `;
+        printWindow.document.head.appendChild(styleEl);
+      }
+
+      setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+      }, 150);
+    };
+
+    const logoImg = printWindow.document.getElementById('casa6-header-logo') as HTMLImageElement | null;
+    if (logoImg && !logoImg.complete) {
+      logoImg.onload = finalizeAndPrint;
+      logoImg.onerror = finalizeAndPrint;
+    } else {
+      setTimeout(finalizeAndPrint, 120);
+    }
+  });
 }
 
 /**
