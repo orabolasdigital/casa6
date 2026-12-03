@@ -1,18 +1,21 @@
 /**
  * @license
  * Casa 6 — Bianca Tofoli
- * Módulo: Calculadora Astral & Gerador de Mapa Natal Padrão Astro.com
- * Tema Claro (Light Theme) para Operação e Análise Astrológica Profissional
+ * Módulo: Calculadora Astral (Mapa Natal em 3 Etapas + Central da Bússola)
+ *
+ * Fluxo Sequencial Oficial do Mapa Natal (apenas clientes cadastrados no CRM):
+ *   1. Mapa do Cliente (CRM): Seleção obrigatória no CRM + Mandala, Planetas & Casas, Matriz de Aspectos e Interpretações
+ *   2. Análise da Bianca: Colar resumo da reunião + Calculadora formatadora em Índice & Checkpoints editáveis
+ *   3. Mapa para Envio: Documento completo formatado (Mapa + Análise da Bianca) com envio automático por E-mail e PDF por WhatsApp
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Calculator,
   Compass,
   Sparkles,
   Send,
   Mail,
-  Printer,
+  Download,
   User,
   Search,
   Calendar,
@@ -22,181 +25,313 @@ import {
   AlertCircle,
   Layers,
   FileText,
-  Share2,
   PieChart,
   Flame,
   Globe2,
   Wind,
   Droplet,
-  ChevronRight,
-  Eye,
-  RefreshCw,
-  HelpCircle,
-  BookOpen
+  BookOpen,
+  ArrowRight,
+  Plus,
+  Trash2,
+  Check,
+  ListChecks,
+  Wand2,
+  Eye
 } from 'lucide-react';
-import { CRMContactDetail, getCRMContactsList } from '../../../services/crmService';
+import { CRMContactDetail, subscribeCRMContacts } from '../../../services/crmService';
 import {
   calculateFullNatalChart,
   NatalChartData,
   PlanetPosition,
   SIGN_SYMBOLS,
-  SIGN_ELEMENTS,
   ELEMENT_COLORS
 } from '../../../utils/astroEngine';
+import {
+  NatalCheckpointSection,
+  NatalMapAnalysisRecord,
+  downloadNatalMapPDF,
+  formatBiancaNotesToCheckpoints,
+  renderNatalMapDocumentHTML,
+  saveNatalAnalysisRecord,
+  sendNatalMapByEmail,
+  sendNatalMapByWhatsApp,
+  subscribeNatalAnalyses
+} from '../../../services/natalMapService';
 import { AstroChartMandala } from '../../../components/AstroChartMandala';
 import { BussolaEngineManager } from './BussolaEngineManager';
 
 type CalculatorMainTab = 'mapa_natal' | 'bussola';
-type NatalSubTab = 'mandala' | 'planetas' | 'aspectos' | 'interpretacoes';
+type NatalWorkflowStep = 'mapa_crm' | 'analise_bianca' | 'mapa_envio';
+type NatalTechnicalSubTab = 'mandala' | 'planetas' | 'aspectos' | 'interpretacoes';
 
 export const OperationsCalculator: React.FC = () => {
   const [contacts, setContacts] = useState<CRMContactDetail[]>([]);
   const [selectedContactId, setSelectedContactId] = useState<string>('');
+  const [crmSearch, setCrmSearch] = useState<string>('');
+
   const [mainTab, setMainTab] = useState<CalculatorMainTab>('mapa_natal');
-  const [natalSubTab, setNatalSubTab] = useState<NatalSubTab>('mandala');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [natalStep, setNatalStep] = useState<NatalWorkflowStep>('mapa_crm');
+  const [natalTechTab, setNatalTechTab] = useState<NatalTechnicalSubTab>('mandala');
 
-  // Dados do formulário para cálculo
-  const [clientName, setClientName] = useState<string>('Consulente');
-  const [birthDate, setBirthDate] = useState<string>('15/05/1992');
-  const [birthTime, setBirthTime] = useState<string>('14:30');
-  const [city, setCity] = useState<string>('São Paulo');
-  const [state, setState] = useState<string>('SP');
-
-  // Mapa Astral Calculado
+  // Mapa Astral Calculado exclusivamente a partir do cliente selecionado no CRM
   const [chartData, setChartData] = useState<NatalChartData | null>(null);
   const [selectedPlanetDetail, setSelectedPlanetDetail] = useState<PlanetPosition | null>(null);
 
-  // Parâmetros de Trânsitos (Bússola Pessoal)
-  const [cyclePeriod, setCyclePeriod] = useState<string>('Quinzena de 15 a 30 de Novembro');
-  const [dominantPlanet, setDominantPlanet] = useState<string>('Saturno retrógrado');
-  const [signTransit, setSignTransit] = useState<string>('Peixes na Casa 10');
-  const [transitAspect, setTransitAspect] = useState<string>('Trígono com Júpiter em Câncer');
-  const [themeFocus, setThemeFocus] = useState<string>('Carreira, Estruturação e Limites Saudáveis');
-  const [shadowWarning, setShadowWarning] = useState<string>('Cuidado com a sobrecarga mental e autocrítica paralisante.');
-  const [affirmationGuidance, setAffirmationGuidance] = useState<string>('Reconheço o valor do meu tempo e construo minhas conquistas passo a passo.');
+  // Análises salvas no Firestore (tempo real entre todos os logins)
+  const [analysesMap, setAnalysesMap] = useState<Record<string, NatalMapAnalysisRecord>>({});
+
+  // Estado editável da Etapa 2 (Análise da Bianca)
+  const [rawMeetingNotes, setRawMeetingNotes] = useState<string>('');
+  const [checkpoints, setCheckpoints] = useState<NatalCheckpointSection[]>([]);
+  const [closingMessage, setClosingMessage] = useState<string>(
+    'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha da sua jornada.'
+  );
+  const [isSavingAnalysis, setIsSavingAnalysis] = useState<boolean>(false);
+  const [isSendingEmail, setIsSendingEmail] = useState<boolean>(false);
 
   // Notificações
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Carregar lista de clientes do CRM
+  // Assinaturas em tempo real: CRM + Análises de Mapa Natal
   useEffect(() => {
-    setIsLoading(true);
-    getCRMContactsList()
-      .then((list) => {
-        setContacts(list);
-        if (list.length > 0) {
-          const first = list[0];
-          setSelectedContactId(first.id);
-          applyContactToCalculator(first);
-        }
-      })
-      .finally(() => {
-        setIsLoading(false);
+    const unsubContacts = subscribeCRMContacts((list) => {
+      const sorted = [...list].sort((a, b) =>
+        (a.fullName || a.nome || '').localeCompare(b.fullName || b.nome || '', 'pt-BR')
+      );
+      setContacts(sorted);
+      setSelectedContactId((prevId) => {
+        if (prevId && sorted.some((c) => c.id === prevId)) return prevId;
+        const withBirth = sorted.find((c) => Boolean(c.dataNascimento));
+        return (withBirth || sorted[0])?.id || '';
       });
+    });
+
+    const unsubAnalyses = subscribeNatalAnalyses((map) => {
+      setAnalysesMap(map);
+    });
+
+    return () => {
+      unsubContacts();
+      unsubAnalyses();
+    };
   }, []);
 
-  const applyContactToCalculator = (contact: CRMContactDetail) => {
-    setClientName(contact.fullName || contact.nome || 'Consulente');
-    setBirthDate(contact.dataNascimento || '15/05/1992');
-    setBirthTime(contact.horarioNascimento || '12:00');
-    setCity(contact.cidade || 'São Paulo');
-    setState(contact.uf || 'SP');
+  // Lista filtrada pela busca do CRM
+  const filteredContacts = useMemo(() => {
+    const q = crmSearch.trim().toLowerCase();
+    if (!q) return contacts;
+    return contacts.filter((c) => {
+      return (
+        (c.fullName || '').toLowerCase().includes(q) ||
+        (c.nome || '').toLowerCase().includes(q) ||
+        (c.email || '').toLowerCase().includes(q) ||
+        (c.whatsapp || '').includes(q) ||
+        (c.cidade || '').toLowerCase().includes(q)
+      );
+    });
+  }, [contacts, crmSearch]);
+
+  const currentContact = useMemo(
+    () => contacts.find((c) => c.id === selectedContactId) || null,
+    [contacts, selectedContactId]
+  );
+
+  // Recalcula o Mapa Natal e carrega a Análise salva sempre que o cliente selecionado mudar
+  useEffect(() => {
+    if (!currentContact) {
+      setChartData(null);
+      return;
+    }
 
     const calculated = calculateFullNatalChart(
-      contact.fullName || contact.nome || 'Consulente',
-      contact.dataNascimento || '15/05/1992',
-      contact.horarioNascimento || '12:00',
-      contact.cidade || 'São Paulo',
-      contact.uf || 'SP'
+      currentContact.fullName || currentContact.nome || 'Cliente CRM',
+      currentContact.dataNascimento || '15/05/1992',
+      currentContact.horarioNascimento || '12:00',
+      currentContact.cidade || 'São Paulo',
+      currentContact.uf || 'SP'
     );
     setChartData(calculated);
     setSelectedPlanetDetail(calculated.planets[0] || null);
-  };
 
-  const handleSelectContactChange = (id: string) => {
+    const saved = analysesMap[currentContact.id];
+    if (saved) {
+      setRawMeetingNotes(saved.rawMeetingNotes || '');
+      setCheckpoints(saved.checkpoints || []);
+      setClosingMessage(
+        saved.closingMessage ||
+          'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha da sua jornada.'
+      );
+    } else {
+      setRawMeetingNotes('');
+      setCheckpoints([]);
+      setClosingMessage(
+        'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha da sua jornada.'
+      );
+    }
+  }, [currentContact?.id]);
+
+  // Objeto consolidado da análise atual (usado na Etapa 2 e Etapa 3)
+  const activeAnalysisRecord = useMemo<NatalMapAnalysisRecord | null>(() => {
+    if (!currentContact) return null;
+    const saved = analysesMap[currentContact.id];
+    return {
+      id: currentContact.id,
+      contactId: currentContact.id,
+      clientName: currentContact.fullName || currentContact.nome,
+      clientEmail: currentContact.email || '',
+      clientWhatsapp: currentContact.whatsapp || '',
+      rawMeetingNotes,
+      checkpoints,
+      closingMessage,
+      sentEmailAt: saved?.sentEmailAt,
+      sentWhatsappAt: saved?.sentWhatsappAt,
+      updatedAt: saved?.updatedAt || new Date().toISOString()
+    };
+  }, [currentContact, analysesMap, rawMeetingNotes, checkpoints, closingMessage]);
+
+  // Prévia HTML do Documento Completo na Etapa 3 (Mapa para Envio)
+  const deliveryPreviewHtml = useMemo(() => {
+    if (!chartData) return '';
+    return renderNatalMapDocumentHTML({
+      chartData,
+      analysis: activeAnalysisRecord,
+      forEmail: false
+    });
+  }, [chartData, activeAnalysisRecord]);
+
+  const handleSelectContact = (id: string) => {
     setSelectedContactId(id);
     const found = contacts.find((c) => c.id === id);
     if (found) {
-      applyContactToCalculator(found);
       setNotification({
         type: 'success',
-        text: `Dados de "${found.fullName}" carregados e Mapa Astral calculado com sucesso!`
+        text: `Cliente "${found.fullName || found.nome}" carregado do CRM e Mapa Natal calculado.`
       });
     }
   };
 
-  const handleRecalculate = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const calculated = calculateFullNatalChart(clientName, birthDate, birthTime, city, state);
-    setChartData(calculated);
-    setSelectedPlanetDetail(calculated.planets[0] || null);
+  // Calculadora da Etapa 2: transforma as anotações da Bianca em Índice + Checkpoints estruturados
+  const handleFormatToCheckpoints = () => {
+    if (!rawMeetingNotes.trim()) {
+      setNotification({
+        type: 'error',
+        text: 'Cole primeiro o texto com o resumo e anotações da reunião da Bianca antes de formatar.'
+      });
+      return;
+    }
+
+    const formatted = formatBiancaNotesToCheckpoints(rawMeetingNotes, chartData);
+    setCheckpoints(formatted);
     setNotification({
       type: 'success',
-      text: `Mapa Natal de "${clientName}" gerado com sucesso no padrão fidedigno Astro.com!`
+      text: `Anotações formatadas com sucesso em ${formatted.length} checkpoint(s) com índice! Você pode editar qualquer ponto abaixo antes de salvar.`
     });
   };
 
-  const currentContact = contacts.find((c) => c.id === selectedContactId);
+  const handleSaveAnalysis = async (advanceToDelivery = false) => {
+    if (!currentContact || !activeAnalysisRecord) {
+      setNotification({ type: 'error', text: 'Selecione um cliente do CRM na Etapa 1.' });
+      return;
+    }
 
-  // Compartilhar Mapa via WhatsApp
-  const handleShareWhatsApp = () => {
-    if (!chartData) return;
-    const phone = currentContact?.whatsapp ? currentContact.whatsapp.replace(/\D/g, '') : '';
-    const phoneWithCountry = phone ? (phone.startsWith('55') ? phone : `55${phone}`) : '';
+    let finalCheckpoints = checkpoints;
+    if (finalCheckpoints.length === 0 && rawMeetingNotes.trim()) {
+      finalCheckpoints = formatBiancaNotesToCheckpoints(rawMeetingNotes, chartData);
+      setCheckpoints(finalCheckpoints);
+    }
 
-    const text = `✨ *MAPA ASTRAL OFICIAL — CASA 6* ✨
-Olá, ${chartData.clientName}! Aqui é a Bianca Tófoli.
-Calculei o seu Mapa Astral completo:
-
-☀️ *Sol*: ${chartData.sunSign} na Casa ${chartData.planets[0]?.house}
-🌙 *Lua*: ${chartData.moonSign} na Casa ${chartData.planets[1]?.house}
-⬆️ *Ascendente*: ${chartData.ascendantSign}
-👑 *Meio do Céu*: ${chartData.midheavenSign}
-
-🔥 *Elemento Dominante*: ${chartData.elementsBalance.dominant}
-⚡ *Ritmo Predominante*: ${chartData.modalitiesBalance.dominant}
-
-🕊️ *Síntese Cósmica*:
-"${chartData.interpretations.essence}"
-
-Para ler o relatório completo ou agendar sua devolutiva com a Bianca, responda a esta mensagem.
-*Casa 6 &bull; Bianca Tófoli* 🪐`;
-
-    const encoded = encodeURIComponent(text);
-    if (phoneWithCountry) {
-      window.open(`https://wa.me/${phoneWithCountry}?text=${encoded}`, '_blank');
-    } else {
-      window.open(`https://wa.me/?text=${encoded}`, '_blank');
+    setIsSavingAnalysis(true);
+    try {
+      const saved = await saveNatalAnalysisRecord({
+        ...activeAnalysisRecord,
+        checkpoints: finalCheckpoints
+      });
+      setAnalysesMap((prev) => ({ ...prev, [saved.contactId]: saved }));
+      setNotification({
+        type: 'success',
+        text: `Análise da Bianca para "${currentContact.fullName || currentContact.nome}" salva em tempo real (${finalCheckpoints.length} checkpoint(s))!`
+      });
+      if (advanceToDelivery) {
+        setNatalStep('mapa_envio');
+      }
+    } finally {
+      setIsSavingAnalysis(false);
     }
   };
 
-  // Enviar por E-mail
-  const handleShareEmail = () => {
-    if (!chartData) return;
-    const subject = encodeURIComponent(`Seu Mapa Astral Oficial — Casa 6 (${chartData.clientName})`);
-    const body = encodeURIComponent(`Olá, ${chartData.clientName}!
-
-Aqui está a síntese do seu Mapa Astral calculado pela plataforma Casa 6:
-
-• Sol: ${chartData.sunSign}
-• Lua: ${chartData.moonSign}
-• Ascendente: ${chartData.ascendantSign}
-• Meio do Céu: ${chartData.midheavenSign}
-• Elemento Dominante: ${chartData.elementsBalance.dominant}
-
-Síntese da Sua Essência:
-${chartData.interpretations.essence}
-
-Mundo Emocional:
-${chartData.interpretations.emotions}
-
-Com carinho,
-Bianca Tófoli — Casa 6`);
-
-    const targetEmail = currentContact?.email || '';
-    window.open(`mailto:${targetEmail}?subject=${subject}&body=${body}`, '_blank');
+  const handleAddCheckpoint = () => {
+    setCheckpoints((prev) => [
+      ...prev,
+      {
+        id: `cp_${Date.now()}`,
+        order: prev.length + 1,
+        title: 'Novo Ponto da Análise',
+        items: ['Descreva aqui o direcionamento deste checkpoint...']
+      }
+    ]);
   };
+
+  const handleUpdateCheckpointTitle = (idx: number, title: string) => {
+    setCheckpoints((prev) => prev.map((cp, i) => (i === idx ? { ...cp, title } : cp)));
+  };
+
+  const handleUpdateCheckpointItems = (idx: number, multilineText: string) => {
+    const items = multilineText
+      .split('\n')
+      .map((l) => l.replace(/^\s*[-•*]\s*/, '').trim())
+      .filter(Boolean);
+    setCheckpoints((prev) => prev.map((cp, i) => (i === idx ? { ...cp, items } : cp)));
+  };
+
+  const handleRemoveCheckpoint = (idx: number) => {
+    setCheckpoints((prev) =>
+      prev
+        .filter((_, i) => i !== idx)
+        .map((cp, newIdx) => ({ ...cp, order: newIdx + 1 }))
+    );
+  };
+
+  const handleDownloadOfficialPDF = () => {
+    if (!chartData) return;
+    downloadNatalMapPDF(chartData, activeAnalysisRecord);
+  };
+
+  const handleDeliverEmail = async () => {
+    if (!currentContact || !chartData || !activeAnalysisRecord) return;
+    setIsSendingEmail(true);
+    try {
+      const persisted = await saveNatalAnalysisRecord(activeAnalysisRecord);
+      const res = await sendNatalMapByEmail({
+        contact: currentContact,
+        chartData,
+        analysis: persisted
+      });
+      if (res.updatedRecord) {
+        setAnalysesMap((prev) => ({ ...prev, [res.updatedRecord!.contactId]: res.updatedRecord! }));
+      }
+      setNotification({ type: res.ok ? 'success' : 'error', text: res.message });
+    } finally {
+      setIsSendingEmail(false);
+    }
+  };
+
+  const handleDeliverWhatsApp = async () => {
+    if (!currentContact || !chartData || !activeAnalysisRecord) return;
+    const persisted = await saveNatalAnalysisRecord(activeAnalysisRecord);
+    const updated = await sendNatalMapByWhatsApp({
+      contact: currentContact,
+      chartData,
+      analysis: persisted
+    });
+    setAnalysesMap((prev) => ({ ...prev, [updated.contactId]: updated }));
+    setNotification({
+      type: 'success',
+      text: `PDF formatado gerado e WhatsApp aberto para "${currentContact.fullName || currentContact.nome}"!`
+    });
+  };
+
+  const savedAnalysesCount = Object.keys(analysesMap).length;
 
   return (
     <div className="space-y-6 animate-fadeIn text-[#22205A]">
@@ -243,720 +378,856 @@ Bianca Tófoli — Casa 6`);
             )}
             <span>{notification.text}</span>
           </div>
-          <button onClick={() => setNotification(null)} className="text-[#68638C] hover:text-[#22205A]">
+          <button onClick={() => setNotification(null)} className="text-[#68638C] hover:text-[#22205A] cursor-pointer">
             ✕
           </button>
         </div>
       )}
 
       {/* =========================================================================
-          ABA 1: MAPA NATAL
+          ABA 1: MAPA NATAL (FLUXO SEQUENCIAL EM 3 ETAPAS — EXCLUSIVO CLIENTES CRM)
           ========================================================================= */}
       {mainTab === 'mapa_natal' && (
         <div className="space-y-6">
-          {/* Cabeçalho */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#E5E0D8] pb-4">
-            <div>
-              <div className="flex items-center gap-2 text-[#D99426] text-xs font-bold uppercase tracking-widest">
-                <Sparkles className="h-4 w-4" />
-                <span>Operações &bull; Calculadora Astral &bull; Mapa Natal</span>
+          {/* Cabeçalho da Central de Mapa Natal */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-[#22205A] text-[#F0B55E]">
+                <Sparkles className="h-5 w-5" />
               </div>
-              <h2 className="text-2xl font-heading font-black text-[#22205A] mt-1">
-                Motor de Geração de Mapa Natal
-              </h2>
-              <p className="text-xs sm:text-sm text-[#68638C]">
-                Cálculo astronômico de alta precisão baseado no motor fidedigno do Astro.com (Swiss Ephemeris): mandala geocêntrica vetorial, sistema Placidus, posições exatas em graus e minutos, balanço de elementos e matriz de aspectos.
-              </p>
+              <div>
+                <h2 className="font-heading font-black text-base sm:text-lg text-[#22205A]">
+                  Central de Mapa Natal (Exclusivo Clientes CRM)
+                </h2>
+                <p className="text-xs text-[#68638C]">
+                  Fluxo em 3 passos: 1. Mapa do Cliente (CRM) &rarr; 2. Análise da Bianca &rarr; 3. Mapa para Envio
+                </p>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                onClick={() => window.print()}
-                title="Imprimir / Salvar Relatório em PDF"
-                className="py-2.5 px-4 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#DCD6CC] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer"
-              >
-                <Printer className="h-4 w-4 text-[#D99426]" />
-                <span>Imprimir PDF Oficial</span>
-              </button>
-
-              <button
-                onClick={handleShareWhatsApp}
-                title="Enviar Resumo Astrológico pelo WhatsApp"
-                className="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer"
-              >
-                <Send className="h-4 w-4" />
-                <span>Enviar WhatsApp</span>
-              </button>
-
-              <button
-                onClick={handleShareEmail}
-                title="Enviar por E-mail"
-                className="py-2.5 px-3.5 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-white font-bold text-xs uppercase flex items-center gap-2 shadow-xs cursor-pointer"
-              >
-                <Mail className="h-4 w-4" />
-              </button>
-            </div>
+            {currentContact && (
+              <div className="flex flex-wrap items-center gap-2 text-xs bg-[#FAF8F5] border border-[#E5DEC9] rounded-xl px-3.5 py-2">
+                <User className="h-4 w-4 text-[#D99426] shrink-0" />
+                <span className="font-bold text-[#22205A]">{currentContact.fullName || currentContact.nome}</span>
+                {chartData && (
+                  <span className="text-[11px] text-[#68638C]">
+                    &bull; ☉ {chartData.sunSign} &bull; ☽ {chartData.moonSign} &bull; ASC {chartData.ascendantSign}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
-      {/* BARRA DE SELEÇÃO RÁPIDA DE CLIENTES DO CRM & FORMULÁRIO DE CÁLCULO */}
-      <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#F0EBE1] pb-3">
-          <div className="flex items-center gap-2">
-            <User className="h-4 w-4 text-[#D99426]" />
-            <h3 className="font-heading font-bold text-sm text-[#22205A]">
-              1. Selecionar Cliente do CRM ou Inserir Dados Natais
-            </h3>
-          </div>
-
-          {/* Seletor dropdown dos 1.100 clientes */}
-          <div className="flex items-center gap-2 min-w-[280px] max-w-md w-full">
-            <span className="text-xs text-[#68638C] font-semibold whitespace-nowrap">Puxar do CRM:</span>
-            <select
-              value={selectedContactId}
-              onChange={(e) => handleSelectContactChange(e.target.value)}
-              className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl px-3 py-2 text-[#22205A] text-xs focus:outline-none"
-            >
-              <option value="">Selecione um cliente cadastrado ({contacts.length})...</option>
-              {contacts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.fullName || c.nome} {c.dataNascimento ? `(${c.dataNascimento})` : ''} - {c.cidade || 's/ cidade'}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Inputs de Nascimento */}
-        <form onSubmit={handleRecalculate} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-          <div className="space-y-1">
-            <label className="text-[11px] font-bold text-[#22205A]">Nome da Consulente</label>
-            <input
-              type="text"
-              required
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-              className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs text-[#22205A]"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-[11px] font-bold text-[#22205A] flex items-center gap-1">
-              <Calendar className="h-3 w-3 text-[#D99426]" /> Data Nasc. (DD/MM/AAAA)
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="DD/MM/AAAA"
-              value={birthDate}
-              onChange={(e) => setBirthDate(e.target.value)}
-              className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs text-[#22205A]"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-[11px] font-bold text-[#22205A] flex items-center gap-1">
-              <Clock className="h-3 w-3 text-[#D99426]" /> Horário (HH:MM)
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="HH:MM"
-              value={birthTime}
-              onChange={(e) => setBirthTime(e.target.value)}
-              className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs text-[#22205A]"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-[11px] font-bold text-[#22205A] flex items-center gap-1">
-              <MapPin className="h-3 w-3 text-[#D99426]" /> Cidade / UF
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Cidade"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs text-[#22205A]"
-              />
-              <input
-                type="text"
-                maxLength={2}
-                placeholder="UF"
-                value={state}
-                onChange={(e) => setState(e.target.value.toUpperCase())}
-                className="w-14 bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-2 py-2 text-xs text-center uppercase text-[#22205A]"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="py-2.5 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-all"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Gerar Mapa Astral</span>
-          </button>
-        </form>
-      </div>
-
-          {/* NAVEGAÇÃO POR SUB-ABAS DO MAPA NATAL */}
+          {/* SUB-NAVEGAÇÃO SEQUENCIAL EM 3 ETAPAS (ESPELHADA NO PADRÃO DA BÚSSOLA) */}
           <div className="flex border-b border-[#E5E0D8] gap-1 overflow-x-auto pb-px">
             <button
-              onClick={() => setNatalSubTab('mandala')}
-              className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r ${
-                natalSubTab === 'mandala'
+              onClick={() => setNatalStep('mapa_crm')}
+              className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r shrink-0 ${
+                natalStep === 'mapa_crm'
                   ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
                   : 'text-[#68638C] hover:text-[#22205A] border-transparent'
               }`}
             >
-              <Compass className="h-3.5 w-3.5 text-[#D99426]" />
-              <span>1. Mandala & Síntese</span>
+              <User className="h-3.5 w-3.5 text-[#D99426]" />
+              <span>1. Mapa do Cliente (CRM)</span>
             </button>
 
             <button
-              onClick={() => setNatalSubTab('planetas')}
-              className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r ${
-                natalSubTab === 'planetas'
+              onClick={() => setNatalStep('analise_bianca')}
+              className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r shrink-0 ${
+                natalStep === 'analise_bianca'
                   ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
                   : 'text-[#68638C] hover:text-[#22205A] border-transparent'
               }`}
             >
-              <Layers className="h-3.5 w-3.5 text-[#D99426]" />
-              <span>2. Planetas & Casas</span>
+              <ListChecks className="h-3.5 w-3.5 text-[#D99426]" />
+              <span>2. Análise da Bianca ({checkpoints.length})</span>
             </button>
 
             <button
-              onClick={() => setNatalSubTab('aspectos')}
-              className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r ${
-                natalSubTab === 'aspectos'
+              onClick={() => setNatalStep('mapa_envio')}
+              className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r shrink-0 ${
+                natalStep === 'mapa_envio'
                   ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
                   : 'text-[#68638C] hover:text-[#22205A] border-transparent'
               }`}
             >
-              <PieChart className="h-3.5 w-3.5 text-[#D99426]" />
-              <span>3. Matriz de Aspectos</span>
-            </button>
-
-            <button
-              onClick={() => setNatalSubTab('interpretacoes')}
-              className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r ${
-                natalSubTab === 'interpretacoes'
-                  ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
-                  : 'text-[#68638C] hover:text-[#22205A] border-transparent'
-              }`}
-            >
-              <BookOpen className="h-3.5 w-3.5 text-[#D99426]" />
-              <span>4. Interpretações Cósmicas</span>
+              <Send className="h-3.5 w-3.5 text-[#D99426]" />
+              <span>3. Mapa para Envio ({savedAnalysesCount})</span>
             </button>
           </div>
 
-          {/* CONTEÚDO DAS SUB-ABAS DO MAPA NATAL */}
-          {chartData && (
+          {/* =================================================================
+              ETAPA 1: SELEÇÃO EXCLUSIVA DE CLIENTE DO CRM + MAPA ASTRAL TÉCNICO
+              ================================================================= */}
+          {natalStep === 'mapa_crm' && (
             <div className="space-y-6">
-              {/* SUB-ABA 1: MANDALA ASTRAL & SÍNTESE */}
-              {natalSubTab === 'mandala' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Coluna Esquerda: Mandala SVG Interativa (7 cols) */}
-              <div className="lg:col-span-7 bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs flex flex-col items-center">
-                <div className="w-full flex items-center justify-between border-b border-[#F0EBE1] pb-3 mb-4">
+              {/* Cartão de Seleção Exclusiva de Cliente do CRM (Sem consulta avulsa) */}
+              <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#F0EBE1] pb-3">
                   <div>
-                    <h3 className="font-heading font-black text-lg text-[#22205A]">
-                      Roda Astrológica & Mandala Geocêntrica
+                    <div className="flex items-center gap-2 text-[#D99426] text-[11px] font-bold uppercase tracking-widest">
+                      <User className="h-3.5 w-3.5" />
+                      <span>Etapa 1 &bull; Seleção Obrigatória de Cliente do CRM</span>
+                    </div>
+                    <h3 className="font-heading font-black text-base text-[#22205A] mt-0.5">
+                      Selecione o Cadastro do Cliente
                     </h3>
                     <p className="text-xs text-[#68638C]">
-                      {chartData.clientName} &bull; {chartData.birthDateStr} às {chartData.birthTimeStr} ({chartData.city} - {chartData.state})
+                      Apenas clientes cadastrados no CRM podem gerar Mapa Natal. Para um novo cliente, cadastre primeiro em <strong>Operações → Cadastros</strong>.
                     </p>
                   </div>
-                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF8F5] border border-[#DCD6CC] text-[#22205A]">
-                    {chartData.age !== undefined ? `${chartData.age} anos` : 'Mapa Natal'}
-                  </span>
-                </div>
 
-                <AstroChartMandala
-                  chartData={chartData}
-                  onSelectPlanet={(planet) => setSelectedPlanetDetail(planet)}
-                />
-              </div>
-
-              {/* Coluna Direita: O "Big 3", Elementos e Modalidades (5 cols) */}
-              <div className="lg:col-span-5 space-y-4">
-                {/* Cartão "Big 3": Sol, Lua e Ascendente */}
-                <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-3">
-                  <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-[#D99426] flex items-center gap-1.5 border-b border-[#F0EBE1] pb-2">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Tríade Principal (O Big 3 Cósmico)
-                  </h4>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC] text-center">
-                      <span className="text-[10px] text-[#68638C] font-bold uppercase">Sol ☉</span>
-                      <div className="font-heading font-bold text-sm text-[#22205A] mt-0.5">
-                        {chartData.sunSign}
-                      </div>
-                      <div className="text-[10px] text-[#D99426] font-medium">Identidade</div>
-                    </div>
-
-                    <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC] text-center">
-                      <span className="text-[10px] text-[#68638C] font-bold uppercase">Lua ☽</span>
-                      <div className="font-heading font-bold text-sm text-[#22205A] mt-0.5">
-                        {chartData.moonSign}
-                      </div>
-                      <div className="text-[10px] text-[#D99426] font-medium">Emoções</div>
-                    </div>
-
-                    <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC] text-center">
-                      <span className="text-[10px] text-[#68638C] font-bold uppercase">Ascendente</span>
-                      <div className="font-heading font-bold text-sm text-[#22205A] mt-0.5">
-                        {chartData.ascendantSign}
-                      </div>
-                      <div className="text-[10px] text-[#D99426] font-medium">Expressão</div>
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-purple-50/50 border border-purple-100 text-xs text-[#22205A] leading-relaxed">
-                    <strong>Meio do Céu:</strong> {chartData.midheavenSign} &bull; {chartData.interpretations.vocation}
-                  </div>
-                </div>
-
-                {/* Balanço dos 4 Elementos Estilo Astrolink */}
-                <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-2">
-                    <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-[#22205A] flex items-center gap-1.5">
-                      <Flame className="h-3.5 w-3.5 text-rose-500" />
-                      Distribuição dos 4 Elementos
-                    </h4>
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                      Dominante: {chartData.elementsBalance.dominant}
-                    </span>
-                  </div>
-
-                  <div className="space-y-2.5 text-xs">
-                    {/* Fogo */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between font-semibold">
-                        <span className="flex items-center gap-1 text-rose-600">
-                          <Flame className="h-3.5 w-3.5" /> Fogo (Iniciativa & Vitalidade)
-                        </span>
-                        <span>{chartData.elementsBalance.fogo.percentage}%</span>
-                      </div>
-                      <div className="w-full bg-[#FAF8F5] rounded-full h-2 border border-[#EAE5DC] overflow-hidden">
-                        <div
-                          className="bg-rose-500 h-2 rounded-full transition-all duration-500"
-                          style={{ width: `${chartData.elementsBalance.fogo.percentage}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Terra */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between font-semibold">
-                        <span className="flex items-center gap-1 text-emerald-700">
-                          <Globe2 className="h-3.5 w-3.5" /> Terra (Realização & Concretização)
-                        </span>
-                        <span>{chartData.elementsBalance.terra.percentage}%</span>
-                      </div>
-                      <div className="w-full bg-[#FAF8F5] rounded-full h-2 border border-[#EAE5DC] overflow-hidden">
-                        <div
-                          className="bg-emerald-600 h-2 rounded-full transition-all duration-500"
-                          style={{ width: `${chartData.elementsBalance.terra.percentage}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Ar */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between font-semibold">
-                        <span className="flex items-center gap-1 text-amber-700">
-                          <Wind className="h-3.5 w-3.5" /> Ar (Mente, Ideias & Social)
-                        </span>
-                        <span>{chartData.elementsBalance.ar.percentage}%</span>
-                      </div>
-                      <div className="w-full bg-[#FAF8F5] rounded-full h-2 border border-[#EAE5DC] overflow-hidden">
-                        <div
-                          className="bg-amber-500 h-2 rounded-full transition-all duration-500"
-                          style={{ width: `${chartData.elementsBalance.ar.percentage}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Água */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between font-semibold">
-                        <span className="flex items-center gap-1 text-blue-700">
-                          <Droplet className="h-3.5 w-3.5" /> Água (Sensibilidade & Intuição)
-                        </span>
-                        <span>{chartData.elementsBalance.agua.percentage}%</span>
-                      </div>
-                      <div className="w-full bg-[#FAF8F5] rounded-full h-2 border border-[#EAE5DC] overflow-hidden">
-                        <div
-                          className="bg-blue-500 h-2 rounded-full transition-all duration-500"
-                          style={{ width: `${chartData.elementsBalance.agua.percentage}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Modalidades & Polaridades */}
-                <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-3">
-                  <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-2">
-                    <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-[#22205A]">
-                      Ritmos / Modalidades
-                    </h4>
-                    <span className="text-[11px] font-bold text-[#D99426]">
-                      {chartData.modalitiesBalance.dominant}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                    <div className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC]">
-                      <div className="text-[10px] text-[#68638C] font-bold">CARDINAL</div>
-                      <div className="text-base font-bold text-[#22205A] mt-0.5">
-                        {chartData.modalitiesBalance.cardinal.percentage}%
-                      </div>
-                      <div className="text-[9px] text-[#8C87A3]">Impulso de agir</div>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC]">
-                      <div className="text-[10px] text-[#68638C] font-bold">FIXO</div>
-                      <div className="text-base font-bold text-[#22205A] mt-0.5">
-                        {chartData.modalitiesBalance.fixo.percentage}%
-                      </div>
-                      <div className="text-[9px] text-[#8C87A3]">Persistência</div>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC]">
-                      <div className="text-[10px] text-[#68638C] font-bold">MUTÁVEL</div>
-                      <div className="text-base font-bold text-[#22205A] mt-0.5">
-                        {chartData.modalitiesBalance.mutavel.percentage}%
-                      </div>
-                      <div className="text-[9px] text-[#8C87A3]">Flexibilidade</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SUB-ABA 2: PLANETAS & CASAS (TABELAS TÉCNICAS ASTRO.COM) */}
-          {natalSubTab === 'planetas' && (
-            <div className="space-y-4">
-              {/* Painel Técnico Astrodienst Swiss Ephemeris */}
-              <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-4 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-heading font-black text-xs text-[#22205A] uppercase tracking-wider">
-                    Dados Técnicos Astro.com:
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold text-[10px]">
-                    Casas Placidus &bull; Swiss Ephemeris
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#554F70]">
-                  <span><strong>UT:</strong> {chartData.universalTime}</span>
-                  <span><strong>LST:</strong> {chartData.siderealTime}</span>
-                  <span><strong>JD:</strong> {chartData.julianDay}</span>
-                  <span><strong>Ascendente:</strong> {chartData.ascendantSign} (AC)</span>
-                  <span><strong>Meio do Céu:</strong> {chartData.midheavenSign} (MC)</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Tabela de Planetas (8 cols) */}
-              <div className="lg:col-span-8 bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
-                <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8] flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Layers className="h-4 w-4 text-[#D99426]" />
-                    <h3 className="font-heading font-bold text-sm text-[#22205A]">
-                      Posições Planetárias & Corpos Celestes
-                    </h3>
-                  </div>
-                  <span className="text-xs text-[#68638C]">Total: {chartData.planets.length} corpos analisados</span>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-[#554F70]">
-                    <thead className="bg-[#FAF8F5] border-b border-[#EAE5DC] text-[#22205A] font-bold uppercase text-[10px] tracking-wider">
-                      <tr>
-                        <th className="py-3 px-3">Planeta</th>
-                        <th className="py-3 px-3">Signo</th>
-                        <th className="py-3 px-3">Grau Exato</th>
-                        <th className="py-3 px-3 text-center">Casa</th>
-                        <th className="py-3 px-3">Elemento</th>
-                        <th className="py-3 px-3">Movimento</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#EAE5DC]">
-                      {chartData.planets.map((planet) => (
-                        <tr
-                          key={planet.id}
-                          onClick={() => setSelectedPlanetDetail(planet)}
-                          className={`hover:bg-[#FAF8F5] cursor-pointer transition-colors ${
-                            selectedPlanetDetail?.id === planet.id ? 'bg-[#F5F2EB]' : ''
-                          }`}
-                        >
-                          <td className="py-2.5 px-3 font-bold text-[#22205A] flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-lg bg-[#22205A] text-[#F0B55E] flex items-center justify-center text-xs font-bold">
-                              {planet.symbol}
-                            </span>
-                            <span>{planet.name}</span>
-                          </td>
-
-                          <td className="py-2.5 px-3">
-                            <span className="font-semibold text-[#22205A] flex items-center gap-1">
-                              <span>{SIGN_SYMBOLS[planet.sign]}</span>
-                              <span>{planet.sign}</span>
-                            </span>
-                          </td>
-
-                          <td className="py-2.5 px-3 font-mono font-medium text-[#22205A]">
-                            {planet.signDegree}°{String(planet.signMinute).padStart(2, '0')}'
-                          </td>
-
-                          <td className="py-2.5 px-3 text-center font-bold text-[#D99426]">
-                            Casa {planet.house}
-                          </td>
-
-                          <td className="py-2.5 px-3">
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                ELEMENT_COLORS[planet.element].bg
-                              }`}
-                            >
-                              {planet.element}
-                            </span>
-                          </td>
-
-                          <td className="py-2.5 px-3">
-                            {planet.isRetrograde ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">
-                                Retrógrado [R]
-                              </span>
-                            ) : (
-                              <span className="text-[10px] font-semibold text-emerald-700">
-                                Direto
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Tabela das 12 Casas Astrológicas (4 cols) */}
-              <div className="lg:col-span-4 bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
-                <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8]">
-                  <h3 className="font-heading font-bold text-sm text-[#22205A]">
-                    Cúspides das 12 Casas
-                  </h3>
-                  <p className="text-[11px] text-[#68638C]">Sistema Geocêntrico Tropical</p>
-                </div>
-
-                <div className="overflow-x-auto max-h-[550px] scrollbar-thin">
-                  <table className="w-full text-left text-xs text-[#554F70]">
-                    <thead className="bg-[#FAF8F5] border-b border-[#EAE5DC] text-[#22205A] font-bold uppercase text-[10px]">
-                      <tr>
-                        <th className="py-2.5 px-3">Casa</th>
-                        <th className="py-2.5 px-3">Signo</th>
-                        <th className="py-2.5 px-3 text-right">Grau</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#EAE5DC]">
-                      {chartData.houses.map((house) => (
-                        <tr key={house.houseNumber} className="hover:bg-[#FAF8F5]">
-                          <td className="py-2 px-3 font-bold text-[#22205A] flex items-center gap-1.5">
-                            <span className="text-[#D99426] font-serif w-6">{house.roman}</span>
-                            <span className="text-[11px] text-[#68638C]">
-                              {house.houseNumber === 1 ? '(ASC)' : house.houseNumber === 10 ? '(MC)' : ''}
-                            </span>
-                          </td>
-
-                          <td className="py-2 px-3 font-semibold text-[#22205A]">
-                            {SIGN_SYMBOLS[house.sign]} {house.sign}
-                          </td>
-
-                          <td className="py-2 px-3 text-right font-mono text-[11px] text-[#68638C]">
-                            {house.degree}°{String(house.minute).padStart(2, '0')}'
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-          )}
-
-          {/* SUB-ABA 3: MATRIZ DE ASPECTOS (ASPECTARIUM) */}
-          {natalSubTab === 'aspectos' && (
-            <div className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0EBE1] pb-4">
-                <div>
-                  <h3 className="font-heading font-black text-lg text-[#22205A]">
-                    Matriz & Aspectos Planetários (Aspectarium)
-                  </h3>
-                  <p className="text-xs text-[#68638C]">
-                    Ângulos exatos e orbes calculados entre os corpos celestes do mapa natal.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 text-xs">
-                  <span className="flex items-center gap-1 font-semibold text-emerald-700">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Harmônicos (Trígonos / Sextis)
-                  </span>
-                  <span className="flex items-center gap-1 font-semibold text-red-700">
-                    <span className="w-2.5 h-2.5 rounded-full bg-red-500" /> Tensão (Quadraturas / Oposições)
-                  </span>
-                </div>
-              </div>
-
-              {/* Lista dos Aspectos Detalhados */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {chartData.aspects.map((aspect, idx) => (
-                  <div
-                    key={idx}
-                    className={`p-3.5 rounded-xl border text-xs flex items-center justify-between ${
-                      aspect.isHarmonious
-                        ? 'bg-emerald-50/40 border-emerald-200'
-                        : 'bg-red-50/40 border-red-200'
-                    }`}
+                  <button
+                    type="button"
+                    disabled={!currentContact}
+                    onClick={() => setNatalStep('analise_bianca')}
+                    className="py-2.5 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] disabled:opacity-45 text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs cursor-pointer self-start lg:self-auto"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className="w-7 h-7 rounded-lg text-white font-bold flex items-center justify-center text-sm shadow-xs"
-                        style={{ backgroundColor: aspect.color }}
-                      >
-                        {aspect.symbol}
-                      </span>
-                      <div>
-                        <div className="font-bold text-[#22205A]">
-                          {aspect.planet1} {aspect.type} {aspect.planet2}
-                        </div>
-                        <div className="text-[10px] text-[#68638C]">
-                          Orbe: {aspect.orb}° ({aspect.angle}° exatos)
-                        </div>
-                      </div>
-                    </div>
-
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        aspect.isHarmonious ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
-                      }`}
-                    >
-                      {aspect.isHarmonious ? 'Fluido' : 'Desafio'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* SUB-ABA 4: INTERPRETAÇÕES CÓSMICAS (TEXTOS PROFUNDOS) */}
-          {natalSubTab === 'interpretacoes' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Menu Lateral de Tópicos (4 cols) */}
-              <div className="lg:col-span-4 bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs space-y-2">
-                <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-[#D99426] border-b border-[#F0EBE1] pb-2">
-                  Planetas & Posicionamentos
-                </h4>
-
-                <div className="space-y-1">
-                  {chartData.planets.map((planet) => (
-                    <button
-                      key={planet.id}
-                      onClick={() => setSelectedPlanetDetail(planet)}
-                      className={`w-full text-left p-2.5 rounded-xl text-xs transition-colors flex items-center justify-between cursor-pointer ${
-                        selectedPlanetDetail?.id === planet.id
-                          ? 'bg-[#22205A] text-[#F0B55E] font-bold shadow-xs'
-                          : 'hover:bg-[#FAF8F5] text-[#554F70]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span>{planet.symbol}</span>
-                        <span>{planet.name}</span>
-                        <span className="text-[10px] opacity-75">em {planet.sign}</span>
-                      </div>
-                      <span className="text-[10px] opacity-75">Casa {planet.house}</span>
-                    </button>
-                  ))}
+                    <span>Avançar para 2. Análise da Bianca</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-              </div>
 
-              {/* Bloco de Leitura Profunda do Planeta Selecionado (8 cols) */}
-              <div className="lg:col-span-8 bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-5">
-                {selectedPlanetDetail ? (
-                  <>
-                    <div className="border-b border-[#F0EBE1] pb-4 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-[#22205A] text-[#F0B55E] flex items-center justify-center text-2xl font-bold">
-                          {selectedPlanetDetail.symbol}
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-[#D99426] font-bold uppercase tracking-wider">
-                            Leitura Astrológica Personalizada
-                          </span>
-                          <h3 className="font-heading font-black text-xl text-[#22205A]">
-                            {selectedPlanetDetail.name} em {selectedPlanetDetail.sign} na Casa {selectedPlanetDetail.house}
-                          </h3>
-                        </div>
-                      </div>
+                {/* Busca + Seletor CRM */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <div className="md:col-span-5 relative">
+                    <Search className="h-4 w-4 text-[#68638C] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={crmSearch}
+                      onChange={(e) => setCrmSearch(e.target.value)}
+                      placeholder="Filtrar cliente do CRM por nome, e-mail, WhatsApp ou cidade..."
+                      className="w-full pl-9 pr-3 py-2.5 bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl text-xs text-[#22205A] focus:outline-none"
+                    />
+                  </div>
 
-                      <span
-                        className={`text-xs font-bold px-3 py-1 rounded-full ${
-                          ELEMENT_COLORS[selectedPlanetDetail.element].bg
-                        }`}
-                      >
-                        {selectedPlanetDetail.element} &bull; {selectedPlanetDetail.modality}
+                  <div className="md:col-span-7">
+                    <select
+                      value={selectedContactId}
+                      onChange={(e) => handleSelectContact(e.target.value)}
+                      className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl px-3 py-2.5 text-[#22205A] text-xs font-semibold focus:outline-none"
+                    >
+                      <option value="">
+                        Selecione um cliente do CRM ({filteredContacts.length} disponível{filteredContacts.length === 1 ? '' : 'is'})...
+                      </option>
+                      {filteredContacts.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.fullName || c.nome} {c.dataNascimento ? `• ${c.dataNascimento}` : '• sem data nasc.'} {c.cidade ? `(${c.cidade}/${c.uf || ''})` : ''}
+                          {analysesMap[c.id] ? ' ✓ Análise Salva' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Ficha Somente-Leitura dos Dados Natais oficiais do CRM */}
+                {currentContact && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2 border-t border-[#F0EBE1] text-xs">
+                    <div className="bg-[#FAF8F5] border border-[#EAE5DC] rounded-xl px-3 py-2">
+                      <span className="text-[10px] font-bold uppercase text-[#8C87A3] block">Cliente</span>
+                      <strong className="text-[#22205A] truncate block">{currentContact.fullName || currentContact.nome}</strong>
+                    </div>
+                    <div className="bg-[#FAF8F5] border border-[#EAE5DC] rounded-xl px-3 py-2">
+                      <span className="text-[10px] font-bold uppercase text-[#8C87A3] flex items-center gap-1">
+                        <Calendar className="h-3 w-3 text-[#D99426]" /> Nascimento
                       </span>
+                      <strong className="text-[#22205A] font-mono">{currentContact.dataNascimento || 'Não informado'}</strong>
                     </div>
-
-                    <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC] space-y-2">
-                      <div className="font-bold text-xs text-[#22205A] uppercase tracking-wider">
-                        Palavras-Chave de Ativação:
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {selectedPlanetDetail.keywords.map((kw, i) => (
-                          <span
-                            key={i}
-                            className="text-xs px-2.5 py-1 rounded-lg bg-white border border-[#DCD6CC] text-[#22205A] font-medium"
-                          >
-                            ✦ {kw}
-                          </span>
-                        ))}
-                      </div>
+                    <div className="bg-[#FAF8F5] border border-[#EAE5DC] rounded-xl px-3 py-2">
+                      <span className="text-[10px] font-bold uppercase text-[#8C87A3] flex items-center gap-1">
+                        <Clock className="h-3 w-3 text-[#D99426]" /> Horário
+                      </span>
+                      <strong className="text-[#22205A] font-mono">{currentContact.horarioNascimento || '12:00 (padrão)'}</strong>
                     </div>
-
-                    <div className="space-y-3 text-xs sm:text-sm text-[#22205A] leading-relaxed">
-                      <h4 className="font-heading font-bold text-sm text-[#22205A]">
-                        Interpretação da Bianca Tófoli (Casa 6):
-                      </h4>
-                      <p className="whitespace-pre-wrap">{selectedPlanetDetail.interpretation}</p>
+                    <div className="bg-[#FAF8F5] border border-[#EAE5DC] rounded-xl px-3 py-2">
+                      <span className="text-[10px] font-bold uppercase text-[#8C87A3] flex items-center gap-1">
+                        <MapPin className="h-3 w-3 text-[#D99426]" /> Cidade / UF
+                      </span>
+                      <strong className="text-[#22205A] truncate block">
+                        {currentContact.cidade || 'São Paulo'} {currentContact.uf ? `- ${currentContact.uf}` : ''}
+                      </strong>
                     </div>
-
-                    <div className="pt-4 border-t border-[#F0EBE1] flex items-center justify-between text-xs text-[#68638C]">
-                      <span>Posição exata: {selectedPlanetDetail.signDegree}°{String(selectedPlanetDetail.signMinute).padStart(2, '0')}' em {selectedPlanetDetail.sign}</span>
-                      <button
-                        onClick={handleShareWhatsApp}
-                        className="flex items-center gap-1.5 text-emerald-700 hover:text-emerald-800 font-bold"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                        Enviar este insight pelo WhatsApp
-                      </button>
+                    <div className="bg-[#FAF8F5] border border-[#EAE5DC] rounded-xl px-3 py-2">
+                      <span className="text-[10px] font-bold uppercase text-[#8C87A3] block">E-mail (CRM)</span>
+                      <strong className="text-[#22205A] truncate block" title={currentContact.email}>
+                        {currentContact.email || '—'}
+                      </strong>
                     </div>
-                  </>
-                ) : (
-                  <div className="py-12 text-center text-[#68638C]">
-                    Selecione um planeta na lista ao lado para ler sua interpretação detalhada.
+                    <div className="bg-[#FAF8F5] border border-[#EAE5DC] rounded-xl px-3 py-2">
+                      <span className="text-[10px] font-bold uppercase text-[#8C87A3] block">WhatsApp (CRM)</span>
+                      <strong className="text-[#22205A] font-mono truncate block">{currentContact.whatsapp || '—'}</strong>
+                    </div>
                   </div>
                 )}
               </div>
+
+              {/* Vistas Técnicas do Mapa Natal do Cliente Selecionado */}
+              {chartData && (
+                <div className="space-y-5">
+                  <div className="flex border-b border-[#E5E0D8] gap-1 overflow-x-auto pb-px">
+                    <button
+                      onClick={() => setNatalTechTab('mandala')}
+                      className={`py-2 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r shrink-0 ${
+                        natalTechTab === 'mandala'
+                          ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
+                          : 'text-[#68638C] hover:text-[#22205A] border-transparent'
+                      }`}
+                    >
+                      <Compass className="h-3.5 w-3.5 text-[#D99426]" />
+                      <span>Mandala &amp; Síntese</span>
+                    </button>
+
+                    <button
+                      onClick={() => setNatalTechTab('planetas')}
+                      className={`py-2 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r shrink-0 ${
+                        natalTechTab === 'planetas'
+                          ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
+                          : 'text-[#68638C] hover:text-[#22205A] border-transparent'
+                      }`}
+                    >
+                      <Layers className="h-3.5 w-3.5 text-[#D99426]" />
+                      <span>Planetas &amp; Casas</span>
+                    </button>
+
+                    <button
+                      onClick={() => setNatalTechTab('aspectos')}
+                      className={`py-2 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r shrink-0 ${
+                        natalTechTab === 'aspectos'
+                          ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
+                          : 'text-[#68638C] hover:text-[#22205A] border-transparent'
+                      }`}
+                    >
+                      <PieChart className="h-3.5 w-3.5 text-[#D99426]" />
+                      <span>Matriz de Aspectos</span>
+                    </button>
+
+                    <button
+                      onClick={() => setNatalTechTab('interpretacoes')}
+                      className={`py-2 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r shrink-0 ${
+                        natalTechTab === 'interpretacoes'
+                          ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
+                          : 'text-[#68638C] hover:text-[#22205A] border-transparent'
+                      }`}
+                    >
+                      <BookOpen className="h-3.5 w-3.5 text-[#D99426]" />
+                      <span>Interpretações Cósmicas</span>
+                    </button>
+                  </div>
+
+                  {/* Vista 1: Mandala & Síntese */}
+                  {natalTechTab === 'mandala' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                      <div className="lg:col-span-7 bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs flex flex-col items-center">
+                        <div className="w-full flex items-center justify-between border-b border-[#F0EBE1] pb-3 mb-4">
+                          <div>
+                            <h3 className="font-heading font-black text-lg text-[#22205A]">
+                              Roda Astrológica &amp; Mandala Geocêntrica
+                            </h3>
+                            <p className="text-xs text-[#68638C]">
+                              {chartData.clientName} &bull; {chartData.birthDateStr} às {chartData.birthTimeStr} ({chartData.city} - {chartData.state})
+                            </p>
+                          </div>
+                          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF8F5] border border-[#DCD6CC] text-[#22205A]">
+                            {chartData.age !== undefined ? `${chartData.age} anos` : 'Mapa Natal'}
+                          </span>
+                        </div>
+
+                        <AstroChartMandala
+                          chartData={chartData}
+                          onSelectPlanet={(planet) => setSelectedPlanetDetail(planet)}
+                        />
+                      </div>
+
+                      <div className="lg:col-span-5 space-y-4">
+                        <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-3">
+                          <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-[#D99426] flex items-center gap-1.5 border-b border-[#F0EBE1] pb-2">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            Tríade Principal (O Big 3 Cósmico)
+                          </h4>
+
+                          <div className="grid grid-cols-3 gap-2">
+                            <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC] text-center">
+                              <span className="text-[10px] text-[#68638C] font-bold uppercase">Sol ☉</span>
+                              <div className="font-heading font-bold text-sm text-[#22205A] mt-0.5">{chartData.sunSign}</div>
+                              <div className="text-[10px] text-[#D99426] font-medium">Identidade</div>
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC] text-center">
+                              <span className="text-[10px] text-[#68638C] font-bold uppercase">Lua ☽</span>
+                              <div className="font-heading font-bold text-sm text-[#22205A] mt-0.5">{chartData.moonSign}</div>
+                              <div className="text-[10px] text-[#D99426] font-medium">Emoções</div>
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC] text-center">
+                              <span className="text-[10px] text-[#68638C] font-bold uppercase">Ascendente</span>
+                              <div className="font-heading font-bold text-sm text-[#22205A] mt-0.5">{chartData.ascendantSign}</div>
+                              <div className="text-[10px] text-[#D99426] font-medium">Expressão</div>
+                            </div>
+                          </div>
+
+                          <div className="p-3 rounded-xl bg-purple-50/50 border border-purple-100 text-xs text-[#22205A] leading-relaxed">
+                            <strong>Meio do Céu:</strong> {chartData.midheavenSign} &bull; {chartData.interpretations.vocation}
+                          </div>
+                        </div>
+
+                        <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-3">
+                          <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-2">
+                            <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-[#22205A] flex items-center gap-1.5">
+                              <Flame className="h-3.5 w-3.5 text-rose-500" />
+                              Distribuição dos 4 Elementos
+                            </h4>
+                            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                              Dominante: {chartData.elementsBalance.dominant}
+                            </span>
+                          </div>
+
+                          <div className="space-y-2.5 text-xs">
+                            <div className="space-y-1">
+                              <div className="flex justify-between font-semibold">
+                                <span className="flex items-center gap-1 text-rose-600"><Flame className="h-3.5 w-3.5" /> Fogo</span>
+                                <span>{chartData.elementsBalance.fogo.percentage}%</span>
+                              </div>
+                              <div className="w-full bg-[#FAF8F5] rounded-full h-2 border border-[#EAE5DC] overflow-hidden">
+                                <div className="bg-rose-500 h-2 rounded-full" style={{ width: `${chartData.elementsBalance.fogo.percentage}%` }} />
+                              </div>
+                            </div>
+
+                            <div className="space-y-1">
+                              <div className="flex justify-between font-semibold">
+                                <span className="flex items-center gap-1 text-emerald-700"><Globe2 className="h-3.5 w-3.5" /> Terra</span>
+                                <span>{chartData.elementsBalance.terra.percentage}%</span>
+                              </div>
+                              <div className="w-full bg-[#FAF8F5] rounded-full h-2 border border-[#EAE5DC] overflow-hidden">
+                                <div className="bg-emerald-600 h-2 rounded-full" style={{ width: `${chartData.elementsBalance.terra.percentage}%` }} />
+                              </div>
+                            </div>
+
+                            <div className="space-y-1">
+                              <div className="flex justify-between font-semibold">
+                                <span className="flex items-center gap-1 text-amber-700"><Wind className="h-3.5 w-3.5" /> Ar</span>
+                                <span>{chartData.elementsBalance.ar.percentage}%</span>
+                              </div>
+                              <div className="w-full bg-[#FAF8F5] rounded-full h-2 border border-[#EAE5DC] overflow-hidden">
+                                <div className="bg-amber-500 h-2 rounded-full" style={{ width: `${chartData.elementsBalance.ar.percentage}%` }} />
+                              </div>
+                            </div>
+
+                            <div className="space-y-1">
+                              <div className="flex justify-between font-semibold">
+                                <span className="flex items-center gap-1 text-blue-700"><Droplet className="h-3.5 w-3.5" /> Água</span>
+                                <span>{chartData.elementsBalance.agua.percentage}%</span>
+                              </div>
+                              <div className="w-full bg-[#FAF8F5] rounded-full h-2 border border-[#EAE5DC] overflow-hidden">
+                                <div className="bg-blue-500 h-2 rounded-full" style={{ width: `${chartData.elementsBalance.agua.percentage}%` }} />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-3">
+                          <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-2">
+                            <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-[#22205A]">
+                              Ritmos / Modalidades
+                            </h4>
+                            <span className="text-[11px] font-bold text-[#D99426]">{chartData.modalitiesBalance.dominant}</span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                            <div className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC]">
+                              <div className="text-[10px] text-[#68638C] font-bold">CARDINAL</div>
+                              <div className="text-base font-bold text-[#22205A] mt-0.5">{chartData.modalitiesBalance.cardinal.percentage}%</div>
+                            </div>
+                            <div className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC]">
+                              <div className="text-[10px] text-[#68638C] font-bold">FIXO</div>
+                              <div className="text-base font-bold text-[#22205A] mt-0.5">{chartData.modalitiesBalance.fixo.percentage}%</div>
+                            </div>
+                            <div className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EAE5DC]">
+                              <div className="text-[10px] text-[#68638C] font-bold">MUTÁVEL</div>
+                              <div className="text-base font-bold text-[#22205A] mt-0.5">{chartData.modalitiesBalance.mutavel.percentage}%</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Vista 2: Planetas & Casas */}
+                  {natalTechTab === 'planetas' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                      <div className="lg:col-span-8 bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
+                        <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8] flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Layers className="h-4 w-4 text-[#D99426]" />
+                            <h3 className="font-heading font-bold text-sm text-[#22205A]">
+                              Posições Planetárias &amp; Corpos Celestes
+                            </h3>
+                          </div>
+                          <span className="text-xs text-[#68638C]">Placidus &bull; {chartData.planets.length} corpos</span>
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs text-[#554F70]">
+                            <thead className="bg-[#FAF8F5] border-b border-[#EAE5DC] text-[#22205A] font-bold uppercase text-[10px]">
+                              <tr>
+                                <th className="py-3 px-3">Planeta</th>
+                                <th className="py-3 px-3">Signo</th>
+                                <th className="py-3 px-3">Grau</th>
+                                <th className="py-3 px-3 text-center">Casa</th>
+                                <th className="py-3 px-3">Elemento</th>
+                                <th className="py-3 px-3">Movimento</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#EAE5DC]">
+                              {chartData.planets.map((planet) => (
+                                <tr
+                                  key={planet.id}
+                                  onClick={() => setSelectedPlanetDetail(planet)}
+                                  className={`hover:bg-[#FAF8F5] cursor-pointer ${
+                                    selectedPlanetDetail?.id === planet.id ? 'bg-[#F5F2EB]' : ''
+                                  }`}
+                                >
+                                  <td className="py-2.5 px-3 font-bold text-[#22205A] flex items-center gap-2">
+                                    <span className="w-6 h-6 rounded-lg bg-[#22205A] text-[#F0B55E] flex items-center justify-center text-xs">
+                                      {planet.symbol}
+                                    </span>
+                                    <span>{planet.name}</span>
+                                  </td>
+                                  <td className="py-2.5 px-3 font-semibold text-[#22205A]">
+                                    {SIGN_SYMBOLS[planet.sign]} {planet.sign}
+                                  </td>
+                                  <td className="py-2.5 px-3 font-mono text-[#22205A]">
+                                    {planet.signDegree}°{String(planet.signMinute).padStart(2, '0')}'
+                                  </td>
+                                  <td className="py-2.5 px-3 text-center font-bold text-[#D99426]">Casa {planet.house}</td>
+                                  <td className="py-2.5 px-3">
+                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${ELEMENT_COLORS[planet.element].bg}`}>
+                                      {planet.element}
+                                    </span>
+                                  </td>
+                                  <td className="py-2.5 px-3">
+                                    {planet.isRetrograde ? (
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Retrógrado</span>
+                                    ) : (
+                                      <span className="text-[10px] font-semibold text-emerald-700">Direto</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-4 bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
+                        <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8]">
+                          <h3 className="font-heading font-bold text-sm text-[#22205A]">Cúspides das 12 Casas</h3>
+                        </div>
+                        <table className="w-full text-left text-xs text-[#554F70]">
+                          <tbody className="divide-y divide-[#EAE5DC]">
+                            {chartData.houses.map((house) => (
+                              <tr key={house.houseNumber} className="hover:bg-[#FAF8F5]">
+                                <td className="py-2 px-3 font-bold text-[#22205A]">
+                                  <span className="text-[#D99426] font-serif mr-1.5">{house.roman}</span>
+                                  <span className="text-[10px] text-[#68638C]">
+                                    {house.houseNumber === 1 ? '(ASC)' : house.houseNumber === 10 ? '(MC)' : ''}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-3 font-semibold text-[#22205A]">
+                                  {SIGN_SYMBOLS[house.sign]} {house.sign}
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono text-[11px] text-[#68638C]">
+                                  {house.degree}°{String(house.minute).padStart(2, '0')}'
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Vista 3: Matriz de Aspectos */}
+                  {natalTechTab === 'aspectos' && (
+                    <div className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0EBE1] pb-3">
+                        <h3 className="font-heading font-black text-base text-[#22205A]">
+                          Matriz &amp; Aspectos Planetários ({chartData.aspects.length})
+                        </h3>
+                        <div className="flex items-center gap-3 text-xs">
+                          <span className="flex items-center gap-1 font-semibold text-emerald-700">
+                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Harmônicos
+                          </span>
+                          <span className="flex items-center gap-1 font-semibold text-red-700">
+                            <span className="w-2.5 h-2.5 rounded-full bg-red-500" /> Desafios
+                          </span>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {chartData.aspects.map((aspect, idx) => (
+                          <div
+                            key={idx}
+                            className={`p-3.5 rounded-xl border text-xs flex items-center justify-between ${
+                              aspect.isHarmonious ? 'bg-emerald-50/40 border-emerald-200' : 'bg-red-50/40 border-red-200'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                className="w-7 h-7 rounded-lg text-white font-bold flex items-center justify-center text-sm"
+                                style={{ backgroundColor: aspect.color }}
+                              >
+                                {aspect.symbol}
+                              </span>
+                              <div>
+                                <div className="font-bold text-[#22205A]">
+                                  {aspect.planet1} {aspect.type} {aspect.planet2}
+                                </div>
+                                <div className="text-[10px] text-[#68638C]">
+                                  Orbe: {aspect.orb}° ({aspect.angle}°)
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                aspect.isHarmonious ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+                              }`}
+                            >
+                              {aspect.isHarmonious ? 'Fluido' : 'Desafio'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Vista 4: Interpretações Cósmicas */}
+                  {natalTechTab === 'interpretacoes' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                      <div className="lg:col-span-4 bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs space-y-1">
+                        <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-[#D99426] border-b border-[#F0EBE1] pb-2 mb-2">
+                          Planetas &amp; Posicionamentos
+                        </h4>
+                        {chartData.planets.map((planet) => (
+                          <button
+                            key={planet.id}
+                            onClick={() => setSelectedPlanetDetail(planet)}
+                            className={`w-full text-left p-2.5 rounded-xl text-xs transition-colors flex items-center justify-between cursor-pointer ${
+                              selectedPlanetDetail?.id === planet.id
+                                ? 'bg-[#22205A] text-[#F0B55E] font-bold'
+                                : 'hover:bg-[#FAF8F5] text-[#554F70]'
+                            }`}
+                          >
+                            <span>
+                              {planet.symbol} {planet.name} em {planet.sign}
+                            </span>
+                            <span className="text-[10px] opacity-80">Casa {planet.house}</span>
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="lg:col-span-8 bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-4">
+                        {selectedPlanetDetail && (
+                          <>
+                            <div className="border-b border-[#F0EBE1] pb-3 flex items-center justify-between">
+                              <h3 className="font-heading font-black text-lg text-[#22205A]">
+                                {selectedPlanetDetail.symbol} {selectedPlanetDetail.name} em {selectedPlanetDetail.sign} (Casa {selectedPlanetDetail.house})
+                              </h3>
+                              <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${ELEMENT_COLORS[selectedPlanetDetail.element].bg}`}>
+                                {selectedPlanetDetail.element}
+                              </span>
+                            </div>
+                            <p className="text-xs sm:text-sm text-[#22205A] leading-relaxed whitespace-pre-wrap">
+                              {selectedPlanetDetail.interpretation}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
+          {/* =================================================================
+              ETAPA 2: ANÁLISE DA BIANCA (COLAR RESUMO + FORMATAR EM CHECKPOINTS)
+              ================================================================= */}
+          {natalStep === 'analise_bianca' && (
+            <div className="space-y-6">
+              <div className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0EBE1] pb-4">
+                  <div>
+                    <div className="flex items-center gap-2 text-[#D99426] text-xs font-bold uppercase tracking-widest">
+                      <ListChecks className="h-4 w-4" />
+                      <span>Etapa 2 &bull; Resumo da Reunião &amp; Calculadora de Checkpoints</span>
+                    </div>
+                    <h3 className="font-heading font-black text-xl text-[#22205A] mt-1">
+                      Análise da Bianca {currentContact ? `— ${currentContact.fullName || currentContact.nome}` : ''}
+                    </h3>
+                    <p className="text-xs text-[#68638C]">
+                      Cole todas as anotações ou o resumo da reunião abaixo e clique em <strong>Formatar em Índice &amp; Checkpoints</strong> para estruturar automaticamente os pontos para o documento final.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleFormatToCheckpoints}
+                    className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#D99426] to-[#B87314] hover:brightness-105 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer shrink-0 self-start sm:self-auto"
+                  >
+                    <Wand2 className="h-4 w-4" />
+                    <span>Formatar em Índice &amp; Checkpoints</span>
+                  </button>
+                </div>
+
+                {/* Campo amplo para colar o resumo bruto da reunião */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[#22205A] flex items-center justify-between flex-wrap gap-1">
+                    <span>Texto / Resumo da Reunião da Bianca</span>
+                    <span className="text-[11px] text-[#D99426]">
+                      Cole anotações corridas ou tópicos. A calculadora organiza por temas em checkpoints numerados.
+                    </span>
+                  </label>
+                  <textarea
+                    rows={8}
+                    value={rawMeetingNotes}
+                    onChange={(e) => setRawMeetingNotes(e.target.value)}
+                    placeholder={`Exemplo:\nIdentidade e Essência:\n- Sol em Touro pede constância, ritmo próprio e construção com prazer.\n- Ascendente em Leão pede protagonismo e visibilidade sem medo de aparecer.\n\nRelacionamentos:\n- Observar limites claros nas trocas afetivas e evitar carregar demandas que não são suas.\n\nPróximos passos:\n- Organizar a rotina de autocuidado semanal (Casa 6) e revisar metas profissionais até o próximo ciclo.`}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3.5 text-xs text-[#22205A] leading-relaxed resize-y"
+                  />
+                </div>
+
+                {/* Índice + Checkpoints Formatados e Editáveis */}
+                <div className="space-y-4 pt-2 border-t border-[#F0EBE1]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="font-heading font-bold text-sm text-[#22205A]">
+                        Índice &amp; Checkpoints Formatados ({checkpoints.length})
+                      </h4>
+                      <p className="text-[11px] text-[#68638C]">
+                        Cada checkpoint abaixo entra no índice e no dossiê final enviado por e-mail e PDF.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddCheckpoint}
+                      className="py-1.5 px-3 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE1] border border-[#DCD6CC] text-[#22205A] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5 text-[#D99426]" />
+                      <span>Adicionar Checkpoint</span>
+                    </button>
+                  </div>
+
+                  {/* Prévia do Índice */}
+                  {checkpoints.length > 0 && (
+                    <div className="bg-[#FAF8F5] border border-[#E5DEC9] rounded-xl p-4 space-y-2">
+                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#B87314] block">
+                        Prévia do Índice no Documento Final
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                        {checkpoints.map((cp) => (
+                          <div key={cp.id} className="flex items-center gap-2 text-[#22205A]">
+                            <span className="w-6 h-6 rounded-full bg-[#22205A] text-[#F0B55E] font-bold text-[10px] flex items-center justify-center shrink-0">
+                              {String(cp.order).padStart(2, '0')}
+                            </span>
+                            <span className="font-bold truncate">{cp.title}</span>
+                            <span className="text-[10px] text-[#8C87A3] shrink-0">({cp.items.length})</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Cards Editáveis de cada Checkpoint */}
+                  {checkpoints.length === 0 ? (
+                    <div className="p-8 rounded-2xl border border-dashed border-[#DCD6CC] bg-[#FAF8F5]/60 text-center space-y-2">
+                      <Wand2 className="h-7 w-7 text-[#D99426] mx-auto opacity-55" />
+                      <p className="text-xs font-bold text-[#22205A]">
+                        Nenhum checkpoint formatado ainda.
+                      </p>
+                      <p className="text-[11px] text-[#68638C]">
+                        Cole o resumo da reunião acima e clique em <strong>Formatar em Índice &amp; Checkpoints</strong>, ou adicione manualmente.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      {checkpoints.map((cp, idx) => (
+                        <div
+                          key={cp.id}
+                          className="rounded-2xl border border-[#E5DEC9] bg-[#FAF8F5] p-4 space-y-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#22205A] text-[#F0B55E]">
+                              Checkpoint {String(cp.order).padStart(2, '0')}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveCheckpoint(idx)}
+                              className="p-1 text-rose-500 hover:text-rose-700 cursor-pointer"
+                              title="Remover checkpoint"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+
+                          <input
+                            type="text"
+                            value={cp.title}
+                            onChange={(e) => handleUpdateCheckpointTitle(idx, e.target.value)}
+                            placeholder="Título do Checkpoint"
+                            className="w-full bg-white border border-[#DCD6CC] rounded-xl px-3 py-1.5 text-xs font-bold text-[#22205A]"
+                          />
+
+                          <textarea
+                            rows={4}
+                            value={cp.items.join('\n')}
+                            onChange={(e) => handleUpdateCheckpointItems(idx, e.target.value)}
+                            placeholder="1 ponto por linha..."
+                            className="w-full bg-white border border-[#DCD6CC] rounded-xl p-2.5 text-xs text-[#3E385D] leading-relaxed"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Mensagem de Fechamento da Bianca */}
+                  <div className="space-y-1 pt-2">
+                    <label className="text-xs font-bold text-[#22205A]">Mensagem Final / Assinatura Personalizada</label>
+                    <input
+                      type="text"
+                      value={closingMessage}
+                      onChange={(e) => setClosingMessage(e.target.value)}
+                      className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs text-[#22205A]"
+                    />
+                  </div>
+                </div>
+
+                {/* Ações da Etapa 2 */}
+                <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#F0EBE1]">
+                  <button
+                    type="button"
+                    disabled={isSavingAnalysis}
+                    onClick={() => handleSaveAnalysis(false)}
+                    className="py-3 px-5 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#22205A] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <Check className="h-4 w-4" />
+                    <span>{isSavingAnalysis ? 'Salvando...' : 'Salvar Análise da Bianca'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isSavingAnalysis}
+                    onClick={() => handleSaveAnalysis(true)}
+                    className="py-3 px-6 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
+                  >
+                    <span>Salvar e Ir para 3. Mapa para Envio</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* =================================================================
+              ETAPA 3: MAPA PARA ENVIO (DOCUMENTO COMPLETO + E-MAIL + PDF WHATSAPP)
+              ================================================================= */}
+          {natalStep === 'mapa_envio' && chartData && currentContact && (
+            <div className="space-y-5">
+              {/* Painel de Entrega Oficial (Estilo Bússolas para Envio) */}
+              <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 text-[#D99426] text-xs font-bold uppercase tracking-widest">
+                      <FileText className="h-4 w-4" />
+                      <span>Etapa 3 &bull; Dossiê Completo Pronto para Entrega</span>
+                    </div>
+                    <h3 className="font-heading font-black text-xl text-[#22205A] mt-0.5">
+                      Mapa para Envio — {currentContact.fullName || currentContact.nome}
+                    </h3>
+                    <p className="text-xs text-[#68638C]">
+                      Reúne em um único documento formatado: Análise da Bianca em Checkpoints ({checkpoints.length}), Mandala &amp; Síntese, Planetas &amp; Casas, Matriz de Aspectos e Interpretações Cósmicas.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={handleDownloadOfficialPDF}
+                      className="py-2.5 px-4 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#DCD6CC] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs cursor-pointer"
+                    >
+                      <Download className="h-4 w-4 text-[#D99426]" />
+                      <span>Baixar PDF Formatado</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isSendingEmail}
+                      onClick={handleDeliverEmail}
+                      className="py-2.5 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] disabled:opacity-50 text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer"
+                    >
+                      <Mail className="h-4 w-4" />
+                      <span>{isSendingEmail ? 'Enviando E-mail...' : 'Enviar E-mail Automático'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleDeliverWhatsApp}
+                      className="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer"
+                    >
+                      <Send className="h-4 w-4" />
+                      <span>Enviar PDF no WhatsApp</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Status de Destinatário e Histórico de Entregas */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#F0EBE1] text-xs">
+                  <div className="flex flex-wrap items-center gap-3 text-[#554F70]">
+                    <span>
+                      <strong>E-mail:</strong> {currentContact.email || 'Não cadastrado'}
+                    </span>
+                    <span>
+                      <strong>WhatsApp:</strong> {currentContact.whatsapp || 'Não cadastrado'}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {activeAnalysisRecord?.sentEmailAt && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> E-mail enviado em {activeAnalysisRecord.sentEmailAt}
+                      </span>
+                    )}
+                    {activeAnalysisRecord?.sentWhatsappAt && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> WhatsApp enviado em {activeAnalysisRecord.sentWhatsappAt}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setNatalStep('analise_bianca')}
+                      className="text-[11px] font-bold text-[#22205A] hover:text-[#D99426] underline cursor-pointer"
+                    >
+                      Editar Análise da Bianca
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Prévia Visual Editorial Completa do Dossiê do Mapa Natal */}
+              <div className="bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
+                <div className="px-4 py-3 bg-[#FAF8F5] border-b border-[#E5E0D8] flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#22205A]">
+                    <Eye className="h-4 w-4 text-[#D99426]" />
+                    <span>Prévia Oficial do Documento Completo (PDF &amp; E-mail)</span>
+                  </div>
+                  <span className="text-[11px] text-[#68638C]">
+                    Formato editorial Casa 6 &bull; Pronto para envio
+                  </span>
+                </div>
+
+                <iframe
+                  title="Prévia Oficial Mapa Natal Casa 6"
+                  srcDoc={deliveryPreviewHtml}
+                  className="w-full min-h-[960px] bg-[#FAF8F5] border-0"
+                />
+              </div>
             </div>
           )}
         </div>

@@ -133,6 +133,10 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    match /natal_map_analyses/{docId} {
+      allow read, write: if true;
+    }
+
     // 6. Testes de Conexão e Diagnósticos
     match /system/{docId} {
       allow read, write: if true;
