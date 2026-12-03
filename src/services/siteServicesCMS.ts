@@ -18,6 +18,7 @@ import { AtendimentoProduct, CATALOG_ATENDIMENTOS } from './catalogService';
 const CMS_COLLECTION = 'servicos_cms';
 const CMS_SCHEMA_VERSION = 2;
 const TEXT_CLEANUP_SCHEMA_VERSION = 4;
+const PATOTA_SCHEMA_VERSION = 5;
 
 const LS_KEYS = {
   atendimentos: 'casa6_cms_v2_atendimentos',
@@ -155,6 +156,7 @@ export interface PatotaPlanCMS {
   periodText: string;
   badge: string;
   highlight: boolean;
+  bonusGift?: string;
 }
 
 export interface PatotaBenefitCMS {
@@ -604,7 +606,7 @@ export const DEFAULT_PARCERIAS_CMS: ParceriasCMSData = {
 };
 
 export const DEFAULT_PATOTA_CMS: PatotaCMSData = {
-  schemaVersion: TEXT_CLEANUP_SCHEMA_VERSION,
+  schemaVersion: PATOTA_SCHEMA_VERSION,
   heroTitle: 'Astrologia Diária por Assinatura',
   heroQuote:
     '"Conecte-se com as energias do céu e viva sua rotina com mais consciência, clareza e harmonia. Seja parte da nossa Patota Astral!"',
@@ -653,7 +655,8 @@ export const DEFAULT_PATOTA_CMS: PatotaCMSData = {
       priceFormatted: 'R$ 47,00',
       periodText: 'por mês (renovação anual)',
       badge: 'R$ 1,50 por dia • Melhor Valor',
-      highlight: true
+      highlight: true,
+      bonusGift: 'Você ganha a Bússola Pessoal de presente ao assinar o plano anual.'
     },
     {
       id: 'semestral',
@@ -925,8 +928,8 @@ export const getParceriasCMS = () => loadCMSDoc('parcerias', DEFAULT_PARCERIAS_C
 export const saveParceriasCMS = (data: ParceriasCMSData) =>
   saveCMSDoc('parcerias', data, TEXT_CLEANUP_SCHEMA_VERSION);
 
-export const getPatotaCMS = () => loadCMSDoc('patota', DEFAULT_PATOTA_CMS, TEXT_CLEANUP_SCHEMA_VERSION);
-export const savePatotaCMS = (data: PatotaCMSData) => saveCMSDoc('patota', data, TEXT_CLEANUP_SCHEMA_VERSION);
+export const getPatotaCMS = () => loadCMSDoc('patota', DEFAULT_PATOTA_CMS, PATOTA_SCHEMA_VERSION);
+export const savePatotaCMS = (data: PatotaCMSData) => saveCMSDoc('patota', data, PATOTA_SCHEMA_VERSION);
 
 export const getBussolaCMS = () => loadCMSDoc('bussola', DEFAULT_BUSSOLA_CMS);
 export const saveBussolaCMS = (data: BussolaCMSData) => saveCMSDoc('bussola', data);

@@ -36,7 +36,8 @@ import {
   Check,
   CheckCheck,
   Users,
-  X
+  X,
+  Gift
 } from 'lucide-react';
 import { BirthData } from '../../types';
 import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoCheckoutModal';
@@ -150,7 +151,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
     },
     {
       q: 'QUAL PLANO DE ASSINATURA É MAIS VANTAJOSO PARA MIM?',
-      a: 'O Plano Anual é o mais vantajoso, pois oferece a maior economia, saindo por apenas cerca de R$ 1,50 por dia (R$ 47,00/mês na renovação anual), e garante sua presença contínua em todos os 12 encontros e lunações do ano.'
+      a: 'O Plano Anual é o mais vantajoso, pois oferece a maior economia, saindo por apenas cerca de R$ 1,50 por dia (R$ 47,00/mês na renovação anual), garante sua presença contínua em todos os 12 encontros e lunações do ano e ainda inclui a Bússola Pessoal de presente.'
     },
     {
       q: 'TENHO UMA DÚVIDA OU PRECISO DE AJUDA COM MINHA ASSINATURA. O QUE FAÇO?',
@@ -685,6 +686,22 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
                           </span>
                         </div>
 
+                        {plan.bonusGift && (
+                          <div className="rounded-xl bg-gradient-to-r from-[#FEF7E8] to-[#FAF3E3] border border-[#F0B55E]/70 px-3 py-2.5 flex items-start gap-2.5 shadow-2xs">
+                            <div className="w-6 h-6 rounded-full bg-[#F0B55E]/25 flex items-center justify-center shrink-0 mt-0.5">
+                              <Gift className="h-3.5 w-3.5 text-[#B87314]" />
+                            </div>
+                            <div className="space-y-0.5">
+                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#B87314] block">
+                                Presente Exclusivo
+                              </span>
+                              <p className="text-[11px] leading-snug text-[#2B2566] font-semibold">
+                                {plan.bonusGift}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+
                         <div className="pt-2 border-t border-[#EADBCC]/50">
                           <span className={`text-xs font-bold flex items-center gap-1.5 ${
                             isSelected ? 'text-[#25D366]' : 'text-[#8C987F]'
@@ -703,6 +720,18 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
                   <span>Deslize para ver todos os planos</span>
                   <ArrowRight className="h-3 w-3" />
                 </div>
+
+                {currentPlan.bonusGift && (
+                  <div className="rounded-2xl bg-[#FEF7E8] border border-[#F0B55E]/60 px-4 py-3 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-[#F0B55E]/25 flex items-center justify-center shrink-0">
+                      <Gift className="h-4 w-4 text-[#B87314]" />
+                    </div>
+                    <p className="text-xs text-[#2B2566] leading-relaxed">
+                      <strong className="font-bold text-[#B87314]">Presente incluso no {currentPlan.name}:</strong>{' '}
+                      {currentPlan.bonusGift} Preencha também seus dados de nascimento abaixo para personalizarmos o seu envio.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Passo 2: Formulário de Dados com Cidade e Estado */}

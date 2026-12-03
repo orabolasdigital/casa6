@@ -1608,6 +1608,20 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                       className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1"
                     />
                   </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#B87314]">Presente / Bônus Exclusivo (opcional)</label>
+                    <input
+                      type="text"
+                      placeholder="Ex: Você ganha a Bússola Pessoal de presente..."
+                      value={plan.bonusGift || ''}
+                      onChange={(e) => {
+                        const next = [...patotaCMS.plans];
+                        next[idx] = { ...plan, bonusGift: e.target.value };
+                        setPatotaCMS({ ...patotaCMS, plans: next });
+                      }}
+                      className="w-full bg-white border border-[#F0B55E]/70 rounded-lg px-2.5 py-1"
+                    />
+                  </div>
                 </div>
               ))}
             </div>

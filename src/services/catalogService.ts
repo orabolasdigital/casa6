@@ -283,7 +283,7 @@ export const CATALOG_ASSINATURAS: AssinaturaProduct[] = [
     serviceId: 'patota',
     title: 'Patota Astral — Assinatura Anual',
     image: 'https://static.wixstatic.com/media/02c8e0_e5132493b4a14c0498c5df95ee68c593~mv2.png',
-    description: 'Grupo VIP no WhatsApp com previsões diárias, encontros mensais ao vivo com Bianca Tofoli, materiais exclusivos e sorteios. Cerca de R$ 1,50 por dia.',
+    description: 'Grupo VIP no WhatsApp com previsões diárias, encontros mensais ao vivo com Bianca Tofoli, materiais exclusivos, sorteios e a Bússola Pessoal de presente. Cerca de R$ 1,50 por dia.',
     price: 47,
     billingPeriod: 'anual',
     isRecurring: true,
