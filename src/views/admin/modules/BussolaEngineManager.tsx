@@ -2,7 +2,10 @@
  * @license
  * Casa 6 — Bianca Tofoli
  * Módulo: Central da Linha Bússola (Pessoal, Amorosa e Profissional)
- * Integração: CRM acasa6, Trânsitos Astrológicos, Base de Textos Mensais, Download de PDF e Disparos
+ * Fluxo Sequencial Oficial:
+ *   1. Análise da Bianca (Ano, Mês, Interpretação Oficial e Datas/Ingressos)
+ *   2. Gerador das Bússolas (Gera a Base de Textos Mensais a partir da Análise da Bianca + Edição completa por item)
+ *   3. Bússolas para Envio (Fila final com Edição, Preview Mobile, Download PDF, WhatsApp e E-mail)
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -22,15 +25,10 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Filter,
-  User,
-  ExternalLink,
-  Layers,
   FileText,
-  Clock,
   ShieldCheck,
   Check,
-  ChevronRight,
+  ArrowRight,
   X
 } from 'lucide-react';
 import {
@@ -50,12 +48,36 @@ import {
 } from '../../../services/bussolaService';
 import { CRMContactDetail, getCRMContactsList } from '../../../services/crmService';
 
+const MONTH_NAMES_PT: Record<number, string> = {
+  1: 'Janeiro',
+  2: 'Fevereiro',
+  3: 'Março',
+  4: 'Abril',
+  5: 'Maio',
+  6: 'Junho',
+  7: 'Julho',
+  8: 'Agosto',
+  9: 'Setembro',
+  10: 'Outubro',
+  11: 'Novembro',
+  12: 'Dezembro'
+};
+
+function formatCompetenciaLabel(comp: string): string {
+  const [mmStr, yyyyStr] = comp.split('/');
+  const mm = parseInt(mmStr, 10);
+  const monthName = MONTH_NAMES_PT[mm];
+  return monthName && yyyyStr ? `${comp} (${monthName} ${yyyyStr})` : comp;
+}
+
 export const BussolaEngineManager: React.FC = () => {
   // 1. Tipo de Bússola ativo
   const [selectedBussolaType, setSelectedBussolaType] = useState<BussolaType>('pessoal');
 
-  // 2. Sub-aba interna
-  const [activeSubTab, setActiveSubTab] = useState<'gerador' | 'ceu_do_mes' | 'historico'>('gerador');
+  // 2. Sub-aba interna (Fluxo sequencial: 1. Análise da Bianca → 2. Gerador das Bússolas → 3. Bússolas para Envio)
+  const [activeSubTab, setActiveSubTab] = useState<'analise_bianca' | 'gerador_bussolas' | 'bussolas_envio'>(
+    'analise_bianca'
+  );
 
   // 3. Competência ativa (mês/ano)
   const [competencia, setCompetencia] = useState<string>('11/2026');
@@ -64,21 +86,23 @@ export const BussolaEngineManager: React.FC = () => {
   const [transitosList, setTransitosList] = useState<AstrologicalTransitMonth[]>([]);
   const [bussolaItems, setBussolaItems] = useState<BussolaItem[]>([]);
   const [contacts, setContacts] = useState<CRMContactDetail[]>([]);
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [filterStatus, setFilterStatus] = useState<string>('all');
 
-  // 5. Modais de Ação
+  // Filtros
+  const [searchGerador, setSearchGerador] = useState<string>('');
+  const [showAllCompetenciasGerador, setShowAllCompetenciasGerador] = useState<boolean>(false);
+  const [searchEnvio, setSearchEnvio] = useState<string>('');
+  const [filterStatusEnvio, setFilterStatusEnvio] = useState<string>('all');
+
+  // 5. Modais de Ação (disponíveis nas Abas 2 e 3)
   const [editingItem, setEditingItem] = useState<BussolaItem | null>(null);
   const [previewItem, setPreviewItem] = useState<BussolaItem | null>(null);
 
-  // 6. Editor do Céu do Mês
+  // 6. Formulário da Etapa 1 — Análise da Bianca
   const [editingTransit, setEditingTransit] = useState<AstrologicalTransitMonth>({
     ano: 2026,
     mes: 11,
     competencia: '11/2026',
     interpretacaoMes: '',
-    primeiraQuinzena: '',
-    segundaQuinzena: '',
     aspectosRaw: ''
   });
 
@@ -86,7 +110,8 @@ export const BussolaEngineManager: React.FC = () => {
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Carregar dados iniciais
-  const reloadData = () => {
+  const reloadData = (targetComp?: string) => {
+    const activeComp = targetComp || competencia;
     const tList = getBussolaTransitosList();
     setTransitosList(tList);
 
@@ -97,15 +122,57 @@ export const BussolaEngineManager: React.FC = () => {
       setContacts(list);
     });
 
-    const currentTransit = tList.find((t) => t.competencia === competencia) || tList[0];
+    const currentTransit = tList.find((t) => t.competencia === activeComp) || tList[0];
     if (currentTransit) {
-      setEditingTransit(currentTransit);
+      setEditingTransit({
+        ano: currentTransit.ano,
+        mes: currentTransit.mes,
+        competencia: currentTransit.competencia,
+        interpretacaoMes:
+          currentTransit.interpretacaoMes || currentTransit.primeiraQuinzena || currentTransit.aspectosRaw || '',
+        aspectosRaw: currentTransit.aspectosRaw || currentTransit.segundaQuinzena || ''
+      });
     }
   };
 
   useEffect(() => {
     reloadData();
   }, [selectedBussolaType, competencia]);
+
+  // Todas as competências disponíveis (dinâmicas: análises da Bianca + itens salvos + padrões)
+  const availableCompetencias = useMemo(() => {
+    const set = new Set<string>(['11/2026', '12/2026', '01/2027', '02/2027', '03/2027']);
+    transitosList.forEach((t) => {
+      if (t.competencia) set.add(t.competencia);
+    });
+    bussolaItems.forEach((b) => {
+      if (b.competencia) set.add(b.competencia);
+    });
+    if (competencia) set.add(competencia);
+
+    return Array.from(set).sort((a, b) => {
+      const [mA, yA] = a.split('/').map((n) => parseInt(n, 10) || 0);
+      const [mB, yB] = b.split('/').map((n) => parseInt(n, 10) || 0);
+      if (yA !== yB) return yA - yB;
+      return mA - mB;
+    });
+  }, [transitosList, bussolaItems, competencia]);
+
+  // Análise oficial da Bianca para a competência ativa
+  const activeBiancaAnalysis = useMemo(() => {
+    return transitosList.find((t) => t.competencia === competencia) || null;
+  }, [transitosList, competencia]);
+
+  const hasValidBiancaAnalysis = useMemo(() => {
+    if (!activeBiancaAnalysis) return false;
+    const text = (
+      activeBiancaAnalysis.interpretacaoMes ||
+      activeBiancaAnalysis.aspectosRaw ||
+      activeBiancaAnalysis.primeiraQuinzena ||
+      ''
+    ).trim();
+    return text.length >= 10;
+  }, [activeBiancaAnalysis]);
 
   // Contagem de Assinantes com Tag
   const assinantesContatos = useMemo(() => {
@@ -116,32 +183,133 @@ export const BussolaEngineManager: React.FC = () => {
     });
   }, [contacts]);
 
-  // Itens da competência atual
-  const currentMonthItems = useMemo(() => {
+  // Itens da competência atual (base para Aba 2 e Aba 3)
+  const competenciaItems = useMemo(() => {
+    return bussolaItems.filter((item) => item.competencia === competencia && item.tipo === selectedBussolaType);
+  }, [bussolaItems, competencia, selectedBussolaType]);
+
+  // Lista filtrada para a Etapa 2 (Gerador das Bússolas / Base de Textos Mensais editável)
+  const geradorVisibleItems = useMemo(() => {
     return bussolaItems.filter((item) => {
-      if (item.competencia !== competencia) return false;
       if (item.tipo !== selectedBussolaType) return false;
-      if (searchTerm) {
-        const q = searchTerm.toLowerCase();
+      if (!showAllCompetenciasGerador && item.competencia !== competencia) return false;
+      if (searchGerador.trim()) {
+        const q = searchGerador.toLowerCase();
+        const matchName = item.nomeCliente.toLowerCase().includes(q);
+        const matchNick = item.apelidoCliente.toLowerCase().includes(q);
+        const matchWord = (item.palavraOrdem || '').toLowerCase().includes(q);
+        const matchFoco = (item.focoMensal || '').toLowerCase().includes(q);
+        if (!matchName && !matchNick && !matchWord && !matchFoco) return false;
+      }
+      return true;
+    });
+  }, [bussolaItems, selectedBussolaType, showAllCompetenciasGerador, competencia, searchGerador]);
+
+  // Lista filtrada para a Etapa 3 (Bússolas para Envio)
+  const envioVisibleItems = useMemo(() => {
+    return competenciaItems.filter((item) => {
+      if (searchEnvio.trim()) {
+        const q = searchEnvio.toLowerCase();
         const n = item.nomeCliente.toLowerCase();
         const a = item.apelidoCliente.toLowerCase();
         if (!n.includes(q) && !a.includes(q)) return false;
       }
-      if (filterStatus !== 'all' && item.gerarStatus !== filterStatus) return false;
+      if (filterStatusEnvio === 'entregue') {
+        return Boolean(item.dataEnvioWhatsapp || item.dataEnvioEmail);
+      }
+      if (filterStatusEnvio === 'pronto') {
+        return !item.dataEnvioWhatsapp && !item.dataEnvioEmail && item.gerarStatus === 'gerado';
+      }
+      if (filterStatusEnvio === 'pendente') {
+        return item.gerarStatus === 'pendente';
+      }
       return true;
     });
-  }, [bussolaItems, competencia, selectedBussolaType, searchTerm, filterStatus]);
+  }, [competenciaItems, searchEnvio, filterStatusEnvio]);
 
-  // Gerar em Lote para todas as Assinantes do Mês (com desduplicação ativa e validação das 7 diretrizes)
-  const handleGenerateBatch = () => {
-    const currentTransit = transitosList.find((t) => t.competencia === competencia) || editingTransit;
-    if (!currentTransit) {
-      setNotification({ type: 'error', text: 'Cadastre os trânsitos do mês antes de gerar as bússolas.' });
+  // Salvar Análise da Bianca (Etapa 1)
+  const persistBiancaAnalysis = (advanceToGenerator = false) => {
+    const mesClamped = Math.min(12, Math.max(1, Number(editingTransit.mes) || 1));
+    const anoClean = Number(editingTransit.ano) || new Date().getFullYear();
+    const comp = `${String(mesClamped).padStart(2, '0')}/${anoClean}`;
+    const interpretacao = (editingTransit.interpretacaoMes || '').trim();
+    const aspectos = (editingTransit.aspectosRaw || '').trim();
+
+    if (interpretacao.length < 10) {
+      setNotification({
+        type: 'error',
+        text: 'Preencha a Interpretação Astrológica do Mês da Bianca antes de salvar (mínimo 10 caracteres).'
+      });
+      return;
+    }
+
+    const payload: AstrologicalTransitMonth = {
+      ano: anoClean,
+      mes: mesClamped,
+      competencia: comp,
+      interpretacaoMes: interpretacao,
+      aspectosRaw: aspectos || interpretacao,
+      primeiraQuinzena: '',
+      segundaQuinzena: ''
+    };
+
+    saveBussolaTransit(payload);
+    setCompetencia(comp);
+    reloadData(comp);
+    setNotification({
+      type: 'success',
+      text: `Análise da Bianca para ${comp} salva com sucesso! Ela já está vinculada ao Gerador das Bússolas.`
+    });
+
+    if (advanceToGenerator) {
+      setActiveSubTab('gerador_bussolas');
+    }
+  };
+
+  const handleSaveTransitForm = (e: React.FormEvent) => {
+    e.preventDefault();
+    persistBiancaAnalysis(false);
+  };
+
+  // Preparar formulário para cadastrar uma nova competência (novo mês/ano)
+  const handleStartNewAnalysis = () => {
+    const nextMonth = editingTransit.mes >= 12 ? 1 : editingTransit.mes + 1;
+    const nextYear = editingTransit.mes >= 12 ? editingTransit.ano + 1 : editingTransit.ano;
+    const nextComp = `${String(nextMonth).padStart(2, '0')}/${nextYear}`;
+    setEditingTransit({
+      ano: nextYear,
+      mes: nextMonth,
+      competencia: nextComp,
+      interpretacaoMes: '',
+      aspectosRaw: ''
+    });
+    setNotification({
+      type: 'success',
+      text: `Novo rascunho iniciado para ${nextComp}. Insira a análise da Bianca e clique em Salvar.`
+    });
+  };
+
+  // Etapa 2: Gerar a Base de Textos Mensais obrigatoriamente a partir da Análise da Bianca
+  const handleGenerateFromBiancaAnalysis = () => {
+    if (!activeBiancaAnalysis || !hasValidBiancaAnalysis) {
+      setNotification({
+        type: 'error',
+        text: `Cadastre e salve primeiro a Análise da Bianca para ${competencia} na aba "1. Análise da Bianca" antes de gerar as bússolas.`
+      });
+      setActiveSubTab('analise_bianca');
       return;
     }
 
     const targetContacts = assinantesContatos.length > 0 ? assinantesContatos : contacts.slice(0, 42);
-    const batchItems = generateBussolaBatch(targetContacts, currentTransit, selectedBussolaType);
+    if (targetContacts.length === 0) {
+      setNotification({
+        type: 'error',
+        text: 'Nenhum cadastro encontrado no CRM para gerar as bússolas.'
+      });
+      return;
+    }
+
+    const batchItems = generateBussolaBatch(targetContacts, activeBiancaAnalysis, selectedBussolaType);
     let validCount = 0;
 
     batchItems.forEach((generated, idx) => {
@@ -151,29 +319,10 @@ export const BussolaEngineManager: React.FC = () => {
     });
 
     setBussolaItems(getBussolaItemsList(undefined, selectedBussolaType));
+    setShowAllCompetenciasGerador(false);
     setNotification({
       type: 'success',
-      text: `${batchItems.length} Bússolas (${selectedBussolaType.toUpperCase()}) geradas para ${competencia} — ${validCount}/${batchItems.length} validadas em todas as 7 diretrizes de calibragem!`
-    });
-  };
-
-  // Salvar Trânsitos do Céu do Mês
-  const handleSaveTransitForm = (e: React.FormEvent) => {
-    e.preventDefault();
-    const comp = `${String(editingTransit.mes).padStart(2, '0')}/${editingTransit.ano}`;
-    const payload: AstrologicalTransitMonth = {
-      ...editingTransit,
-      competencia: comp,
-      interpretacaoMes: editingTransit.interpretacaoMes || editingTransit.aspectosRaw || '',
-      aspectosRaw: editingTransit.aspectosRaw || editingTransit.interpretacaoMes || ''
-    };
-
-    saveBussolaTransit(payload);
-    setCompetencia(comp);
-    reloadData();
-    setNotification({
-      type: 'success',
-      text: `Análise do Céu de ${comp} salva com sucesso pela Bianca!`
+      text: `${batchItems.length} Bússolas (${selectedBussolaType.toUpperCase()}) geradas para ${competencia} usando a Análise da Bianca — ${validCount}/${batchItems.length} validadas nas 7 diretrizes! Revise/edite abaixo ou avance para "3. Bússolas para Envio".`
     });
   };
 
@@ -184,7 +333,7 @@ export const BussolaEngineManager: React.FC = () => {
     return validateBussolaItem(editingItem, matchedContact);
   }, [editingItem, contacts]);
 
-  // Salvar Edição do Item (com validação das 7 diretrizes)
+  // Salvar Edição do Item (funciona igualmente nas Abas 2 e 3)
   const handleSaveEditedItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingItem) return;
@@ -206,6 +355,16 @@ export const BussolaEngineManager: React.FC = () => {
     });
   };
 
+  const handleSendWhatsApp = (item: BussolaItem) => {
+    sendBussolaViaWhatsApp(item);
+    setBussolaItems(getBussolaItemsList(undefined, selectedBussolaType));
+  };
+
+  const handleSendEmail = (item: BussolaItem) => {
+    sendBussolaViaEmail(item);
+    setBussolaItems(getBussolaItemsList(undefined, selectedBussolaType));
+  };
+
   return (
     <div className="space-y-6 animate-fadeIn text-[#22205A]">
       {/* SELETOR DE TOPO: AS 3 BÚSSOLAS */}
@@ -220,7 +379,7 @@ export const BussolaEngineManager: React.FC = () => {
                 Central da Linha Bússola da Casa 6
               </h3>
               <p className="text-xs text-[#68638C]">
-                Motor de geração autônomo com base nos Trânsitos da Bianca e Cadastros do CRM
+                Fluxo em 3 passos: Análise da Bianca &rarr; Gerador das Bússolas &rarr; Bússolas para Envio
               </p>
             </div>
           </div>
@@ -282,96 +441,510 @@ export const BussolaEngineManager: React.FC = () => {
             )}
             <span>{notification.text}</span>
           </div>
-          <button onClick={() => setNotification(null)} className="text-[#68638C] hover:text-[#22205A]">
+          <button onClick={() => setNotification(null)} className="text-[#68638C] hover:text-[#22205A] cursor-pointer">
             ✕
           </button>
         </div>
       )}
 
-      {/* SUB-NAVEGAÇÃO INTERNA: GERADOR, CÉU DO MÊS E HISTÓRICO */}
+      {/* SUB-NAVEGAÇÃO SEQUENCIAL OFICIAL: 1. ANÁLISE DA BIANCA → 2. GERADOR DAS BÚSSOLAS → 3. BÚSSOLAS PARA ENVIO */}
       <div className="flex border-b border-[#E5E0D8] gap-1 overflow-x-auto pb-px">
         <button
-          onClick={() => setActiveSubTab('gerador')}
-          className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r ${
-            activeSubTab === 'gerador'
-              ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
-              : 'text-[#68638C] hover:text-[#22205A] border-transparent'
-          }`}
-        >
-          <Sparkles className="h-3.5 w-3.5 text-[#D99426]" />
-          <span>1. Gerador & Fila de Envios ({currentMonthItems.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveSubTab('ceu_do_mes')}
-          className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r ${
-            activeSubTab === 'ceu_do_mes'
+          onClick={() => setActiveSubTab('analise_bianca')}
+          className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r shrink-0 ${
+            activeSubTab === 'analise_bianca'
               ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
               : 'text-[#68638C] hover:text-[#22205A] border-transparent'
           }`}
         >
           <Calendar className="h-3.5 w-3.5 text-[#D99426]" />
-          <span>2. Céu do Mês (Trânsitos Astrológicos)</span>
+          <span>1. Análise da Bianca</span>
         </button>
 
         <button
-          onClick={() => setActiveSubTab('historico')}
-          className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r ${
-            activeSubTab === 'historico'
+          onClick={() => setActiveSubTab('gerador_bussolas')}
+          className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r shrink-0 ${
+            activeSubTab === 'gerador_bussolas'
               ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
               : 'text-[#68638C] hover:text-[#22205A] border-transparent'
           }`}
         >
           <FileText className="h-3.5 w-3.5 text-[#D99426]" />
-          <span>3. Base de Textos Mensais Salvos ({bussolaItems.length})</span>
+          <span>2. Gerador das Bússolas ({competenciaItems.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveSubTab('bussolas_envio')}
+          className={`py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-t-xl transition-all cursor-pointer flex items-center gap-2 border-t border-l border-r shrink-0 ${
+            activeSubTab === 'bussolas_envio'
+              ? 'bg-white text-[#22205A] border-[#E5E0D8] border-b-white -mb-px shadow-xs'
+              : 'text-[#68638C] hover:text-[#22205A] border-transparent'
+          }`}
+        >
+          <Sparkles className="h-3.5 w-3.5 text-[#D99426]" />
+          <span>3. Bússolas para Envio ({competenciaItems.length})</span>
         </button>
       </div>
 
       {/* =========================================================================
-          SUB-ABA 1: GERADOR & FILA DE ENVIOS
+          SUB-ABA 1: ANÁLISE DA BIANCA (FONTE OBRIGATÓRIA DO MÊS/ANO E TRÂNSITOS)
           ========================================================================= */}
-      {activeSubTab === 'gerador' && (
+      {activeSubTab === 'analise_bianca' && (
         <div className="space-y-6">
-          {/* BARRA DE CONTROLE: COMPETÊNCIA, STATS E BOTÃO DE GERAÇÃO EM LOTE */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#F0EBE1] pb-4 gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-[#D99426] text-xs font-bold uppercase tracking-widest">
+                  <Calendar className="h-4 w-4" />
+                  <span>Etapa 1 &bull; Entrada Obrigatória do Céu do Mês</span>
+                </div>
+                <h3 className="font-heading font-black text-xl text-[#22205A] mt-1">
+                  Análise da Bianca
+                </h3>
+                <p className="text-xs text-[#68638C]">
+                  Insira o ano, o mês e as interpretações astrológicas da Bianca. Estes dados alimentam obrigatoriamente a Etapa 2 (Gerador das Bússolas) e a Etapa 3 (Bússolas para Envio).
+                </p>
+              </div>
+
+              {/* Seletor de Análise Salva + Botão Novo Mês */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-[#68638C] font-semibold">Salvas:</span>
+                <select
+                  value={
+                    transitosList.some((t) => t.competencia === editingTransit.competencia)
+                      ? editingTransit.competencia
+                      : ''
+                  }
+                  onChange={(e) => {
+                    const found = transitosList.find((t) => t.competencia === e.target.value);
+                    if (found) {
+                      setCompetencia(found.competencia);
+                      setEditingTransit({
+                        ano: found.ano,
+                        mes: found.mes,
+                        competencia: found.competencia,
+                        interpretacaoMes:
+                          found.interpretacaoMes || found.primeiraQuinzena || found.aspectosRaw || '',
+                        aspectosRaw: found.aspectosRaw || found.segundaQuinzena || ''
+                      });
+                    }
+                  }}
+                  className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs font-bold text-[#22205A]"
+                >
+                  {!transitosList.some((t) => t.competencia === editingTransit.competencia) && (
+                    <option value="">Nova ({editingTransit.competencia})</option>
+                  )}
+                  {transitosList.map((t) => (
+                    <option key={t.competencia} value={t.competencia}>
+                      {formatCompetenciaLabel(t.competencia)}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={handleStartNewAnalysis}
+                  className="px-3 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE1] border border-[#DCD6CC] text-[#22205A] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Plus className="h-3.5 w-3.5 text-[#D99426]" />
+                  <span>Novo Mês</span>
+                </button>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveTransitForm} className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#22205A]">Ano *</label>
+                  <input
+                    type="number"
+                    required
+                    min={2024}
+                    max={2035}
+                    value={editingTransit.ano}
+                    onChange={(e) => {
+                      const nextAno = parseInt(e.target.value, 10) || 2026;
+                      setEditingTransit({
+                        ...editingTransit,
+                        ano: nextAno,
+                        competencia: `${String(editingTransit.mes).padStart(2, '0')}/${nextAno}`
+                      });
+                    }}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl px-3 py-2 text-xs text-[#22205A] font-semibold"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-[#22205A]">Mês (1 a 12) *</label>
+                  <input
+                    type="number"
+                    required
+                    min={1}
+                    max={12}
+                    value={editingTransit.mes}
+                    onChange={(e) => {
+                      const nextMes = parseInt(e.target.value, 10) || 1;
+                      setEditingTransit({
+                        ...editingTransit,
+                        mes: nextMes,
+                        competencia: `${String(Math.min(12, Math.max(1, nextMes))).padStart(2, '0')}/${editingTransit.ano}`
+                      });
+                    }}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl px-3 py-2 text-xs text-[#22205A] font-semibold"
+                  />
+                </div>
+              </div>
+
+              {/* Interpretação Oficial do Mês (Céu por Bianca Tofoli) */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-[#22205A] flex items-center justify-between flex-wrap gap-1">
+                  <span>Interpretação Astrológica do Mês (Análise Oficial da Bianca) *</span>
+                  <span className="text-[11px] text-[#D99426]">
+                    Base obrigatória que alimenta o Gerador das Bússolas
+                  </span>
+                </label>
+                <textarea
+                  rows={6}
+                  required
+                  placeholder="Descreva a leitura energética do mês, o signo em destaque, o tom astrológico geral e as viradas de chave que alimentarão a geração de cada cliente..."
+                  value={editingTransit.interpretacaoMes}
+                  onChange={(e) => setEditingTransit({ ...editingTransit, interpretacaoMes: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-xs text-[#22205A] leading-relaxed resize-y"
+                />
+              </div>
+
+              {/* Datas, Ingressos Planetários e Fases Lunares */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-[#22205A] flex items-center justify-between flex-wrap gap-1">
+                  <span>Datas, Ingressos Planetários e Fases Lunares</span>
+                  <span className="text-[11px] text-[#D99426]">
+                    Datas (DD/MM) usadas automaticamente nos Dias Astrais e Dias de Atenção
+                  </span>
+                </label>
+                <textarea
+                  rows={5}
+                  placeholder="Ex: 09/11: Lua Nova em Escorpião | 22/11: Sol entra em Sagitário | 27/11: Lua Cheia em Gêmeos..."
+                  value={editingTransit.aspectosRaw}
+                  onChange={(e) => setEditingTransit({ ...editingTransit, aspectosRaw: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-xs text-[#22205A] font-mono leading-relaxed resize-y"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-[#F0EBE1]">
+                <button
+                  type="submit"
+                  className="py-3 px-5 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#22205A] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all"
+                >
+                  <Check className="h-4 w-4" />
+                  <span>Salvar Análise da Bianca</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => persistBiancaAnalysis(true)}
+                  className="py-3 px-6 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer transition-all"
+                >
+                  <span>Salvar e Ir para Gerador das Bússolas</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          SUB-ABA 2: GERADOR DAS BÚSSOLAS (BASE DE TEXTOS MENSAIS GERADA & EDITÁVEL)
+          ========================================================================= */}
+      {activeSubTab === 'gerador_bussolas' && (
+        <div className="space-y-6">
+          {/* Painel de Vínculo Obrigatório com a Etapa 1 (Análise da Bianca) + Ação de Gerar */}
           <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-4">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-[#68638C] uppercase">Mês de Competência:</label>
+                  <label className="text-[11px] font-bold text-[#68638C] uppercase block">
+                    Competência (Análise da Bianca):
+                  </label>
                   <select
                     value={competencia}
                     onChange={(e) => setCompetencia(e.target.value)}
                     className="bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl px-3 py-2 text-xs font-bold text-[#22205A]"
                   >
-                    <option value="11/2026">11/2026 (Novembro 2026)</option>
-                    <option value="12/2026">12/2026 (Dezembro 2026)</option>
-                    <option value="01/2027">01/2027 (Janeiro 2027)</option>
-                    <option value="02/2027">02/2027 (Fevereiro 2027)</option>
-                    <option value="03/2027">03/2027 (Março 2027)</option>
+                    {availableCompetencias.map((comp) => (
+                      <option key={comp} value={comp}>
+                        {formatCompetenciaLabel(comp)}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
-                {/* Métricas Rápidas */}
-                <div className="flex items-center gap-2 pt-4 sm:pt-0">
+                <div className="flex items-center gap-2 pt-3 sm:pt-0">
                   <div className="px-3 py-1.5 rounded-xl bg-purple-50 border border-purple-200 text-xs">
-                    <span className="text-[10px] text-purple-700 font-bold uppercase block">Assinantes c/ Tag</span>
+                    <span className="text-[10px] text-purple-700 font-bold uppercase block">Assinantes CRM</span>
                     <strong className="text-purple-900 font-black text-sm">{assinantesContatos.length}</strong>
                   </div>
 
                   <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
-                    <span className="text-[10px] text-emerald-700 font-bold uppercase block">Geradas no Mês</span>
-                    <strong className="text-emerald-900 font-black text-sm">{currentMonthItems.length}</strong>
+                    <span className="text-[10px] text-emerald-700 font-bold uppercase block">Textos no Mês</span>
+                    <strong className="text-emerald-900 font-black text-sm">{competenciaItems.length}</strong>
                   </div>
                 </div>
               </div>
 
-              {/* Botão de Geração Automática em Lote */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  onClick={handleGenerateFromBiancaAnalysis}
+                  disabled={!hasValidBiancaAnalysis}
+                  className="py-3 px-5 rounded-xl bg-gradient-to-r from-[#22205A] to-[#161438] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-[#F0B55E] font-heading font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all"
+                >
+                  <RefreshCw className="h-4 w-4 text-[#F0B55E]" />
+                  <span>Gerar Bússolas ({selectedBussolaType.toUpperCase()}) com a Análise</span>
+                </button>
+
+                {competenciaItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveSubTab('bussolas_envio')}
+                    className="py-3 px-4 rounded-xl bg-[#F0B55E] hover:bg-[#e5a84c] text-[#22205A] font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-all"
+                  >
+                    <span>Ir para Bússolas para Envio</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Resumo da Análise da Bianca Conectada (Etapa 1 → Etapa 2) */}
+            {hasValidBiancaAnalysis && activeBiancaAnalysis ? (
+              <div className="rounded-xl bg-[#FAF8F5] border border-[#E5DEC9] p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div className="space-y-1 flex-1">
+                  <div className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                    <span>Análise da Bianca ativa para {formatCompetenciaLabel(activeBiancaAnalysis.competencia)}</span>
+                  </div>
+                  <p className="text-xs text-[#423C7B] line-clamp-2 leading-relaxed">
+                    {activeBiancaAnalysis.interpretacaoMes || activeBiancaAnalysis.aspectosRaw}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('analise_bianca')}
+                  className="shrink-0 text-[11px] font-bold text-[#22205A] hover:text-[#D99426] underline cursor-pointer"
+                >
+                  Editar Análise da Bianca
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-xl bg-amber-50 border border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 text-xs text-amber-900">
+                  <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="block">Análise da Bianca obrigatória para {competencia}</strong>
+                    <span>
+                      Antes de gerar os textos mensais de {competencia}, preencha e salve a leitura astrológica na aba <strong>1. Análise da Bianca</strong>.
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const [mmStr, yyStr] = competencia.split('/');
+                    setEditingTransit({
+                      ano: parseInt(yyStr, 10) || 2026,
+                      mes: parseInt(mmStr, 10) || 11,
+                      competencia,
+                      interpretacaoMes: '',
+                      aspectosRaw: ''
+                    });
+                    setActiveSubTab('analise_bianca');
+                  }}
+                  className="shrink-0 px-4 py-2 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase tracking-wider cursor-pointer"
+                >
+                  Preencher Análise
+                </button>
+              </div>
+            )}
+
+            {/* Busca e filtro de visualização */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#F0EBE1] pt-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="h-3.5 w-3.5 text-[#68638C] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Buscar cliente, apelido, palavra de ordem ou trecho do texto..."
+                  value={searchGerador}
+                  onChange={(e) => setSearchGerador(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl text-xs text-[#22205A] focus:outline-none focus:border-[#F0B55E]"
+                />
+              </div>
+
+              <label className="inline-flex items-center gap-2 text-xs text-[#68638C] font-semibold cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showAllCompetenciasGerador}
+                  onChange={(e) => setShowAllCompetenciasGerador(e.target.checked)}
+                  className="rounded border-[#DCD6CC] accent-[#22205A]"
+                />
+                <span>Mostrar também meses anteriores salvos ({bussolaItems.length})</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Base de Textos Mensais Gerados — Cada Item Totalmente Editável */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#F0EBE1] pb-3">
+              <div>
+                <h4 className="font-heading font-black text-base text-[#22205A]">
+                  Base de Textos Mensais Gerados ({geradorVisibleItems.length} registros)
+                </h4>
+                <p className="text-xs text-[#68638C]">
+                  Revise e edite individualmente qualquer texto gerado antes de prosseguir para a aba <strong>3. Bússolas para Envio</strong>.
+                </p>
+              </div>
+            </div>
+
+            {geradorVisibleItems.length === 0 ? (
+              <div className="p-10 text-center space-y-3">
+                <FileText className="h-10 w-10 text-[#D99426] mx-auto opacity-45" />
+                <p className="text-sm font-semibold text-[#22205A]">
+                  Nenhum texto gerado ainda para {competencia} ({selectedBussolaType}).
+                </p>
+                <p className="text-xs text-[#68638C] max-w-md mx-auto">
+                  Clique em <strong>"Gerar Bússolas com a Análise"</strong> acima para criar automaticamente a base de textos mensais personalizada com base na Análise da Bianca.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {geradorVisibleItems.map((item) => {
+                  const matchedContact = contacts.find((c) => c.id === item.clienteId);
+                  const audit = validateBussolaItem(item, matchedContact);
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-4 rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] hover:border-[#F0B55E]/70 transition-colors space-y-2.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <strong className="text-sm font-heading text-[#22205A]">{item.nomeCliente}</strong>
+                          <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#DCD6CC] text-[#68638C]">
+                            {item.competencia}
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-900">
+                            ☀️ {item.sol} | 🏹 {item.ascendente} | 🌙 {item.lua}
+                          </span>
+                          {item.casaAtivada && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-purple-200 text-purple-900">
+                              Casa {item.casaAtivada}
+                            </span>
+                          )}
+                          <span className="text-[11px] font-serif italic font-bold text-[#D99426]">
+                            {item.palavraOrdem}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span
+                            title={audit.isValid ? 'Todas as 7 diretrizes validadas' : audit.errors.join(' | ')}
+                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                              audit.isValid
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}
+                          >
+                            <ShieldCheck className="h-3 w-3" />
+                            <span>{audit.passedCount}/{audit.totalRules} OK</span>
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => setPreviewItem(item)}
+                            className="px-2.5 py-1.5 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#F0EBE1] text-[#22205A] font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>Visualizar</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setEditingItem(item)}
+                            className="px-3 py-1.5 rounded-lg bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-[11px] flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            <span>Editar</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-[#423C7B] leading-relaxed">
+                        {item.focoMensal || item.focoPrimeiraQuinzena}
+                      </p>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1 text-[11px] text-[#68638C]">
+                        <div className="bg-white/80 rounded-lg px-3 py-1.5 border border-[#EAE4DA]">
+                          <strong className="text-[#22205A]">Dias Astrais:</strong> {item.diasAstrais}
+                        </div>
+                        <div className="bg-white/80 rounded-lg px-3 py-1.5 border border-[#EAE4DA]">
+                          <strong className="text-[#22205A]">Dias de Atenção:</strong> {item.diasAtencao}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          SUB-ABA 3: BÚSSOLAS PARA ENVIO (FILA FINAL COM EDIÇÃO, PDF, WHATSAPP E E-MAIL)
+          ========================================================================= */}
+      {activeSubTab === 'bussolas_envio' && (
+        <div className="space-y-6">
+          {/* Barra de Controle da Fila de Envio */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-[#68638C] uppercase block">
+                    Mês de Competência:
+                  </label>
+                  <select
+                    value={competencia}
+                    onChange={(e) => setCompetencia(e.target.value)}
+                    className="bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl px-3 py-2 text-xs font-bold text-[#22205A]"
+                  >
+                    {availableCompetencias.map((comp) => (
+                      <option key={comp} value={comp}>
+                        {formatCompetenciaLabel(comp)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2 pt-3 sm:pt-0">
+                  <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+                    <span className="text-[10px] text-emerald-700 font-bold uppercase block">Prontas p/ Envio</span>
+                    <strong className="text-emerald-900 font-black text-sm">{competenciaItems.length}</strong>
+                  </div>
+
+                  <div className="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs">
+                    <span className="text-[10px] text-blue-700 font-bold uppercase block">Já Entregues</span>
+                    <strong className="text-blue-900 font-black text-sm">
+                      {competenciaItems.filter((i) => i.dataEnvioWhatsapp || i.dataEnvioEmail).length}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
               <button
-                onClick={handleGenerateBatch}
-                className="py-3 px-5 rounded-xl bg-gradient-to-r from-[#22205A] to-[#161438] hover:brightness-110 text-[#F0B55E] font-heading font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2.5 shadow-md cursor-pointer transition-all self-start lg:self-auto"
+                type="button"
+                onClick={() => setActiveSubTab('gerador_bussolas')}
+                className="py-2.5 px-4 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE1] border border-[#DCD6CC] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all self-start lg:self-auto"
               >
-                <RefreshCw className="h-4 w-4 text-[#F0B55E]" />
-                <span>Gerar {selectedBussolaType.toUpperCase()} para Todas as Assinantes</span>
+                <RefreshCw className="h-3.5 w-3.5 text-[#D99426]" />
+                <span>Voltar ao Gerador das Bússolas</span>
               </button>
             </div>
 
@@ -382,8 +955,8 @@ export const BussolaEngineManager: React.FC = () => {
                 <input
                   type="text"
                   placeholder="Buscar por nome ou apelido..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  value={searchEnvio}
+                  onChange={(e) => setSearchEnvio(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl text-xs text-[#22205A] focus:outline-none"
                 />
               </div>
@@ -391,39 +964,48 @@ export const BussolaEngineManager: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="text-xs text-[#68638C] font-semibold">Status:</span>
                 <select
-                  value={filterStatus}
-                  onChange={(e) => setFilterStatus(e.target.value)}
+                  value={filterStatusEnvio}
+                  onChange={(e) => setFilterStatusEnvio(e.target.value)}
                   className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-2.5 py-1.5 text-xs text-[#22205A]"
                 >
                   <option value="all">Todos</option>
-                  <option value="gerado">Gerados</option>
-                  <option value="enviado">Enviados</option>
+                  <option value="pronto">Prontos</option>
+                  <option value="entregue">Entregues</option>
                   <option value="pendente">Pendentes</option>
                 </select>
               </div>
             </div>
           </div>
 
-          {/* TABELA DE ASSINANTES E BÚSSOLAS DO MÊS */}
+          {/* Tabela Final de Bússolas para Envio */}
           <div className="bg-white border border-[#E5E0D8] rounded-2xl shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-[#F0EBE1] flex items-center justify-between bg-[#FAF8F5]">
+            <div className="p-4 border-b border-[#F0EBE1] flex flex-wrap items-center justify-between gap-2 bg-[#FAF8F5]">
               <h4 className="font-heading font-bold text-xs uppercase tracking-wider text-[#22205A]">
-                Assinantes Prontas para Envio ({currentMonthItems.length})
+                Bússolas para Envio ({envioVisibleItems.length})
               </h4>
               <span className="text-[11px] text-[#68638C]">
                 Competência: <strong className="text-[#22205A]">{competencia}</strong>
+                {hasValidBiancaAnalysis ? ' • Gerada pela Análise da Bianca' : ''}
               </span>
             </div>
 
-            {currentMonthItems.length === 0 ? (
+            {envioVisibleItems.length === 0 ? (
               <div className="p-12 text-center space-y-3">
-                <Compass className="h-10 w-10 text-[#D99426] mx-auto opacity-40 animate-pulse" />
+                <Compass className="h-10 w-10 text-[#D99426] mx-auto opacity-40" />
                 <p className="text-xs sm:text-sm font-semibold text-[#22205A]">
-                  Nenhuma bússola gerada ainda para {competencia} no formato {selectedBussolaType}.
+                  Nenhuma bússola pronta para envio em {competencia} ({selectedBussolaType}).
                 </p>
                 <p className="text-xs text-[#68638C] max-w-md mx-auto">
-                  Clique no botão <strong>"Gerar para Todas as Assinantes"</strong> acima para criar automaticamente os textos de cada cliente cruzando os trânsitos do céu com o Ascendente.
+                  Vá até a etapa <strong>2. Gerador das Bússolas</strong> para gerar os textos a partir da Análise da Bianca e liberá-los aqui para PDF, WhatsApp e E-mail.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('gerador_bussolas')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase tracking-wider cursor-pointer"
+                >
+                  <span>Ir para 2. Gerador das Bússolas</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -436,126 +1018,126 @@ export const BussolaEngineManager: React.FC = () => {
                       <th className="py-3 px-3">Palavra de Ordem</th>
                       <th className="py-3 px-3">Calibragem (7 Regras)</th>
                       <th className="py-3 px-3">Status</th>
-                      <th className="py-3 px-3 text-right">Ações de Entrega</th>
+                      <th className="py-3 px-3 text-right">Ações (Editar &amp; Enviar)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F0EBE1]">
-                    {currentMonthItems.map((item) => {
+                    {envioVisibleItems.map((item) => {
                       const matchedContact = contacts.find((c) => c.id === item.clienteId);
                       const audit = validateBussolaItem(item, matchedContact);
                       return (
-                      <tr key={item.id} className="hover:bg-[#FAF8F5] transition-colors">
-                        <td className="py-3 px-3">
-                          <div className="font-bold text-[#22205A]">{item.nomeCliente}</div>
-                          <div className="text-[11px] text-[#68638C]">
-                            Apelido: {item.apelidoCliente}
-                            {item.generoCalibrado ? ` • ${item.generoCalibrado}` : ''}
-                            {item.idadeCalibrada ? ` • ${item.idadeCalibrada}a` : ''}
-                          </div>
-                        </td>
+                        <tr key={item.id} className="hover:bg-[#FAF8F5] transition-colors">
+                          <td className="py-3 px-3">
+                            <div className="font-bold text-[#22205A]">{item.nomeCliente}</div>
+                            <div className="text-[11px] text-[#68638C]">
+                              Apelido: {item.apelidoCliente}
+                              {item.generoCalibrado ? ` • ${item.generoCalibrado}` : ''}
+                              {item.idadeCalibrada ? ` • ${item.idadeCalibrada}a` : ''}
+                            </div>
+                          </td>
 
-                        <td className="py-3 px-3">
-                          <div className="flex items-center gap-1.5 font-medium text-[#22205A]">
-                            <span className="text-[10px] bg-[#FAF8F5] border border-[#DCD6CC] px-1.5 py-0.5 rounded">
-                              ☀️ {item.sol}
+                          <td className="py-3 px-3">
+                            <div className="flex items-center gap-1.5 font-medium text-[#22205A]">
+                              <span className="text-[10px] bg-[#FAF8F5] border border-[#DCD6CC] px-1.5 py-0.5 rounded">
+                                ☀️ {item.sol}
+                              </span>
+                              <span className="text-[10px] bg-[#FAF8F5] border border-[#DCD6CC] px-1.5 py-0.5 rounded">
+                                🏹 {item.ascendente}
+                              </span>
+                              <span className="text-[10px] bg-[#FAF8F5] border border-[#DCD6CC] px-1.5 py-0.5 rounded">
+                                🌙 {item.lua}
+                              </span>
+                            </div>
+                          </td>
+
+                          <td className="py-3 px-3">
+                            <span className="font-bold text-[#22205A] bg-purple-50 text-purple-900 border border-purple-200 px-2 py-0.5 rounded-full text-[10px]">
+                              Casa {item.casaAtivada || '—'}
                             </span>
-                            <span className="text-[10px] bg-[#FAF8F5] border border-[#DCD6CC] px-1.5 py-0.5 rounded">
-                              🏹 {item.ascendente}
+                          </td>
+
+                          <td className="py-3 px-3">
+                            <span className="font-serif italic font-bold text-[#D99426]">
+                              {item.palavraOrdem}
                             </span>
-                            <span className="text-[10px] bg-[#FAF8F5] border border-[#DCD6CC] px-1.5 py-0.5 rounded">
-                              🌙 {item.lua}
+                          </td>
+
+                          <td className="py-3 px-3">
+                            <span
+                              title={audit.isValid ? 'Todas as 7 diretrizes validadas' : audit.errors.join(' | ')}
+                              className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                audit.isValid
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                              }`}
+                            >
+                              <ShieldCheck className="h-3 w-3" />
+                              <span>{audit.passedCount}/{audit.totalRules} OK</span>
                             </span>
-                          </div>
-                        </td>
+                          </td>
 
-                        <td className="py-3 px-3">
-                          <span className="font-bold text-[#22205A] bg-purple-50 text-purple-900 border border-purple-200 px-2 py-0.5 rounded-full text-[10px]">
-                            Casa {item.casaAtivada || '—'}
-                          </span>
-                        </td>
-
-                        <td className="py-3 px-3">
-                          <span className="font-serif italic font-bold text-[#D99426]">
-                            {item.palavraOrdem}
-                          </span>
-                        </td>
-
-                        <td className="py-3 px-3">
-                          <span
-                            title={audit.isValid ? 'Todas as 7 diretrizes validadas' : audit.errors.join(' | ')}
-                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                              audit.isValid
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-amber-50 text-amber-800 border-amber-200'
-                            }`}
-                          >
-                            <ShieldCheck className="h-3 w-3" />
-                            <span>{audit.passedCount}/{audit.totalRules} OK</span>
-                          </span>
-                        </td>
-
-                        <td className="py-3 px-3">
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              item.dataEnvioWhatsapp || item.dataEnvioEmail
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {item.dataEnvioWhatsapp || item.dataEnvioEmail ? 'Entregue' : 'Pronto'}
-                          </span>
-                        </td>
-
-                        <td className="py-3 px-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            {/* Visualizar Mobile */}
-                            <button
-                              onClick={() => setPreviewItem(item)}
-                              title="Visualizar Layout Mobile da Casa 6"
-                              className="p-1.5 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#FAF8F5] text-[#22205A] cursor-pointer"
+                          <td className="py-3 px-3">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                item.dataEnvioWhatsapp || item.dataEnvioEmail
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
                             >
-                              <Eye className="h-3.5 w-3.5" />
-                            </button>
+                              {item.dataEnvioWhatsapp || item.dataEnvioEmail ? 'Entregue' : 'Pronto'}
+                            </span>
+                          </td>
 
-                            {/* Editar Textos */}
-                            <button
-                              onClick={() => setEditingItem(item)}
-                              title="Editar Textos da Bússola"
-                              className="p-1.5 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#FAF8F5] text-[#22205A] cursor-pointer"
-                            >
-                              <Edit3 className="h-3.5 w-3.5 text-[#D99426]" />
-                            </button>
+                          <td className="py-3 px-3 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              {/* Visualizar Mobile */}
+                              <button
+                                onClick={() => setPreviewItem(item)}
+                                title="Visualizar Layout Mobile da Casa 6"
+                                className="p-1.5 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#FAF8F5] text-[#22205A] cursor-pointer"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                              </button>
 
-                            {/* Baixar PDF */}
-                            <button
-                              onClick={() => downloadBussolaPDF(item)}
-                              title="Baixar PDF Mobile Oficial"
-                              className="p-1.5 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#FAF8F5] text-[#22205A] cursor-pointer"
-                            >
-                              <Download className="h-3.5 w-3.5 text-blue-600" />
-                            </button>
+                              {/* Editar Textos */}
+                              <button
+                                onClick={() => setEditingItem(item)}
+                                title="Editar Textos da Bússola"
+                                className="p-1.5 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#FAF8F5] text-[#22205A] cursor-pointer"
+                              >
+                                <Edit3 className="h-3.5 w-3.5 text-[#D99426]" />
+                              </button>
 
-                            {/* Enviar WhatsApp */}
-                            <button
-                              onClick={() => sendBussolaViaWhatsApp(item)}
-                              title="Enviar pelo WhatsApp com todo o texto formatado"
-                              className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
-                            >
-                              <Send className="h-3.5 w-3.5" />
-                            </button>
+                              {/* Baixar PDF */}
+                              <button
+                                onClick={() => downloadBussolaPDF(item)}
+                                title="Baixar PDF Mobile Oficial"
+                                className="p-1.5 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#FAF8F5] text-[#22205A] cursor-pointer"
+                              >
+                                <Download className="h-3.5 w-3.5 text-blue-600" />
+                              </button>
 
-                            {/* Disparar E-mail */}
-                            <button
-                              onClick={() => sendBussolaViaEmail(item)}
-                              title="Disparar para o E-mail de cadastro"
-                              className="p-1.5 rounded-lg bg-[#22205A] hover:bg-[#1B1948] text-white cursor-pointer"
-                            >
-                              <Mail className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
+                              {/* Enviar WhatsApp */}
+                              <button
+                                onClick={() => handleSendWhatsApp(item)}
+                                title="Enviar pelo WhatsApp com todo o texto formatado"
+                                className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                              >
+                                <Send className="h-3.5 w-3.5" />
+                              </button>
+
+                              {/* Disparar E-mail */}
+                              <button
+                                onClick={() => handleSendEmail(item)}
+                                title="Disparar para o E-mail de cadastro"
+                                className="p-1.5 rounded-lg bg-[#22205A] hover:bg-[#1B1948] text-white cursor-pointer"
+                              >
+                                <Mail className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
                     })}
                   </tbody>
                 </table>
@@ -566,167 +1148,11 @@ export const BussolaEngineManager: React.FC = () => {
       )}
 
       {/* =========================================================================
-          SUB-ABA 2: CÉU DO MÊS (TRÂNSITOS ASTROLÓGICOS DA BIANCA)
-          ========================================================================= */}
-      {activeSubTab === 'ceu_do_mes' && (
-        <div className="space-y-6">
-          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#F0EBE1] pb-4 gap-2">
-              <div>
-                <div className="flex items-center gap-2 text-[#D99426] text-xs font-bold uppercase tracking-widest">
-                  <Calendar className="h-4 w-4" />
-                  <span>Céu do Mês &bull; Inserção de Trânsitos</span>
-                </div>
-                <h3 className="font-heading font-black text-xl text-[#22205A] mt-1">
-                  Análise Astrológica do Céu pela Bianca Tófoli
-                </h3>
-                <p className="text-xs text-[#68638C]">
-                  Insira aqui os movimentos celestes, lunações e ingressos que alimentarão os textos das bússolas das clientes.
-                </p>
-              </div>
-
-              {/* Seletor do Mês a Editar */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-[#68638C] font-semibold">Competência:</span>
-                <select
-                  value={editingTransit.competencia}
-                  onChange={(e) => {
-                    const found = transitosList.find((t) => t.competencia === e.target.value);
-                    if (found) setEditingTransit(found);
-                  }}
-                  className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs font-bold text-[#22205A]"
-                >
-                  {transitosList.map((t) => (
-                    <option key={t.competencia} value={t.competencia}>
-                      {t.competencia}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <form onSubmit={handleSaveTransitForm} className="space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#22205A]">Ano</label>
-                  <input
-                    type="number"
-                    value={editingTransit.ano}
-                    onChange={(e) => setEditingTransit({ ...editingTransit, ano: parseInt(e.target.value, 10) || 2026 })}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs text-[#22205A]"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#22205A]">Mês (1 a 12)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={editingTransit.mes}
-                    onChange={(e) => setEditingTransit({ ...editingTransit, mes: parseInt(e.target.value, 10) || 1 })}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs text-[#22205A]"
-                  />
-                </div>
-              </div>
-
-              {/* Interpretação Oficial do Mês (Céu por Bianca Tofoli) */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#22205A] flex items-center justify-between">
-                  <span>Interpretação Astrológica do Mês (Céu Oficial da Bianca)</span>
-                  <span className="text-[11px] text-[#D99426]">Texto base e visão do céu para alimentar o gerador</span>
-                </label>
-                <textarea
-                  rows={6}
-                  required
-                  placeholder="Descreva a leitura energética do mês, o tom astrológico geral, as viradas de chave e o clima coletivo que servirá de base para a tradução nas casas de cada cliente..."
-                  value={editingTransit.interpretacaoMes || editingTransit.primeiraQuinzena || editingTransit.aspectosRaw || ''}
-                  onChange={(e) => setEditingTransit({ ...editingTransit, interpretacaoMes: e.target.value })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-xs text-[#22205A] leading-relaxed resize-y"
-                />
-              </div>
-
-              {/* Eventos e Datas Importantes do Mês */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#22205A] flex items-center justify-between">
-                  <span>Datas, Ingressos Planetários e Fases Lunares</span>
-                  <span className="text-[11px] text-[#D99426]">Lua Nova, Lua Cheia, mudanças de signos e aspectos</span>
-                </label>
-                <textarea
-                  rows={4}
-                  placeholder="Ex: 09/11: Lua Nova em Escorpião | 22/11: Sol entra em Sagitário | 27/11: Lua Cheia em Gêmeos..."
-                  value={editingTransit.aspectosRaw || editingTransit.segundaQuinzena || ''}
-                  onChange={(e) => setEditingTransit({ ...editingTransit, aspectosRaw: e.target.value })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-xs text-[#22205A] font-mono leading-relaxed resize-y"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#F0EBE1]">
-                <button
-                  type="submit"
-                  className="py-3 px-6 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs cursor-pointer transition-all"
-                >
-                  <Check className="h-4 w-4" />
-                  <span>Salvar Trânsitos do Céu</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          SUB-ABA 3: BASE DE TEXTOS MENSAIS SALVOS (HISTÓRICO REAL)
-          ========================================================================= */}
-      {activeSubTab === 'historico' && (
-        <div className="space-y-6">
-          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0EBE1] pb-3">
-              <div>
-                <h4 className="font-heading font-black text-lg text-[#22205A]">
-                  Acervo Oficial de Textos da Casa 6 ({bussolaItems.length} registros)
-                </h4>
-                <p className="text-xs text-[#68638C]">
-                  Textos reais escritos com a persona visceral da Bianca, servindo de base de aprendizado para novas gerações.
-                </p>
-              </div>
-              <span className="text-xs font-bold text-[#D99426] bg-[#FAF8F5] border border-[#DCD6CC] px-3 py-1.5 rounded-xl">
-                Base CSV Carregada
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {bussolaItems.slice(0, 15).map((t) => (
-                <div key={t.id} className="p-4 rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <strong className="text-sm font-heading text-[#22205A]">{t.nomeCliente}</strong>
-                      <span className="text-[10px] text-[#68638C]">({t.competencia})</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-900">
-                        ☀️ {t.sol} | 🏹 {t.ascendente} | 🌙 {t.lua}
-                      </span>
-                      <span className="text-[10px] font-serif italic font-bold text-[#D99426]">
-                        {t.palavraOrdem}
-                      </span>
-                    </div>
-                  </div>
-                  <p className="text-xs text-[#554F70] line-clamp-2">{t.focoMensal || t.focoPrimeiraQuinzena}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          MODAL 1: PREVIEW DO LAYOUT MOBILE (440px x 1800px) OFICIAL CASA 6
+          MODAL 1: PREVIEW DO LAYOUT MOBILE OFICIAL CASA 6
           ========================================================================= */}
       {previewItem && (
         <div className="fixed inset-0 z-50 bg-[#161438]/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#F0B55E]/40 overflow-hidden">
-            {/* Topo do Modal */}
             <div className="p-4 bg-[#282566] text-white flex items-center justify-between border-b border-[#372B69]">
               <div>
                 <div className="text-[10px] text-[#F0B55E] font-bold uppercase tracking-wider">
@@ -739,8 +1165,20 @@ export const BussolaEngineManager: React.FC = () => {
 
               <div className="flex items-center gap-2">
                 <button
+                  onClick={() => {
+                    const target = previewItem;
+                    setPreviewItem(null);
+                    setEditingItem(target);
+                  }}
+                  className="py-1.5 px-3 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Edit3 className="h-3.5 w-3.5 text-[#F0B55E]" />
+                  <span>Editar</span>
+                </button>
+
+                <button
                   onClick={() => downloadBussolaPDF(previewItem)}
-                  className="py-1.5 px-3 rounded-lg bg-[#F0B55E] text-[#1E1B4B] font-bold text-xs uppercase flex items-center gap-1.5 shadow-xs"
+                  className="py-1.5 px-3 rounded-lg bg-[#F0B55E] text-[#1E1B4B] font-bold text-xs uppercase flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Baixar PDF</span>
@@ -748,14 +1186,13 @@ export const BussolaEngineManager: React.FC = () => {
 
                 <button
                   onClick={() => setPreviewItem(null)}
-                  className="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10"
+                  className="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10 cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
             </div>
 
-            {/* Iframe com o HTML Oficial rendered (altura ajustada exatamente ao conteúdo) */}
             <div className="flex-1 overflow-y-auto p-4 bg-[#E5E0D8] flex justify-center items-start">
               <iframe
                 srcDoc={renderBussolaMobileHTML(previewItem)}
@@ -778,7 +1215,7 @@ export const BussolaEngineManager: React.FC = () => {
       )}
 
       {/* =========================================================================
-          MODAL 2: EDIÇÃO COMPLETA DOS 8 CAMPOS DA BÚSSOLA
+          MODAL 2: EDIÇÃO COMPLETA DOS 7 CAMPOS DA BÚSSOLA (ABAS 2 E 3)
           ========================================================================= */}
       {editingItem && (
         <div className="fixed inset-0 z-50 bg-[#161438]/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
@@ -786,7 +1223,7 @@ export const BussolaEngineManager: React.FC = () => {
             <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8] flex items-center justify-between">
               <div>
                 <div className="text-[10px] text-[#D99426] font-bold uppercase tracking-wider">
-                  Editar Textos da Bússola &bull; {editingItem.tipo.toUpperCase()}
+                  Editar Textos da Bússola &bull; {editingItem.tipo.toUpperCase()} &bull; {editingItem.competencia}
                 </div>
                 <h3 className="font-heading font-black text-base text-[#22205A]">
                   {editingItem.nomeCliente} ({editingItem.apelidoCliente})
@@ -794,7 +1231,7 @@ export const BussolaEngineManager: React.FC = () => {
               </div>
               <button
                 onClick={() => setEditingItem(null)}
-                className="p-1 text-[#68638C] hover:text-[#22205A]"
+                className="p-1 text-[#68638C] hover:text-[#22205A] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -821,7 +1258,9 @@ export const BussolaEngineManager: React.FC = () => {
                     </span>
                     <span className="text-[10px] font-semibold text-[#68638C]">
                       {editingItem.generoCalibrado || 'Neutro'}
-                      {editingItem.idadeCalibrada ? ` • ${editingItem.idadeCalibrada} anos (${editingItem.faixaEtaria})` : ' • Idade ausente'}
+                      {editingItem.idadeCalibrada
+                        ? ` • ${editingItem.idadeCalibrada} anos (${editingItem.faixaEtaria})`
+                        : ' • Idade ausente'}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -882,7 +1321,7 @@ export const BussolaEngineManager: React.FC = () => {
                 return (
                   <div className="space-y-1">
                     <label className="font-bold text-[#22205A] flex justify-between flex-wrap gap-1">
-                      <span>2. Cuidados & Pontos de Atenção (3 linhas, 60–70 chars, sem hífens/bullets)</span>
+                      <span>2. Cuidados &amp; Pontos de Atenção (3 linhas, 60–70 chars, sem hífens/bullets)</span>
                       <span className={`text-[11px] font-mono font-bold ${linesOk ? 'text-emerald-700' : 'text-red-600'}`}>
                         {lines.map((l, i) => `L${i + 1}:${l.trim().length}`).join(' | ') || '0 linhas'}
                       </span>

@@ -375,7 +375,9 @@ function extractPrimarySignFromTransit(transitText: string): string {
  * Extrai datas reais (DD/MM) da interpretação e dos aspectos cadastrados pela Bianca
  */
 function extractDatesFromTransit(transit: AstrologicalTransitMonth): { favorable: string; caution: string } {
-  const combined = `${transit.interpretacaoMes || ''}\n${transit.aspectosRaw || ''}\n${transit.primeiraQuinzena || ''}\n${transit.segundaQuinzena || ''}`;
+  const combined =
+    `${transit.interpretacaoMes || ''}\n${transit.aspectosRaw || ''}`.trim() ||
+    `${transit.primeiraQuinzena || ''}\n${transit.segundaQuinzena || ''}`;
   const matches = Array.from(new Set(combined.match(/\b\d{2}\/\d{2}\b/g) || []));
   const mm = String(transit.mes || 11).padStart(2, '0');
 
@@ -401,7 +403,10 @@ function extractDatesFromTransit(transit: AstrologicalTransitMonth): { favorable
  * Extrai um tema/palavra-chave sutil da leitura da Bianca para enriquecer a narrativa
  */
 function extractBiancaTheme(transit: AstrologicalTransitMonth): string {
-  const raw = `${transit.interpretacaoMes || ''} ${transit.aspectosRaw || ''} ${transit.primeiraQuinzena || ''} ${transit.segundaQuinzena || ''}`.toLowerCase();
+  const raw = (
+    `${transit.interpretacaoMes || ''} ${transit.aspectosRaw || ''}`.trim() ||
+    `${transit.primeiraQuinzena || ''} ${transit.segundaQuinzena || ''}`
+  ).toLowerCase();
   if (raw.includes('transforma') || raw.includes('cura') || raw.includes('encerramento')) {
     return 'renovação consciente';
   }
@@ -1031,7 +1036,8 @@ export function generateBussolaContentForClient(
   const lua = normalizeSign(contact.lua, 'Escorpião');
   const asc = normalizeSign(contact.ascendente, 'Virgem');
 
-  const transitSourceText = `${transit.interpretacaoMes || ''} ${transit.aspectosRaw || ''} ${transit.primeiraQuinzena || ''} ${transit.segundaQuinzena || ''}`;
+  const transitSourceText = `${transit.interpretacaoMes || ''} ${transit.aspectosRaw || ''}`.trim() ||
+    `${transit.primeiraQuinzena || ''} ${transit.segundaQuinzena || ''}`.trim();
   const primaryTransitSign = extractPrimarySignFromTransit(transitSourceText);
   const casaAtivada = calculateBussolaHouse(asc, primaryTransitSign);
   const houseInfo = HOUSE_THEMES[casaAtivada] || HOUSE_THEMES[1];
@@ -1047,7 +1053,9 @@ export function generateBussolaContentForClient(
   }
 
   const personalSeed =
-    stableHash(`${nomeCompleto}|${sol}|${lua}|${asc}|${transit.competencia}|${tipo}|${ascOccurrence}`) +
+    stableHash(
+      `${nomeCompleto}|${sol}|${lua}|${asc}|${transit.competencia}|${tipo}|${ascOccurrence}|${transitSourceText.slice(0, 140)}`
+    ) +
     ascOccurrence * 13;
 
   // 1. Abertura variada sem clones
