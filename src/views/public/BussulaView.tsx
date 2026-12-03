@@ -266,7 +266,7 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
             {/* Logo 3D Oficial da Bússola em Destaque */}
             <div className="flex justify-center pb-2">
               <img
-                src="https://static.wixstatic.com/media/02c8e0_688edec712d4401984a6e1cf8afeb93e~mv2.png"
+                src="https://static.wixstatic.com/media/02c8e0_6cc3960cc29f4d3586c5ef79473245fd~mv2.png"
                 alt="Bússolas Astrológicas — Casa 6"
                 className="h-36 sm:h-48 md:h-56 lg:h-64 w-auto object-contain transition-transform duration-500 hover:scale-105 filter drop-shadow-[0_16px_36px_rgba(43,37,102,0.15)]"
                 draggable={false}

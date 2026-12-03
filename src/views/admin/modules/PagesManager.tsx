@@ -143,7 +143,7 @@ export const DEFAULT_FULL_PAGES: Record<string, FullPageCMS> = {
     heroTag: 'FAMÍLIA DE BÚSSOLAS ASTROLÓGICAS',
     heroTitle: 'O céu aponta caminhos. O autoconhecimento ajuda você a escolher a direção.',
     heroSubtitle: 'Bússolas personalizadas em PDF entregues no WhatsApp por R$ 47,00 cada.',
-    heroImage: 'https://static.wixstatic.com/media/02c8e0_688edec712d4401984a6e1cf8afeb93e~mv2.png',
+    heroImage: 'https://static.wixstatic.com/media/02c8e0_6cc3960cc29f4d3586c5ef79473245fd~mv2.png',
     ctaButtonText: 'ESCOLHER MINHA BÚSSOLA',
     ctaButtonLink: '#catalogo-bussolas',
     section1Title: 'Valor Unificado de Todas as Bússolas',

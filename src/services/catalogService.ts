@@ -242,8 +242,8 @@ export const CATALOG_ASSINATURAS: AssinaturaProduct[] = [
   {
     id: 'bussula-guia-unica',
     serviceId: 'bussula',
-    title: 'Bússola Guia — Estudo Astrológico Personalizado (Compra Única)',
-    image: 'https://static.wixstatic.com/media/02c8e0_688edec712d4401984a6e1cf8afeb93e~mv2.png',
+    title: 'Bússola — Estudo Astrológico Personalizado (Compra Única)',
+    image: 'https://static.wixstatic.com/media/02c8e0_6cc3960cc29f4d3586c5ef79473245fd~mv2.png',
     description: 'Relatório em PDF com o seu estudo astrológico personalizado entregue no seu WhatsApp + acesso à Área de Membros. Compra única, sem cobrança recorrente.',
     price: 47,
     billingPeriod: 'unico',

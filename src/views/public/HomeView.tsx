@@ -627,12 +627,12 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
                   </div>
                 </div>
 
-                {/* Logo Oficial Bússola Guia 3D na Direita */}
+                {/* Logo Oficial Bússola 3D na Direita */}
                 <div className="lg:col-span-4 flex justify-center lg:justify-end order-1 lg:order-2">
                   <div className="-mt-16 sm:-mt-24 lg:-mt-32 -mb-4 lg:-mb-6 sm:-mr-4 shrink-0">
                     <img
-                      src="https://static.wixstatic.com/media/02c8e0_688edec712d4401984a6e1cf8afeb93e~mv2.png"
-                      alt="Guia Bússola"
+                      src="https://static.wixstatic.com/media/02c8e0_6cc3960cc29f4d3586c5ef79473245fd~mv2.png"
+                      alt="Bússola — Casa 6"
                       className="w-56 sm:w-72 lg:w-80 h-auto object-contain filter drop-shadow-[0_16px_32px_rgba(43,37,102,0.3)] transition-transform duration-500 hover:scale-105"
                       draggable={false}
                     />
