@@ -15,6 +15,8 @@ import {
   validateEmailAddress,
   saveCRMContactRecord
 } from './formValidation';
+import { getEmailAutomationSettings } from './adminConfigService';
+import { enqueueAndDispatchEmails } from './emailAutomationService';
 
 const LOCAL_STORAGE_LEADS_KEY = 'casa6_leads_repository';
 
@@ -213,6 +215,41 @@ export async function submitLeadBooking(
     });
   } catch (crmErr) {
     console.warn('[CRM Sync Warning]', crmErr);
+  }
+
+  // 1.2 Automação de E-mail personalizada (Palestras, Parcerias ou Cadastro Geral)
+  try {
+    const emailSettings = await getEmailAutomationSettings();
+    const lowerSource = `${sourcePageTitle} ${serviceName}`.toLowerCase();
+    const isCorporate = lowerSource.includes('palestra') || lowerSource.includes('parceria') || lowerSource.includes('publicidade');
+    const biancaCopy =
+      (isCorporate && emailSettings.leadAlertActive) || emailSettings.copyToBianca
+        ? emailSettings.biancaNotificationEmail || 'bianca.tofoli@gmail.com'
+        : undefined;
+
+    if (newLead.email && newLead.email.includes('@')) {
+      await enqueueAndDispatchEmails(
+        [
+          {
+            templateId: isCorporate ? 'alerta_corporativo' : 'cadastro_site',
+            to: newLead.email,
+            recipientName: newLead.fullName,
+            cc: biancaCopy,
+            variables: {
+              nome: newLead.firstName || newLead.fullName,
+              servico: serviceName,
+              empresa: (input as any).companyName || sourcePageTitle,
+              mensagem: (input as any).notes || `Contato enviado via ${sourcePageTitle} (${newLead.whatsapp}).`,
+              data: new Date().toLocaleDateString('pt-BR'),
+              link: 'https://casa6.com.br'
+            }
+          }
+        ],
+        { settingsOverride: emailSettings }
+      );
+    }
+  } catch (emailLeadErr) {
+    console.warn('[Lead Auto Email Warning]', emailLeadErr);
   }
 
   // 2. Disparo de Evento Analítico

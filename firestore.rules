@@ -125,6 +125,14 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    match /email_queue/{docId} {
+      allow read, write: if true;
+    }
+
+    match /email_daily_stats/{docId} {
+      allow read, write: if true;
+    }
+
     // 6. Testes de Conexão e Diagnósticos
     match /system/{docId} {
       allow read, write: if true;

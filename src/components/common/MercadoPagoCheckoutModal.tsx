@@ -57,6 +57,9 @@ import {
   saveCRMContactRecord
 } from '../../services/formValidation';
 import { saveCRMContactDetail } from '../../services/crmService';
+import { getEmailAutomationSettings } from '../../services/adminConfigService';
+import { enqueueAndDispatchEmails } from '../../services/emailAutomationService';
+import { saveAppointmentItem } from '../../services/agendaService';
 import { SITE_CONFIG } from '../../config/site';
 import { BirthData, ShippingAddress } from '../../types';
 
@@ -350,6 +353,93 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
         } catch (crmPatotaErr) {
           console.warn('[CRM Patota Sync Error]', crmPatotaErr);
         }
+      }
+
+      // Disparo automático de e-mail personalizado Casa 6 e vinculação na Agenda (bianca.tofoli@gmail.com)
+      try {
+        const emailSettings = await getEmailAutomationSettings();
+        const formattedValue = `R$ ${Number(amount || 0).toFixed(2).replace('.', ',')}`;
+        const todayBr = new Date().toLocaleDateString('pt-BR');
+        const biancaCopy = emailSettings.copyToBianca ? emailSettings.biancaNotificationEmail : undefined;
+
+        if (serviceType === 'atendimento') {
+          await saveAppointmentItem(
+            {
+              source: 'site',
+              clientName: fullName.trim(),
+              clientEmail: cleanEmail,
+              clientWhatsapp: whatsapp.trim(),
+              serviceId: 'atendimento-site',
+              serviceName: itemTitle,
+              date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+              time: '14:00',
+              durationMinutes: 90,
+              meetLink: 'https://meet.google.com/novo',
+              status: 'agendado',
+              gmailAccount: emailSettings.calendarEmail || emailSettings.senderGmail || 'bianca.tofoli@gmail.com',
+              amount,
+              notes: `Compra realizada pelo site (Pedido ${result.orderId}, Voucher ${orderVoucher}).`
+            },
+            { sendCalendarInvite: true }
+          );
+        } else if (isPatota) {
+          await enqueueAndDispatchEmails(
+            [
+              {
+                templateId: 'compra_patota',
+                to: cleanEmail,
+                recipientName: fullName.trim(),
+                cc: biancaCopy,
+                variables: {
+                  nome: firstName.trim() || fullName.trim(),
+                  plano: itemTitle,
+                  valor: formattedValue,
+                  link_grupo: 'https://chat.whatsapp.com/invite/patota-astral-casa6-oficial',
+                  link: 'https://casa6.com.br/membros'
+                }
+              }
+            ],
+            { settingsOverride: emailSettings }
+          );
+        } else if (serviceType === 'loja') {
+          await enqueueAndDispatchEmails(
+            [
+              {
+                templateId: 'compra_lojinha',
+                to: cleanEmail,
+                recipientName: fullName.trim(),
+                cc: biancaCopy,
+                variables: {
+                  nome: firstName.trim() || fullName.trim(),
+                  servico: itemTitle,
+                  valor: formattedValue,
+                  data: todayBr,
+                  link: 'https://casa6.com.br/membros'
+                }
+              }
+            ],
+            { settingsOverride: emailSettings }
+          );
+        } else {
+          await enqueueAndDispatchEmails(
+            [
+              {
+                templateId: 'cadastro_site',
+                to: cleanEmail,
+                recipientName: fullName.trim(),
+                cc: biancaCopy,
+                variables: {
+                  nome: firstName.trim() || fullName.trim(),
+                  servico: `${itemTitle} (${formattedValue})`,
+                  link: 'https://casa6.com.br/membros'
+                }
+              }
+            ],
+            { settingsOverride: emailSettings }
+          );
+        }
+      } catch (autoEmailErr) {
+        console.warn('[Checkout Auto Email Warning]', autoEmailErr);
       }
 
       // (A) Canal Síncrono Aprovado Imediato: Mantém na modal e avança para a Etapa 4

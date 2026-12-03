@@ -50,6 +50,12 @@ import {
   renderBussolaMobileHTML
 } from '../../../services/bussolaService';
 import { CRMContactDetail, subscribeCRMContacts } from '../../../services/crmService';
+import { getEmailAutomationSettings } from '../../../services/adminConfigService';
+import {
+  buildBussolaEmailHighlightHtml,
+  enqueueAndDispatchEmails,
+  resolveActiveSmtpCredentials
+} from '../../../services/emailAutomationService';
 
 const MONTH_NAMES_PT: Record<number, string> = {
   1: 'Janeiro',
@@ -375,9 +381,70 @@ export const BussolaEngineManager: React.FC = () => {
       const mergedAll = await saveBussolaItemsBatch(batchItems);
       setAllBussolaItems(mergedAll);
       setShowAllCompetenciasGerador(false);
+
+      // Automação de E-mail: dispara automaticamente as Bússolas geradas respeitando o teto de 400/dia
+      let emailNotice = '';
+      try {
+        const emailSettings = await getEmailAutomationSettings();
+        if (emailSettings.autoSendBussolaOnGenerate) {
+          const tipoLabel =
+            selectedBussolaType === 'amorosa'
+              ? 'Bússola Amorosa'
+              : selectedBussolaType === 'profissional'
+              ? 'Bússola Profissional'
+              : 'Bússola Pessoal';
+
+          const withEmail = batchItems.filter((it) => it.email && it.email.includes('@'));
+          if (withEmail.length > 0) {
+            const dispatchRes = await enqueueAndDispatchEmails(
+              withEmail.map((it) => ({
+                templateId: 'entrega_bussola',
+                to: it.email!,
+                recipientName: it.nomeCliente,
+                variables: {
+                  nome: it.apelidoCliente || it.nomeCliente,
+                  servico: tipoLabel,
+                  competencia: it.competencia,
+                  link: 'https://casa6.com.br/membros'
+                },
+                extraHighlightHtml: buildBussolaEmailHighlightHtml(it),
+                metadata: { bussolaId: it.id, competencia: it.competencia, tipo: it.tipo }
+              })),
+              { isBulk: true, settingsOverride: emailSettings }
+            );
+
+            if (dispatchRes.sentNow > 0) {
+              const todayBr = new Date().toLocaleDateString('pt-BR');
+              const sentSlice = withEmail.slice(0, dispatchRes.sentNow).map((it) => ({
+                ...it,
+                dataEnvioEmail: todayBr
+              }));
+              const afterSend = await saveBussolaItemsBatch(sentSlice);
+              setAllBussolaItems(afterSend);
+            }
+
+            const parts: string[] = [];
+            if (dispatchRes.sentNow > 0) parts.push(`${dispatchRes.sentNow} e-mail(s) disparado(s) agora`);
+            if (dispatchRes.scheduledForNextDays > 0) {
+              parts.push(
+                `${dispatchRes.scheduledForNextDays} agendado(s) para os próximos dias (limite ${dispatchRes.dailyLimit}/dia)`
+              );
+            }
+            if (dispatchRes.pendingToday > 0) {
+              parts.push(`${dispatchRes.pendingToday} na fila aguardando Senha de App do Gmail`);
+            }
+            if (parts.length > 0) {
+              emailNotice = ` Automação de e-mail: ${parts.join(', ')}.`;
+            }
+          }
+        }
+      } catch (mailErr) {
+        console.warn('[BussolaEngineManager] Erro ao enfileirar e-mails automáticos:', mailErr);
+      }
+
       setNotification({
         type: 'success',
-        text: `${batchItems.length} Bússolas (${selectedBussolaType.toUpperCase()}) geradas para ${competencia} e sincronizadas em tempo real com todos os logins (${validCount}/${batchItems.length} validadas nas 7 diretrizes).`
+        text: `${batchItems.length} Bússolas (${selectedBussolaType.toUpperCase()}) geradas para ${competencia} e sincronizadas em tempo real (${validCount}/${batchItems.length} validadas).${emailNotice}`
       });
     } finally {
       setIsGenerating(false);
@@ -418,7 +485,62 @@ export const BussolaEngineManager: React.FC = () => {
     setAllBussolaItems(getBussolaItemsList());
   };
 
-  const handleSendEmail = (item: BussolaItem) => {
+  const handleSendEmail = async (item: BussolaItem) => {
+    try {
+      const emailSettings = await getEmailAutomationSettings();
+      const creds = resolveActiveSmtpCredentials(emailSettings, false);
+
+      if (creds.isConfigured && item.email && item.email.includes('@')) {
+        const tipoLabel =
+          item.tipo === 'amorosa'
+            ? 'Bússola Amorosa'
+            : item.tipo === 'profissional'
+            ? 'Bússola Profissional'
+            : 'Bússola Pessoal';
+
+        const res = await enqueueAndDispatchEmails(
+          [
+            {
+              templateId: 'entrega_bussola',
+              to: item.email,
+              recipientName: item.nomeCliente,
+              variables: {
+                nome: item.apelidoCliente || item.nomeCliente,
+                servico: tipoLabel,
+                competencia: item.competencia,
+                link: 'https://casa6.com.br/membros'
+              },
+              extraHighlightHtml: buildBussolaEmailHighlightHtml(item),
+              metadata: { bussolaId: item.id, competencia: item.competencia, tipo: item.tipo }
+            }
+          ],
+          { isBulk: false, settingsOverride: emailSettings }
+        );
+
+        if (res.sentNow > 0) {
+          saveBussolaItem({
+            ...item,
+            dataEnvioEmail: new Date().toLocaleDateString('pt-BR')
+          });
+          setAllBussolaItems(getBussolaItemsList());
+          setNotification({
+            type: 'success',
+            text: `Bússola enviada automaticamente via ${creds.user} para ${item.email} (${res.usedToday}/${res.dailyLimit} hoje).`
+          });
+          return;
+        }
+        if (res.scheduledForNextDays > 0) {
+          setNotification({
+            type: 'success',
+            text: `Limite diário de ${res.dailyLimit} e-mails atingido hoje. O envio de ${item.nomeCliente} foi agendado automaticamente para o próximo dia na fila!`
+          });
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('[BussolaEngineManager] Fallback mailto para envio de e-mail:', err);
+    }
+
     sendBussolaViaEmail(item);
     setAllBussolaItems(getBussolaItemsList());
   };

@@ -37,14 +37,58 @@ export interface WhatsAppTemplate {
   variables: string[];
 }
 
+export type EmailTemplateId =
+  | 'cadastro_site'
+  | 'compra_patota'
+  | 'entrega_bussola'
+  | 'agendamento_consulta'
+  | 'compra_lojinha'
+  | 'alerta_corporativo'
+  | 'notificacao_patota';
+
+export interface EmailTemplateConfig {
+  id: EmailTemplateId;
+  name: string;
+  triggerLabel: string;
+  badge: string;
+  enabled: boolean;
+  subject: string;
+  preheader: string;
+  headline: string;
+  greeting: string;
+  body: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  footerNote: string;
+  variables: string[];
+}
+
 export interface EmailAutomationSettings {
-  senderGmail: string;
+  schemaVersion?: number;
+  activeProvider: 'gmail_native' | 'google_workspace';
+  senderName: string;
+  senderGmail: string; // Gmail nativo principal (bianca.tofoli@gmail.com)
+  gmailAppPassword: string; // Senha de Aplicativo Google (16 caracteres, sem OAuth2)
+  workspaceEmail: string; // Conta opcional com domínio próprio no Google Workspace
+  workspaceAppPassword: string; // Senha de Aplicativo Google Workspace
+  useWorkspaceForBulk: boolean; // Quando configurado, pode enviar lotes (Bússola) pelo Workspace
+  smtpHost: string;
+  smtpPort: number;
+  dailyLimit: number; // Trava de segurança diária Gmail nativo (padrão 400/dia, abaixo do teto de 500)
+  workspaceDailyLimit: number; // Trava de segurança diária Google Workspace (padrão 1500/dia)
   copyToBianca: boolean;
   biancaNotificationEmail: string;
+  calendarEmail: string; // Conta Google Calendar vinculada (bianca.tofoli@gmail.com)
+  calendarIcsSecretUrl: string; // Endereço secreto .ics para espelhar eventos externos na Agenda do Painel
+  autoSyncCalendarOnOpen: boolean;
+  sendCalendarInviteOnBooking: boolean; // Anexa .ics METHOD:REQUEST para cair direto na Agenda Google
+  autoSendBussolaOnGenerate: boolean; // Dispara automaticamente os e-mails das bússolas ao gerar lote
   welcomeTemplateActive: boolean;
   orderNotificationActive: boolean;
   leadAlertActive: boolean;
+  patotaNotificationsActive: boolean;
   smtpConnected: boolean;
+  templates: EmailTemplateConfig[];
   updatedAt: string;
 }
 
@@ -124,15 +168,150 @@ export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
   }
 ];
 
+export const EMAIL_AUTOMATION_SCHEMA_VERSION = 2;
+
+export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
+  {
+    id: 'cadastro_site',
+    name: 'Boas-Vindas & Cadastro no Site',
+    triggerLabel: 'Disparado quando alguém se cadastra ou envia contato pelo site',
+    badge: 'CASA 6 • BOAS-VINDAS',
+    enabled: true,
+    subject: 'Que alegria ter você na Casa 6, {nome}!',
+    preheader: 'Seu cadastro foi recebido com carinho na Casa 6.',
+    headline: 'Boas-vindas à Casa 6',
+    greeting: 'Olá, {nome}!',
+    body: 'Que alegria receber o seu cadastro na Casa 6. Por aqui, unimos astrologia, autoconhecimento e vida real para trazer mais clareza, leveza e direção para a sua rotina.\n\nSempre que precisar consultar atendimentos individuais, a Patota Astral, a Bússola do mês ou nossos materiais, estaremos por perto para caminhar com você.',
+    ctaLabel: 'Explorar a Casa 6',
+    ctaUrl: 'https://casa6.com.br',
+    footerNote: 'Com carinho e presença, Bianca Tofoli',
+    variables: ['{nome}', '{servico}', '{link}']
+  },
+  {
+    id: 'compra_patota',
+    name: 'Confirmação de Compra: Patota Astral',
+    triggerLabel: 'Disparado imediatamente ao confirmar assinatura da Patota Astral',
+    badge: 'PATOTA ASTRAL • GRUPO VIP',
+    enabled: true,
+    subject: 'Sua entrada na Patota Astral foi confirmada, {nome}!',
+    preheader: 'Seu acesso ao grupo VIP no WhatsApp e à Área de Membros está liberado.',
+    headline: 'Boas-vindas à Patota Astral!',
+    greeting: 'Olá, {nome}!',
+    body: 'Sua assinatura da Patota Astral ({plano}) no valor de {valor} foi confirmada com sucesso.\n\nA partir de agora, você faz parte da nossa comunidade VIP no WhatsApp com previsões diárias, encontros mensais ao vivo, materiais exclusivos e trocas acolhedoras.\n\nUse o botão abaixo para entrar no nosso grupo oficial no WhatsApp. Caso tenha escolhido o Plano Anual, lembre-se de que você também ganha a sua Bússola Pessoal de presente.',
+    ctaLabel: 'Entrar no Grupo VIP no WhatsApp',
+    ctaUrl: '{link_grupo}',
+    footerNote: 'Te espero no grupo, Bianca Tofoli',
+    variables: ['{nome}', '{plano}', '{valor}', '{link_grupo}', '{link}']
+  },
+  {
+    id: 'entrega_bussola',
+    name: 'Entrega Automática da Bússola Astrológica',
+    triggerLabel: 'Disparado automaticamente assim que as bússolas são geradas (limite 400/dia)',
+    badge: 'BÚSSOLA ASTROLÓGICA • CASA 6',
+    enabled: true,
+    subject: 'Sua {servico} de {competencia} chegou, {nome}!',
+    preheader: 'Confira o foco astrológico, dias favoráveis e direcionamento prático do seu mês.',
+    headline: 'Sua Bússola de {competencia} está pronta',
+    greeting: 'Olá, {nome}!',
+    body: 'Preparamos com muito cuidado a sua {servico} para {competencia}, calibrada com os trânsitos do céu do mês cruzados com o seu mapa natal.\n\nLeia com calma, anote os dias favoráveis e os dias que pedem mais respiro na sua agenda e leve a sua palavra de ordem para a rotina.',
+    ctaLabel: 'Acessar minha Área de Membros',
+    ctaUrl: 'https://casa6.com.br/membros',
+    footerNote: 'Com carinho e direção, Bianca Tofoli',
+    variables: ['{nome}', '{servico}', '{competencia}', '{link}']
+  },
+  {
+    id: 'agendamento_consulta',
+    name: 'Confirmação de Atendimento & Convite na Agenda',
+    triggerLabel: 'Disparado ao comprar/agendar consulta (anexa convite .ics na agenda da Bianca)',
+    badge: 'ATENDIMENTO INDIVIDUAL • AGENDA CONFIRMADA',
+    enabled: true,
+    subject: 'Atendimento confirmado: {servico} em {data} às {horario}',
+    preheader: 'Seu encontro astrológico com Bianca Tofoli está confirmado e anexado na agenda.',
+    headline: 'Nosso encontro está agendado!',
+    greeting: 'Olá, {nome}!',
+    body: 'Confirmamos o seu atendimento de {servico} com Bianca Tofoli.\n\nData: {data}\nHorário: {horario} (horário de Brasília)\nLink da sala online: {link_meet}\n\nEste e-mail já acompanha o convite oficial de agenda (.ics) vinculado à agenda de Bianca Tofoli para você salvar com 1 clique. Recomendamos estar em um ambiente tranquilo e com papel e caneta por perto.',
+    ctaLabel: 'Abrir Link do Google Meet',
+    ctaUrl: '{link_meet}',
+    footerNote: 'Nos vemos em breve, Bianca Tofoli',
+    variables: ['{nome}', '{servico}', '{data}', '{horario}', '{valor}', '{link_meet}']
+  },
+  {
+    id: 'compra_lojinha',
+    name: 'Confirmação de Pedido: Lojinha Casa 6',
+    triggerLabel: 'Disparado ao concluir compra na Lojinha Casa 6 (Box Semeadura e produtos)',
+    badge: 'LOJINHA CASA 6 • PEDIDO CONFIRMADO',
+    enabled: true,
+    subject: 'Pedido confirmado na Lojinha Casa 6, {nome}!',
+    preheader: 'Recebemos seu pedido e estamos preparando tudo com muito carinho.',
+    headline: 'Seu pedido foi confirmado!',
+    greeting: 'Olá, {nome}!',
+    body: 'Recebemos o seu pedido de {servico} no valor de {valor}.\n\nNossa equipe já está preparando tudo com cuidado para o envio. Assim que o pacote for despachado, você receberá o código de rastreio por e-mail e WhatsApp.',
+    ctaLabel: 'Acompanhar na Área de Membros',
+    ctaUrl: 'https://casa6.com.br/membros',
+    footerNote: 'Com carinho, Equipe Casa 6 e Bianca Tofoli',
+    variables: ['{nome}', '{servico}', '{valor}', '{data}', '{link}']
+  },
+  {
+    id: 'alerta_corporativo',
+    name: 'Notificação de Palestras & Parcerias',
+    triggerLabel: 'Disparado quando uma empresa solicita proposta em /palestras ou /parcerias',
+    badge: 'PALESTRAS NR-1 & PARCERIAS',
+    enabled: true,
+    subject: 'Recebemos sua solicitação sobre {servico} | Casa 6',
+    preheader: 'Obrigado pelo contato! A equipe da Bianca Tofoli retornará em breve.',
+    headline: 'Solicitação recebida com sucesso',
+    greeting: 'Olá, {nome}!',
+    body: 'Recebemos a sua solicitação referente a {servico} ({empresa}).\n\nResumo enviado:\n{mensagem}\n\nA Bianca Tofoli e a equipe da Casa 6 já foram notificadas e retornarão em breve com uma proposta alinhada às necessidades do seu time ou marca.',
+    ctaLabel: 'Conhecer mais sobre a Casa 6',
+    ctaUrl: 'https://casa6.com.br/palestras',
+    footerNote: 'Atenciosamente, Bianca Tofoli • Casa 6',
+    variables: ['{nome}', '{servico}', '{empresa}', '{mensagem}', '{data}']
+  },
+  {
+    id: 'notificacao_patota',
+    name: 'Notificações da Patota (Renovação & Marcos)',
+    triggerLabel: 'Usado para avisos de vencimento, renovação e marcos de tempo na Patota',
+    badge: 'PATOTA ASTRAL • NOTIFICAÇÃO',
+    enabled: true,
+    subject: 'Um recado especial da Patota Astral para você, {nome}!',
+    preheader: 'Novidades e informações importantes sobre a sua assinatura na Patota Astral.',
+    headline: 'Novidades da sua jornada na Patota',
+    greeting: 'Olá, {nome}!',
+    body: 'Passando para lembrar que a sua caminhada na Patota Astral ({plano}) é muito especial para nós.\n\n{mensagem}\n\nSe precisar renovar seu plano ou tirar qualquer dúvida sobre o seu acesso ao grupo VIP, basta clicar no botão abaixo.',
+    ctaLabel: 'Acessar Patota Astral',
+    ctaUrl: 'https://casa6.com.br/patota',
+    footerNote: 'Um abraço cósmico, Bianca Tofoli',
+    variables: ['{nome}', '{plano}', '{data}', '{mensagem}', '{link}']
+  }
+];
+
 export const DEFAULT_EMAIL_AUTOMATION: EmailAutomationSettings = {
-  senderGmail: 'consultas.casa6@gmail.com',
+  schemaVersion: EMAIL_AUTOMATION_SCHEMA_VERSION,
+  activeProvider: 'gmail_native',
+  senderName: 'Bianca Tofoli • Casa 6',
+  senderGmail: 'bianca.tofoli@gmail.com',
+  gmailAppPassword: '',
+  workspaceEmail: '',
+  workspaceAppPassword: '',
+  useWorkspaceForBulk: false,
+  smtpHost: 'smtp.gmail.com',
+  smtpPort: 465,
+  dailyLimit: 400,
+  workspaceDailyLimit: 1500,
   copyToBianca: true,
-  biancaNotificationEmail: 'bianca@casa6.com.br',
+  biancaNotificationEmail: 'bianca.tofoli@gmail.com',
+  calendarEmail: 'bianca.tofoli@gmail.com',
+  calendarIcsSecretUrl: '',
+  autoSyncCalendarOnOpen: true,
+  sendCalendarInviteOnBooking: true,
+  autoSendBussolaOnGenerate: true,
   welcomeTemplateActive: true,
   orderNotificationActive: true,
   leadAlertActive: true,
-  smtpConnected: true,
-  updatedAt: '2026-11-18T00:00:00.000Z'
+  patotaNotificationsActive: true,
+  smtpConnected: false,
+  templates: DEFAULT_EMAIL_TEMPLATES,
+  updatedAt: '2026-12-03T00:00:00.000Z'
 };
 
 export const DEFAULT_SHIPPING_CONFIG: LojinhaShippingConfig = {
@@ -344,13 +523,73 @@ export async function saveWhatsAppTemplates(templates: WhatsAppTemplate[]): Prom
   await saveAdminSettingsSection('templates', templates);
 }
 
+function mergeEmailAutomationSettings(raw?: Partial<EmailAutomationSettings>): EmailAutomationSettings {
+  if (!raw) return DEFAULT_EMAIL_AUTOMATION;
+
+  // Se for a versão antiga (v1 sem schemaVersion), migra automaticamente para bianca.tofoli@gmail.com
+  const isLegacy = !raw.schemaVersion || raw.schemaVersion < EMAIL_AUTOMATION_SCHEMA_VERSION;
+  const senderGmail =
+    isLegacy && (!raw.senderGmail || raw.senderGmail === 'consultas.casa6@gmail.com')
+      ? DEFAULT_EMAIL_AUTOMATION.senderGmail
+      : raw.senderGmail || DEFAULT_EMAIL_AUTOMATION.senderGmail;
+
+  const biancaNotificationEmail =
+    isLegacy && (!raw.biancaNotificationEmail || raw.biancaNotificationEmail === 'bianca@casa6.com.br')
+      ? DEFAULT_EMAIL_AUTOMATION.biancaNotificationEmail
+      : raw.biancaNotificationEmail || DEFAULT_EMAIL_AUTOMATION.biancaNotificationEmail;
+
+  const calendarEmail = raw.calendarEmail || senderGmail;
+
+  // Garante que todos os 7 modelos padrão existam, preservando edições já salvas
+  const savedTemplates = Array.isArray(raw.templates) ? raw.templates : [];
+  const mergedTemplates: EmailTemplateConfig[] = DEFAULT_EMAIL_TEMPLATES.map((defTpl) => {
+    const found = savedTemplates.find((s) => s.id === defTpl.id);
+    return found ? { ...defTpl, ...found } : defTpl;
+  });
+
+  return {
+    ...DEFAULT_EMAIL_AUTOMATION,
+    ...raw,
+    schemaVersion: EMAIL_AUTOMATION_SCHEMA_VERSION,
+    senderGmail,
+    biancaNotificationEmail,
+    calendarEmail,
+    dailyLimit: Number(raw.dailyLimit) || 400,
+    workspaceDailyLimit: Number(raw.workspaceDailyLimit) || 1500,
+    templates: mergedTemplates
+  };
+}
+
 export async function getEmailAutomationSettings(): Promise<EmailAutomationSettings> {
+  if (isFirebaseReady && db) {
+    try {
+      const snap = await getDoc(doc(db, 'admin_config', 'emailAutomation'));
+      if (snap.exists()) {
+        const remote = snap.data()?.data as Partial<EmailAutomationSettings> | undefined;
+        const merged = mergeEmailAutomationSettings(remote);
+        const all = await getAdminAllSettings();
+        all.emailAutomation = merged;
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(LOCAL_STORAGE_CONFIG_KEY, JSON.stringify(all));
+        }
+        return merged;
+      }
+    } catch (err) {
+      console.warn('[AdminConfig] Fallback local para emailAutomation:', err);
+    }
+  }
+
   const all = await getAdminAllSettings();
-  return all.emailAutomation || DEFAULT_EMAIL_AUTOMATION;
+  return mergeEmailAutomationSettings(all.emailAutomation);
 }
 
 export async function saveEmailAutomationSettings(emailAutomation: EmailAutomationSettings): Promise<void> {
-  await saveAdminSettingsSection('emailAutomation', emailAutomation);
+  const payload: EmailAutomationSettings = {
+    ...mergeEmailAutomationSettings(emailAutomation),
+    schemaVersion: EMAIL_AUTOMATION_SCHEMA_VERSION,
+    updatedAt: new Date().toISOString()
+  };
+  await saveAdminSettingsSection('emailAutomation', payload);
 }
 
 export async function getLojinhaShippingConfig(): Promise<LojinhaShippingConfig> {

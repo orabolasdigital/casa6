@@ -19,32 +19,42 @@ import {
   Filter,
   Send,
   Trash2,
-  Edit2
+  Edit2,
+  RefreshCw
 } from 'lucide-react';
 import {
   AppointmentItem,
   getAppointmentsList,
+  subscribeAppointments,
+  syncGoogleCalendarFromIcs,
   saveAppointmentItem,
   deleteAppointmentItem,
   generateGoogleCalendarUrl
 } from '../../../services/agendaService';
+import { getEmailAutomationSettings } from '../../../services/adminConfigService';
 import { CRMContactDetail, getCRMContactsList } from '../../../services/crmService';
 
 export const OperationsAgenda: React.FC = () => {
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
   const [contacts, setContacts] = useState<CRMContactDetail[]>([]);
-  const [currentMonthDate, setCurrentMonthDate] = useState<Date>(new Date(2026, 10, 1));
+  const [currentMonthDate, setCurrentMonthDate] = useState<Date>(
+    () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+  );
   const [filterAccount, setFilterAccount] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingAppointment, setEditingAppointment] = useState<Partial<AppointmentItem> | null>(null);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [isSyncingGoogle, setIsSyncingGoogle] = useState<boolean>(false);
+  const [primaryGmail, setPrimaryGmail] = useState<string>('bianca.tofoli@gmail.com');
+  const [workspaceGmail, setWorkspaceGmail] = useState<string>('');
 
-  // Contas do Google Calendar
+  // Contas do Google Calendar vinculadas
   const googleAccounts = [
-    { email: 'bianca@casa6.com.br', label: 'Bianca Tofoli (Principal)', color: '#F0B55E' },
-    { email: 'consultas.casa6@gmail.com', label: 'Consultas & Mapas', color: '#68B684' },
-    { email: 'corporativo.casa6@gmail.com', label: 'Palestras & Empresas', color: '#5E9FF0' }
+    { email: primaryGmail || 'bianca.tofoli@gmail.com', label: `Bianca Tofoli (${primaryGmail || 'bianca.tofoli@gmail.com'})`, color: '#F0B55E' },
+    ...(workspaceGmail
+      ? [{ email: workspaceGmail, label: `Google Workspace (${workspaceGmail})`, color: '#68B684' }]
+      : [])
   ];
 
   const loadData = async () => {
@@ -53,8 +63,42 @@ export const OperationsAgenda: React.FC = () => {
     setContacts(crms);
   };
 
+  const handleSyncGoogleNow = async (silent = false) => {
+    setIsSyncingGoogle(true);
+    try {
+      const res = await syncGoogleCalendarFromIcs();
+      if (!silent || res.ok) {
+        if (!silent) {
+          setNotification({ type: res.ok ? 'success' : 'error', text: res.message });
+        }
+      }
+      if (res.ok) {
+        const updated = await getAppointmentsList();
+        setAppointments(updated);
+      }
+    } finally {
+      setIsSyncingGoogle(false);
+    }
+  };
+
   useEffect(() => {
-    loadData();
+    const unsub = subscribeAppointments(setAppointments);
+    getCRMContactsList().then(setContacts).catch(() => {});
+    getEmailAutomationSettings()
+      .then((cfg) => {
+        if (cfg.calendarEmail || cfg.senderGmail) {
+          setPrimaryGmail(cfg.calendarEmail || cfg.senderGmail);
+        }
+        if (cfg.workspaceEmail) {
+          setWorkspaceGmail(cfg.workspaceEmail);
+        }
+        if (cfg.autoSyncCalendarOnOpen && cfg.calendarIcsSecretUrl) {
+          handleSyncGoogleNow(true);
+        }
+      })
+      .catch(() => {});
+
+    return () => unsub();
   }, []);
 
   const handlePrevMonth = () => {
@@ -161,17 +205,29 @@ export const OperationsAgenda: React.FC = () => {
             Agenda de Atendimentos ({monthYearLabel})
           </h2>
           <p className="text-xs sm:text-sm text-[#68638C]">
-            Visualização em calendário mensal sincronizável com múltiplos e-mails Google e conectado ao CRM.
+            Espelhamento bidirecional vinculado à agenda <strong>{primaryGmail}</strong>: compras do site enviam convite (.ics) e eventos externos do Google Calendar aparecem aqui.
           </p>
         </div>
 
-        <button
-          onClick={() => handleOpenNewModal()}
-          className="py-2.5 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Novo Agendamento</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => handleSyncGoogleNow(false)}
+            disabled={isSyncingGoogle}
+            className="py-2.5 px-4 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#DCD6CC] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 text-[#D99426] ${isSyncingGoogle ? 'animate-spin' : ''}`} />
+            <span>{isSyncingGoogle ? 'Sincronizando...' : 'Sincronizar Google Agenda'}</span>
+          </button>
+
+          <button
+            onClick={() => handleOpenNewModal()}
+            className="py-2.5 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Novo Agendamento</span>
+          </button>
+        </div>
       </div>
 
       {notification && (

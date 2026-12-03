@@ -48,6 +48,7 @@ import {
 } from '../../../services/adminUsersService';
 import { CATALOG_BLOG_POSTS, BlogPostItem } from '../../../services/catalogService';
 import { UserProfile } from '../../../types';
+import { EmailAutomationHub } from './EmailAutomationHub';
 
 export type FlowSubTab =
   | 'fluxo_mensagens'
@@ -297,81 +298,14 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
       )}
 
       {/* =========================================================================
-          2. AUTOMAÇÕES (GMAIL / SMTP & ALERTAS)
+          2. AUTOMAÇÕES (GMAIL NATIVO VIA SENHA DE APP, WORKSPACE, AGENDA & MODELOS)
           ========================================================================= */}
       {activeTab === 'fluxo_automacoes' && automationConfig && (
-        <form onSubmit={handleSaveAutomation} className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-5 max-w-2xl">
-          <div className="border-b border-[#F0EBE1] pb-3">
-            <h3 className="font-heading text-base font-bold text-[#22205A] flex items-center gap-2">
-              <Mail className="h-4 w-4 text-[#D99426]" />
-              Automações de Notificação & E-mails
-            </h3>
-            <p className="text-xs text-[#68638C]">
-              Disparos automáticos para confirmação de formulários, compras e avisos para a Bianca e para o cliente.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-[#22205A]">E-mail Remetente Oficial (Gmail / Google Workspace)</label>
-              <input
-                type="email"
-                value={automationConfig.senderGmail}
-                onChange={(e) => setAutomationConfig({ ...automationConfig, senderGmail: e.target.value })}
-                className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-[#22205A] text-xs"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-[#22205A]">E-mail da Bianca para Cópia dos Alertas</label>
-              <input
-                type="email"
-                value={automationConfig.biancaNotificationEmail}
-                onChange={(e) => setAutomationConfig({ ...automationConfig, biancaNotificationEmail: e.target.value })}
-                className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-[#22205A] text-xs"
-              />
-            </div>
-
-            <div className="space-y-2.5 pt-2">
-              <label className="flex items-center gap-2 text-xs text-[#22205A] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={automationConfig.copyToBianca}
-                  onChange={(e) => setAutomationConfig({ ...automationConfig, copyToBianca: e.target.checked })}
-                  className="rounded text-[#22205A]"
-                />
-                <span>Enviar cópia em tempo real de cada formulário ou agendamento para o e-mail da Bianca</span>
-              </label>
-
-              <label className="flex items-center gap-2 text-xs text-[#22205A] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={automationConfig.welcomeTemplateActive}
-                  onChange={(e) => setAutomationConfig({ ...automationConfig, welcomeTemplateActive: e.target.checked })}
-                  className="rounded text-[#22205A]"
-                />
-                <span>Disparar e-mail de Boas-Vindas cósmico para novos assinantes da Patota e Bússolas</span>
-              </label>
-
-              <label className="flex items-center gap-2 text-xs text-[#22205A] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={automationConfig.leadAlertActive}
-                  onChange={(e) => setAutomationConfig({ ...automationConfig, leadAlertActive: e.target.checked })}
-                  className="rounded text-[#22205A]"
-                />
-                <span>Alerta imediato quando uma empresa solicitar orçamento em /palestras ou /parcerias</span>
-              </label>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="py-2.5 px-6 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase tracking-wider shadow-xs"
-          >
-            Salvar Automações
-          </button>
-        </form>
+        <EmailAutomationHub
+          config={automationConfig}
+          onChange={setAutomationConfig}
+          onNotify={setNotification}
+        />
       )}
 
       {/* =========================================================================
