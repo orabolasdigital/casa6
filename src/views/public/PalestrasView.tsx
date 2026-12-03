@@ -99,12 +99,12 @@ const CLIENT_LOGOS = [
   { name: 'Clínica Nossa Senhora das Graças', url: 'https://static.wixstatic.com/media/02c8e0_79bd2eb0deaf49888df17c53599c26a6~mv2.png' }
 ];
 
-// Principais Palestras e Eventos Recentes (Mosaico Orgânico de Fotos Reais)
+// Principais Palestras e Eventos Recentes (Galeria Uniforme de Fotos Reais)
 interface EventMosaicCase {
   id: string;
   category: string;
   title: string;
-  logoUrl?: string;
+  iconType: 'public' | 'corporate' | 'experience';
   photos: string[];
 }
 
@@ -113,6 +113,7 @@ const RECENT_EVENT_MOSAICS: EventMosaicCase[] = [
     id: 'prefeitura-virginia-mg',
     category: 'PALESTRA • SETOR PÚBLICO',
     title: 'Prefeitura Virgínia — MG',
+    iconType: 'public',
     photos: [
       'https://static.wixstatic.com/media/02c8e0_1f01cdecf2da4d7eac053556570eb16b~mv2.jpg',
       'https://static.wixstatic.com/media/02c8e0_8fb7a13b82824283b77bec7af959f02a~mv2.jpg',
@@ -125,7 +126,7 @@ const RECENT_EVENT_MOSAICS: EventMosaicCase[] = [
     id: 'laboratorio-hermes-pardini',
     category: 'PALESTRA CORPORATIVA',
     title: 'Laboratório Hermes Pardini',
-    logoUrl: 'https://static.wixstatic.com/media/02c8e0_0b8081b7c7c14335b43abbc6a3653930~mv2.png',
+    iconType: 'corporate',
     photos: [
       'https://static.wixstatic.com/media/02c8e0_33a7ffae8b2146bb8010f3736842a672~mv2.jpg',
       'https://static.wixstatic.com/media/02c8e0_d3159e855e264a4890772b9990ce45cd~mv2.jpg',
@@ -137,7 +138,7 @@ const RECENT_EVENT_MOSAICS: EventMosaicCase[] = [
     id: 'laboratorio-amais',
     category: 'PALESTRA CORPORATIVA',
     title: 'Laboratório a+',
-    logoUrl: 'https://static.wixstatic.com/media/02c8e0_368973d7ca9543d88d89379497662314~mv2.png',
+    iconType: 'corporate',
     photos: [
       'https://static.wixstatic.com/media/02c8e0_586eec23db054c2aab85ed1059da028d~mv2.jpeg',
       'https://static.wixstatic.com/media/02c8e0_e5140550d36a4c47a8ffe70a9bf877d0~mv2.jpeg',
@@ -149,6 +150,7 @@ const RECENT_EVENT_MOSAICS: EventMosaicCase[] = [
     id: 'vivencia-personalizada',
     category: 'EVENTO SOB MEDIDA',
     title: 'Vivência Personalizada',
+    iconType: 'experience',
     photos: [
       'https://static.wixstatic.com/media/02c8e0_52b04367cbc24a7395a276e2a45765d4~mv2.jpg',
       'https://static.wixstatic.com/media/02c8e0_0d06d38508b84be984180bb28bca7e6~mv2.jpg',
@@ -381,8 +383,8 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
     }
   };
 
-  // Renderizador de Mosaico Orgânico adaptado ao número exato de fotos de cada evento (3, 4 ou 5)
-  const renderEventMosaic = (eventCase: EventMosaicCase, eventIdx: number) => {
+  // Renderizador de Galeria Uniforme (mesma proporção em todas as fotos, zero espaços em branco)
+  const renderEventGallery = (eventCase: EventMosaicCase) => {
     const count = eventCase.photos.length;
 
     const openAt = (photoIndex: number) => {
@@ -393,81 +395,38 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
       });
     };
 
-    const PhotoTile = ({
-      src,
-      idx,
-      className = ''
-    }: {
-      src: string;
-      idx: number;
-      className?: string;
-    }) => (
-      <button
-        type="button"
-        onClick={() => openAt(idx)}
-        className={`group relative overflow-hidden rounded-2xl bg-[#EFE9DF] border border-[#E6DEC9]/80 focus:outline-none focus:ring-2 focus:ring-[#F0B55E] cursor-pointer ${className}`}
-        aria-label={`Ampliar foto ${idx + 1} de ${eventCase.title}`}
-      >
-        <img
-          src={src}
-          alt={`${eventCase.title} — registro ${idx + 1}`}
-          loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-        />
-        <div className="absolute inset-0 bg-[#2B2566]/0 group-hover:bg-[#2B2566]/20 transition-colors duration-300" />
-      </button>
-    );
+    const gridClass =
+      count === 5
+        ? 'flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 scrollbar-none md:pb-0 md:overflow-visible md:grid md:grid-cols-5 md:gap-3.5'
+        : count === 4
+        ? 'grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5'
+        : 'grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4';
 
-    // Layout de 5 fotos: 1 foto hero à esquerda (2 linhas) + 4 fotos em grid 2x2 à direita
-    if (count === 5) {
-      return (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
-          <PhotoTile
-            src={eventCase.photos[0]}
-            idx={0}
-            className="col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto md:min-h-[340px]"
-          />
-          <PhotoTile src={eventCase.photos[1]} idx={1} className="aspect-[4/3]" />
-          <PhotoTile src={eventCase.photos[2]} idx={2} className="aspect-[4/3]" />
-          <PhotoTile src={eventCase.photos[3]} idx={3} className="aspect-[4/3]" />
-          <PhotoTile src={eventCase.photos[4]} idx={4} className="aspect-[4/3]" />
-        </div>
-      );
-    }
+    const tileWidthClass = count === 5 ? 'w-[72vw] sm:w-[44vw] md:w-full shrink-0 snap-center md:shrink' : 'w-full';
 
-    // Layout de 4 fotos: alterna direção entre eventos para ritmo orgânico de revista
-    if (count === 4) {
-      const reversed = eventIdx % 2 === 0;
-      return (
-        <div className="grid grid-cols-2 md:grid-cols-12 gap-2.5 sm:gap-3">
-          <PhotoTile
-            src={eventCase.photos[0]}
-            idx={0}
-            className={`col-span-2 md:col-span-6 aspect-[16/10] md:aspect-auto md:min-h-[300px] ${
-              reversed ? 'md:order-2' : ''
-            }`}
-          />
-          <div className={`col-span-2 md:col-span-6 grid grid-cols-2 gap-2.5 sm:gap-3 ${reversed ? 'md:order-1' : ''}`}>
-            <PhotoTile src={eventCase.photos[1]} idx={1} className="col-span-2 aspect-[16/8]" />
-            <PhotoTile src={eventCase.photos[2]} idx={2} className="aspect-[4/3]" />
-            <PhotoTile src={eventCase.photos[3]} idx={3} className="aspect-[4/3]" />
-          </div>
-        </div>
-      );
-    }
-
-    // Layout de 3 fotos: 1 foto ampla principal + 2 fotos verticais/empilhadas
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3">
-        <PhotoTile
-          src={eventCase.photos[0]}
-          idx={0}
-          className="sm:col-span-7 aspect-[16/11] sm:aspect-auto sm:min-h-[310px]"
-        />
-        <div className="sm:col-span-5 grid grid-cols-2 sm:grid-cols-1 gap-2.5 sm:gap-3">
-          <PhotoTile src={eventCase.photos[1]} idx={1} className="aspect-[4/3] sm:aspect-[16/10]" />
-          <PhotoTile src={eventCase.photos[2]} idx={2} className="aspect-[4/3] sm:aspect-[16/10]" />
-        </div>
+      <div className={gridClass}>
+        {eventCase.photos.map((src, idx) => (
+          <button
+            key={src}
+            type="button"
+            onClick={() => openAt(idx)}
+            className={`group relative block ${tileWidthClass} aspect-[4/3] overflow-hidden rounded-2xl bg-[#EFE9DF] border border-[#E6DEC9]/80 focus:outline-none focus:ring-2 focus:ring-[#F0B55E] cursor-pointer`}
+            aria-label={`Ampliar foto ${idx + 1} de ${eventCase.title}`}
+          >
+            <img
+              src={src}
+              alt={`${eventCase.title} — registro ${idx + 1}`}
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#2B2566]/35 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-end p-2.5">
+              <span className="text-[9.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/90 text-[#2B2566]">
+                Ampliar
+              </span>
+            </div>
+          </button>
+        ))}
       </div>
     );
   };
@@ -597,23 +556,18 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
             {RECENT_EVENT_MOSAICS.map((eventCase, eventIdx) => (
               <RevealOnScroll key={eventCase.id} delayMs={eventIdx * 70}>
                 <article className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/80 p-5 sm:p-7 shadow-[0_12px_36px_rgba(43,37,102,0.04)] hover:shadow-[0_18px_46px_rgba(43,37,102,0.08)] transition-all duration-400 space-y-5">
-                  {/* Cabeçalho Orgânico do Evento */}
+                  {/* Cabeçalho Uniforme do Evento (com Ícone Padronizado) */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EFE8DC]">
                     <div className="flex items-center gap-3.5">
-                      {eventCase.logoUrl ? (
-                        <div className="h-10 px-3 rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/70 flex items-center justify-center shrink-0">
-                          <img
-                            src={eventCase.logoUrl}
-                            alt={eventCase.title}
-                            className="max-h-7 w-auto object-contain"
-                            loading="lazy"
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-10 h-10 rounded-xl bg-[#FAF6EE] border border-[#E7DEC9] flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-xl bg-[#FAF6EE] border border-[#E7DEC9] flex items-center justify-center shrink-0">
+                        {eventCase.iconType === 'experience' ? (
+                          <Sparkles className="h-5 w-5 text-[#D99B38]" />
+                        ) : eventCase.iconType === 'corporate' ? (
+                          <Briefcase className="h-5 w-5 text-[#D99B38]" />
+                        ) : (
                           <Building2 className="h-5 w-5 text-[#D99B38]" />
-                        </div>
-                      )}
+                        )}
+                      </div>
 
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C987F] block">
@@ -635,8 +589,8 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
                     </button>
                   </div>
 
-                  {/* Mosaico Fotográfico Orgânico */}
-                  {renderEventMosaic(eventCase, eventIdx)}
+                  {/* Galeria Uniforme Sem Espaços em Branco */}
+                  {renderEventGallery(eventCase)}
                 </article>
               </RevealOnScroll>
             ))}
