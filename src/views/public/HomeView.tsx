@@ -149,16 +149,12 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
     }
   ];
 
-  // 3 Grupos de 4 Depoimentos Oficiais para a Sessão 4 (Alternados a cada período)
+  // 4 Grupos Equilibrados por Extensão para os 10 Depoimentos Originais de Atendimento
   const testimonialGroups = [
-    OFFICIAL_TESTIMONIALS.slice(0, 4),
-    OFFICIAL_TESTIMONIALS.slice(4, 8),
-    [
-      OFFICIAL_TESTIMONIALS[8],
-      OFFICIAL_TESTIMONIALS[9],
-      OFFICIAL_TESTIMONIALS[10],
-      OFFICIAL_TESTIMONIALS[12] || OFFICIAL_TESTIMONIALS[11]
-    ]
+    [OFFICIAL_TESTIMONIALS[0], OFFICIAL_TESTIMONIALS[2], OFFICIAL_TESTIMONIALS[3]],
+    [OFFICIAL_TESTIMONIALS[6], OFFICIAL_TESTIMONIALS[4]],
+    [OFFICIAL_TESTIMONIALS[5], OFFICIAL_TESTIMONIALS[7], OFFICIAL_TESTIMONIALS[8]],
+    [OFFICIAL_TESTIMONIALS[1], OFFICIAL_TESTIMONIALS[9]]
   ];
 
   const [testimonialGroupIndex, setTestimonialGroupIndex] = useState(0);
@@ -173,7 +169,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
       setTimeout(() => {
         setIsTestimonialsFading(false);
       }, 70);
-    }, 400);
+    }, 350);
   };
 
   const handlePrevTestimonials = () => {
@@ -186,12 +182,12 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
     changeTestimonialGroup(next);
   };
 
-  // Troca automática periódica suave a cada 7 segundos (pausa ao passar o mouse para permitir leitura confortável)
+  // Troca automática periódica suave a cada 10 segundos (pausa ao passar o mouse para leitura confortável)
   useEffect(() => {
     if (isTestimonialsHovered) return;
     const timer = setInterval(() => {
       changeTestimonialGroup((testimonialGroupIndex + 1) % testimonialGroups.length);
-    }, 7000);
+    }, 10000);
     return () => clearInterval(timer);
   }, [isTestimonialsHovered, testimonialGroupIndex, testimonialGroups.length]);
 
@@ -437,7 +433,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
           <div className="absolute bottom-12 right-1/4 text-[#8C987F] opacity-30 text-xs">★</div>
         </div>
 
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4 text-center mb-10 z-10">
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4 text-center mb-12 z-10">
           <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#8C987F]">
             EXPERIÊNCIAS REAIS • ACOLHIMENTO E CLAREZA
           </span>
@@ -450,13 +446,13 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
             <span className="w-12 h-px bg-[#2B2566]/20"></span>
           </div>
           <p className="text-xs sm:text-sm text-[#423C7B] max-w-lg mx-auto font-light">
-            Depoimentos de quem encontrou clareza prática, acolhimento e direção nas consultas e na Patota Astral com Bianca Tofoli.
+            Relatos reais de quem encontrou clareza, acolhimento e direção nos atendimentos com Bianca Tofoli.
           </p>
         </div>
 
-        {/* Carrossel Ultra-Wide com 4 Depoimentos na Mesma Linha e Flechas Laterais */}
+        {/* Carrossel Editorial Equilibrado com Flechas Laterais e Indicadores */}
         <div
-          className="relative w-full max-w-[97vw] 2xl:max-w-[1820px] mx-auto px-2 sm:px-4 md:px-6 z-10"
+          className="relative w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 z-10"
           onMouseEnter={() => setIsTestimonialsHovered(true)}
           onMouseLeave={() => setIsTestimonialsHovered(false)}
         >
@@ -464,29 +460,33 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
           <button
             onClick={handlePrevTestimonials}
             aria-label="Depoimentos anteriores"
-            className="absolute left-0 sm:left-1 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white hover:bg-[#2B2566] text-[#2B2566] hover:text-[#F0B55E] border border-[#E2DCCF] shadow-[0_6px_24px_rgba(43,37,102,0.18)] transition-all duration-300 flex items-center justify-center cursor-pointer group"
+            className="absolute left-1 sm:left-2 lg:left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#2B2566] text-[#2B2566] hover:text-[#F0B55E] border border-[#E2DCCF] shadow-[0_8px_24px_rgba(43,37,102,0.14)] transition-all duration-300 flex items-center justify-center cursor-pointer group"
           >
-            <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6 transition-transform group-hover:-translate-x-0.5" />
+            <ChevronLeft className="h-5 w-5 transition-transform group-hover:-translate-x-0.5" />
           </button>
 
           {/* Flecha Lateral Direita */}
           <button
             onClick={handleNextTestimonials}
             aria-label="Próximos depoimentos"
-            className="absolute right-0 sm:right-1 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white hover:bg-[#2B2566] text-[#2B2566] hover:text-[#F0B55E] border border-[#E2DCCF] shadow-[0_6px_24px_rgba(43,37,102,0.18)] transition-all duration-300 flex items-center justify-center cursor-pointer group"
+            className="absolute right-1 sm:right-2 lg:right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#2B2566] text-[#2B2566] hover:text-[#F0B55E] border border-[#E2DCCF] shadow-[0_8px_24px_rgba(43,37,102,0.14)] transition-all duration-300 flex items-center justify-center cursor-pointer group"
           >
-            <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6 transition-transform group-hover:translate-x-0.5" />
+            <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
           </button>
 
-          {/* Container dos Cards: Carrossel no Mobile e Grid no Desktop */}
-          <div className="px-2 sm:px-10 md:px-12">
+          {/* Container dos Cards: Carrossel Horizontal no Mobile e Grid Editorial Equilibrado no Desktop */}
+          <div className="px-2 sm:px-12 lg:px-16">
             <div
-              className={`flex overflow-x-auto snap-x snap-mandatory gap-3 pb-3 -mx-2 px-2 scrollbar-none sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-4 xl:gap-5 transition-all duration-700 ease-in-out transform ${
-                isTestimonialsFading ? 'opacity-0 scale-[0.985]' : 'opacity-100 scale-100'
+              className={`flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 -mx-2 px-2 scrollbar-none sm:mx-auto sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:gap-6 transition-all duration-500 ease-in-out transform ${
+                testimonialGroups[testimonialGroupIndex].length === 2
+                  ? 'sm:grid-cols-2 max-w-5xl'
+                  : 'sm:grid-cols-2 lg:grid-cols-3 max-w-6xl'
+              } ${
+                isTestimonialsFading ? 'opacity-0 translate-y-1.5 scale-[0.99]' : 'opacity-100 translate-y-0 scale-100'
               }`}
             >
               {testimonialGroups[testimonialGroupIndex].map((item, idx) => (
-                <div key={item.id} className="w-[82vw] sm:w-auto shrink-0 snap-center sm:shrink">
+                <div key={item.id} className="w-[84vw] sm:w-auto shrink-0 snap-center sm:shrink">
                   <AstrologicalTestimonialCard
                     testimonial={item}
                     cardIndex={idx}
@@ -495,6 +495,25 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Indicadores Elegantes de Navegação */}
+          <div className="flex items-center justify-center gap-2.5 mt-9">
+            {testimonialGroups.map((_, idx) => {
+              const isActive = idx === testimonialGroupIndex;
+              return (
+                <button
+                  key={idx}
+                  onClick={() => changeTestimonialGroup(idx)}
+                  aria-label={`Ir para o grupo de depoimentos ${idx + 1}`}
+                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                    isActive
+                      ? 'w-9 bg-[#2B2566] shadow-[0_2px_10px_rgba(43,37,102,0.28)]'
+                      : 'w-2 bg-[#2B2566]/20 hover:bg-[#F0B55E]'
+                  }`}
+                />
+              );
+            })}
           </div>
         </div>
       </section>

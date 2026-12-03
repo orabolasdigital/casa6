@@ -1,9 +1,8 @@
 /**
  * @license
  * Casa 6 — Bianca Tofoli
- * Card de Depoimento com Adornos Astrológicos Exclusivos
- * Cada box possui um motivo cósmico diferente (Lua, Sol, Estrela Guia, Órbita Planetária),
- * marcas d'água astrais, cantoneiras douradas e acabamento de alta elegância.
+ * Card Editorial de Depoimento sobre Atendimentos (sem creditação pessoal)
+ * Acabamento sofisticado com motivos celestes sutis, cantoneiras douradas e tipografia editorial.
  */
 
 import React from 'react';
@@ -12,8 +11,8 @@ import { TestimonialItem } from '../../types';
 
 interface AstrologicalTestimonialCardProps {
   testimonial: TestimonialItem;
-  cardIndex: number; // 0, 1, 2, 3 dentro do grupo
-  groupIndex: number; // 0, 1, 2 (qual das 3 bolinhas)
+  cardIndex: number;
+  groupIndex: number;
 }
 
 export const AstrologicalTestimonialCard: React.FC<AstrologicalTestimonialCardProps> = ({
@@ -21,114 +20,92 @@ export const AstrologicalTestimonialCard: React.FC<AstrologicalTestimonialCardPr
   cardIndex,
   groupIndex
 }) => {
-  // 4 Temas Cósmicos distintos para cada um dos 4 cards do combo
-  const motifType = cardIndex % 4;
+  // Variação orgânica entre os 4 motivos celestes
+  const motifType = (groupIndex * 3 + cardIndex) % 4;
+  const isShortQuote = testimonial.content.length < 130;
 
-  // Paleta de acentos astrais sofisticados
   const getAccents = () => {
     switch (motifType) {
-      case 0: // TEMA LUA CRESCENTE (MÍSTICO & INTUITIVO)
+      case 0: // LUA CRESCENTE
         return {
-          symbolName: 'Lua Astral',
-          borderHover: 'hover:border-[#EFA63E]',
-          glowShadow: 'hover:shadow-[0_16px_36px_rgba(239,166,62,0.16)]',
-          badgeBg: 'bg-[#F4EFE6] text-[#B87314] border-[#E2DCCF]',
-          goldLine: 'from-transparent via-[#EFA63E]/60 to-transparent',
-          iconColor: 'text-[#EFA63E]',
+          borderHover: 'hover:border-[#EFA63E]/70',
+          glowShadow: 'hover:shadow-[0_20px_48px_rgba(43,37,102,0.10)]',
+          goldLine: 'from-transparent via-[#EFA63E]/55 to-transparent',
           svgMotif: (
-            /* Lua Crescente com Pequena Estrela */
-            <svg className="w-5 h-5 text-[#EFA63E]" viewBox="0 0 24 24" fill="currentColor">
+            <svg className="w-4 h-4 text-[#EFA63E]" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c2.88 0 5.49-1.22 7.33-3.18-4.83-.44-8.62-4.23-9.06-9.06C10.78 7.49 12 4.88 12 2z" />
               <path d="M19 4l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" />
             </svg>
           ),
           watermark: (
-            /* Órbita Lunar com Fases Sutis no Fundo */
-            <svg className="absolute -right-6 -bottom-6 w-36 h-36 opacity-7 pointer-events-none text-[#2B2566]" viewBox="0 0 100 100" fill="none">
+            <svg className="absolute -right-7 -bottom-7 w-40 h-40 opacity-[0.045] pointer-events-none text-[#2B2566]" viewBox="0 0 100 100" fill="none">
               <circle cx="50" cy="50" r="42" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" />
-              <circle cx="50" cy="8" r="4" fill="currentColor" />
-              <circle cx="92" cy="50" r="4" fill="currentColor" />
-              <circle cx="50" cy="92" r="4" fill="currentColor" />
-              <circle cx="8" cy="50" r="4" fill="currentColor" />
+              <circle cx="50" cy="8" r="3.5" fill="currentColor" />
+              <circle cx="92" cy="50" r="3.5" fill="currentColor" />
+              <circle cx="50" cy="92" r="3.5" fill="currentColor" />
+              <circle cx="8" cy="50" r="3.5" fill="currentColor" />
             </svg>
           )
         };
 
-      case 1: // TEMA SOL RADIANTE (VITALIDADE & CLAREZA)
+      case 1: // SOL RADIANTE
         return {
-          symbolName: 'Sol Cósmico',
-          borderHover: 'hover:border-[#F0B55E]',
-          glowShadow: 'hover:shadow-[0_16px_36px_rgba(240,181,94,0.18)]',
-          badgeBg: 'bg-[#FDF6E9] text-[#C9801C] border-[#F0B55E]/40',
-          goldLine: 'from-transparent via-[#F0B55E]/70 to-transparent',
-          iconColor: 'text-[#F0B55E]',
+          borderHover: 'hover:border-[#F0B55E]/80',
+          glowShadow: 'hover:shadow-[0_20px_48px_rgba(240,181,94,0.14)]',
+          goldLine: 'from-transparent via-[#F0B55E]/65 to-transparent',
           svgMotif: (
-            /* Sol com Raios de 8 Pontas */
-            <svg className="w-5 h-5 text-[#F0B55E]" viewBox="0 0 24 24" fill="currentColor">
+            <svg className="w-4 h-4 text-[#D99126]" viewBox="0 0 24 24" fill="currentColor">
               <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
           ),
           watermark: (
-            /* Mandala Solar Radiante */
-            <svg className="absolute -right-6 -bottom-6 w-36 h-36 opacity-7 pointer-events-none text-[#F0B55E]" viewBox="0 0 100 100" fill="none">
+            <svg className="absolute -right-7 -bottom-7 w-40 h-40 opacity-[0.06] pointer-events-none text-[#D99126]" viewBox="0 0 100 100" fill="none">
               <circle cx="50" cy="50" r="38" stroke="currentColor" strokeWidth="1.2" />
               <circle cx="50" cy="50" r="24" stroke="currentColor" strokeWidth="0.8" strokeDasharray="2 3" />
               <line x1="50" y1="5" x2="50" y2="95" stroke="currentColor" strokeWidth="0.6" />
               <line x1="5" y1="50" x2="95" y2="50" stroke="currentColor" strokeWidth="0.6" />
-              <line x1="18" y1="18" x2="82" y2="82" stroke="currentColor" strokeWidth="0.6" />
-              <line x1="18" y1="82" x2="82" y2="18" stroke="currentColor" strokeWidth="0.6" />
             </svg>
           )
         };
 
-      case 2: // TEMA ESTRELA POLAR / SÍRIUS (DIREÇÃO & SABEDORIA)
+      case 2: // ESTRELA GUIA
         return {
-          symbolName: 'Estrela Guia',
-          borderHover: 'hover:border-[#8C987F]',
-          glowShadow: 'hover:shadow-[0_16px_36px_rgba(140,152,127,0.18)]',
-          badgeBg: 'bg-[#F2F5F0] text-[#556348] border-[#8C987F]/30',
-          goldLine: 'from-transparent via-[#8C987F]/60 to-transparent',
-          iconColor: 'text-[#8C987F]',
+          borderHover: 'hover:border-[#8C987F]/70',
+          glowShadow: 'hover:shadow-[0_20px_48px_rgba(140,152,127,0.14)]',
+          goldLine: 'from-transparent via-[#8C987F]/55 to-transparent',
           svgMotif: (
-            /* Estrela Sirius de 8 Pontas */
-            <svg className="w-5 h-5 text-[#8C987F]" viewBox="0 0 24 24" fill="currentColor">
+            <svg className="w-4 h-4 text-[#738066]" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 1l2.5 7.5L22 11l-7.5 2.5L12 21l-2.5-7.5L2 11l7.5-2.5L12 1z" />
               <circle cx="12" cy="11" r="1.5" fill="#FFFFFF" />
             </svg>
           ),
           watermark: (
-            /* Mapa de Constelação Geométrica */
-            <svg className="absolute -right-6 -bottom-6 w-36 h-36 opacity-8 pointer-events-none text-[#8C987F]" viewBox="0 0 100 100" fill="none">
+            <svg className="absolute -right-7 -bottom-7 w-40 h-40 opacity-[0.06] pointer-events-none text-[#738066]" viewBox="0 0 100 100" fill="none">
               <polygon points="50,10 90,50 50,90 10,50" stroke="currentColor" strokeWidth="0.8" />
               <polygon points="50,22 78,50 50,78 22,50" stroke="currentColor" strokeWidth="0.5" strokeDasharray="2 2" />
-              <circle cx="50" cy="10" r="2.5" fill="currentColor" />
-              <circle cx="90" cy="50" r="2.5" fill="currentColor" />
-              <circle cx="50" cy="90" r="2.5" fill="currentColor" />
-              <circle cx="10" cy="50" r="2.5" fill="currentColor" />
+              <circle cx="50" cy="10" r="2.2" fill="currentColor" />
+              <circle cx="90" cy="50" r="2.2" fill="currentColor" />
+              <circle cx="50" cy="90" r="2.2" fill="currentColor" />
+              <circle cx="10" cy="50" r="2.2" fill="currentColor" />
             </svg>
           )
         };
 
-      case 3: // TEMA PLANETÁRIO / ÓRBITA CÓSMICA (HARMONIA & CICLOS)
+      case 3: // ÓRBITA CELESTE
       default:
         return {
-          symbolName: 'Órbita Celeste',
-          borderHover: 'hover:border-[#B87314]',
-          glowShadow: 'hover:shadow-[0_16px_36px_rgba(184,115,20,0.18)]',
-          badgeBg: 'bg-[#FAF3E5] text-[#9A5E0B] border-[#B87314]/30',
-          goldLine: 'from-transparent via-[#B87314]/60 to-transparent',
-          iconColor: 'text-[#B87314]',
+          borderHover: 'hover:border-[#C58A2B]/70',
+          glowShadow: 'hover:shadow-[0_20px_48px_rgba(184,115,20,0.13)]',
+          goldLine: 'from-transparent via-[#C58A2B]/55 to-transparent',
           svgMotif: (
-            /* Planeta Saturno com Anéis */
-            <svg className="w-5 h-5 text-[#B87314]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="12" cy="12" r="5" fill="currentColor" fillOpacity="0.25" />
+            <svg className="w-4 h-4 text-[#B87314]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <circle cx="12" cy="12" r="5" fill="currentColor" fillOpacity="0.22" />
               <ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-22 12 12)" strokeLinecap="round" />
             </svg>
           ),
           watermark: (
-            /* Órbitas Elípticas Concorrentes */
-            <svg className="absolute -right-6 -bottom-6 w-36 h-36 opacity-7 pointer-events-none text-[#2B2566]" viewBox="0 0 100 100" fill="none">
+            <svg className="absolute -right-7 -bottom-7 w-40 h-40 opacity-[0.05] pointer-events-none text-[#2B2566]" viewBox="0 0 100 100" fill="none">
               <ellipse cx="50" cy="50" rx="44" ry="24" transform="rotate(-30 50 50)" stroke="currentColor" strokeWidth="0.8" strokeDasharray="3 3" />
               <ellipse cx="50" cy="50" rx="44" ry="24" transform="rotate(30 50 50)" stroke="currentColor" strokeWidth="0.8" />
               <circle cx="50" cy="50" r="10" stroke="currentColor" strokeWidth="1" />
@@ -141,82 +118,73 @@ export const AstrologicalTestimonialCard: React.FC<AstrologicalTestimonialCardPr
   const accent = getAccents();
 
   return (
-    <div
-      className={`relative rounded-2xl bg-white text-[#2B2566] border border-[#E2DCCF] p-5 sm:p-5 lg:p-6 shadow-[0_4px_20px_rgba(43,37,102,0.05)] ${accent.borderHover} ${accent.glowShadow} transition-all duration-300 flex flex-col justify-between overflow-hidden group select-text h-full`}
+    <article
+      className={`relative rounded-[24px] bg-gradient-to-b from-white via-white to-[#FCF9F3] text-[#2B2566] border border-[#E5DEC9] px-6 py-7 sm:px-8 sm:py-8 shadow-[0_10px_34px_rgba(43,37,102,0.06)] ${accent.borderHover} ${accent.glowShadow} hover:-translate-y-1 transition-all duration-400 flex flex-col justify-between overflow-hidden group select-text h-full`}
     >
+      {/* Filete dourado superior super sutil */}
+      <div className="absolute top-0 inset-x-8 h-[2px] bg-gradient-to-r from-transparent via-[#F0B55E]/50 to-transparent opacity-60 group-hover:opacity-100 transition-opacity" />
+
       {/* Marca D'Água Astrológica de Fundo */}
       {accent.watermark}
 
-      {/* Cantoneira Dourada Astral Superior Esquerda */}
-      <div className="absolute top-2.5 left-2.5 pointer-events-none opacity-40 group-hover:opacity-100 transition-opacity">
-        <svg className="w-3.5 h-3.5 text-[#F0B55E]" viewBox="0 0 16 16" fill="none">
-          <path d="M1 9V1H9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-          <circle cx="1" cy="1" r="1" fill="currentColor" />
+      {/* Cantoneiras Douradas Delicadas */}
+      <div className="absolute top-3 left-3 pointer-events-none opacity-35 group-hover:opacity-85 transition-opacity">
+        <svg className="w-3.5 h-3.5 text-[#D99B38]" viewBox="0 0 16 16" fill="none">
+          <path d="M1 8V1H8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      </div>
+      <div className="absolute bottom-3 right-3 pointer-events-none opacity-35 group-hover:opacity-85 transition-opacity">
+        <svg className="w-3.5 h-3.5 text-[#D99B38]" viewBox="0 0 16 16" fill="none">
+          <path d="M15 8V15H8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
         </svg>
       </div>
 
-      {/* Cantoneira Dourada Astral Superior Direita */}
-      <div className="absolute top-2.5 right-2.5 pointer-events-none opacity-40 group-hover:opacity-100 transition-opacity">
-        <svg className="w-3.5 h-3.5 text-[#F0B55E]" viewBox="0 0 16 16" fill="none">
-          <path d="M15 9V1H7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-          <circle cx="15" cy="1" r="1" fill="currentColor" />
-        </svg>
-      </div>
-
-      {/* Topo do Card: Símbolo Cósmico Único + Badge do Atendimento + Tag de Grupo */}
-      <div className="space-y-3 relative z-10">
-        <div className="flex items-center justify-between gap-2">
-          {/* Símbolo Astrológico Adornado */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#FAF7F2] border border-[#E2DCCF] flex items-center justify-center shadow-xs group-hover:scale-110 transition-transform">
-              {accent.svgMotif}
-            </div>
-            {/* Texto ao lado do ícone na cor roxa/azul do sistema (#2B2566) */}
-            <span className="text-[10px] sm:text-[11px] uppercase font-bold tracking-wider text-[#2B2566] font-heading">
-              {accent.symbolName}
-            </span>
-          </div>
-
-          {/* Badge/Tag com Fundo Sólido Roxo (#2B2566) e Texto Dourado Claro */}
-          <span
-            className="text-[8.5px] sm:text-[9px] uppercase font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-[#2B2566] text-[#F5CA75] border border-[#2B2566] shadow-xs truncate max-w-[140px] sm:max-w-[170px]"
-          >
-            {testimonial.serviceTitle}
-          </span>
+      {/* Topo Minimalista: Emblema Celeste + 5 Estrelas */}
+      <div className="relative z-10 flex items-center justify-between gap-3 mb-5">
+        <div className="w-9 h-9 rounded-full bg-[#FAF6EE] border border-[#E7DEC9] flex items-center justify-center shadow-[0_2px_10px_rgba(43,37,102,0.04)] group-hover:scale-105 transition-transform">
+          {accent.svgMotif}
         </div>
 
-        {/* Linha Fina Dourada com Estrelinha de Divisão */}
-        <div className="relative py-0.5">
-          <div className={`h-px w-full bg-gradient-to-r ${accent.goldLine}`} />
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-2 text-[9px] text-[#F0B55E] select-none">
-            ✦
-          </div>
-        </div>
-
-        {/* Texto do Depoimento com Aspas e Tipografia Editorial na Cor Roxa Padrão */}
-        <p className="font-heading italic text-xs sm:text-[13px] text-[#2B2566] leading-relaxed pt-0.5">
-          “{testimonial.content}”
-        </p>
-      </div>
-
-      {/* Rodapé do Card: Linha Dourada, Identificação Anônima Elegante e 5 Estrelas */}
-      <div className="pt-4 border-t border-[#EFEAE1] flex items-center justify-between relative z-10 mt-4">
-        <div className="space-y-0.5">
-          <span className="font-heading font-bold text-xs text-[#2B2566] block">
-            {testimonial.authorName}
-          </span>
-          <span className="text-[10px] text-[#8C987F] block">
-            Depoimento Verificado • Casa 6
-          </span>
-        </div>
-
-        {/* Avaliação em 5 Estrelas Douradas */}
-        <div className="flex items-center gap-0.5 text-[#F0B55E]">
+        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FAF6EE]/90 border border-[#ECE4D2]">
           {[...Array(5)].map((_, i) => (
             <Star key={i} className="w-3 h-3 fill-[#F0B55E] text-[#F0B55E]" />
           ))}
         </div>
       </div>
-    </div>
+
+      {/* Corpo Editorial do Relato Original */}
+      <div className={`relative z-10 flex-1 flex flex-col ${isShortQuote ? 'justify-center py-3' : 'justify-start'}`}>
+        <span
+          aria-hidden="true"
+          className="font-heading text-4xl sm:text-5xl leading-none text-[#F0B55E]/45 select-none -mb-2 block"
+        >
+          “
+        </span>
+        <p
+          className={`font-heading italic text-[#2B2566] ${
+            isShortQuote
+              ? 'text-[16px] sm:text-[18px] leading-[1.7] text-center px-1'
+              : 'text-[13.5px] sm:text-[14.5px] leading-[1.78]'
+          }`}
+        >
+          {testimonial.content}
+        </p>
+      </div>
+
+      {/* Rodapé Limpo e Elegante (sem nome ou identificação de pessoa) */}
+      <div className="relative z-10 pt-5 mt-5">
+        <div className="relative mb-3.5">
+          <div className={`h-px w-full bg-gradient-to-r ${accent.goldLine}`} />
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#FCF9F3] px-2 text-[9px] text-[#EFA63E] select-none">
+            ✦
+          </div>
+        </div>
+        <div className="flex items-center justify-center">
+          <span className="text-[10px] uppercase tracking-[0.22em] font-semibold text-[#7A846F]">
+            {testimonial.serviceTitle}
+          </span>
+        </div>
+      </div>
+    </article>
   );
 };

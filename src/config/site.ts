@@ -214,99 +214,78 @@ export const OFFICIAL_EXPERIENCES: ExperienceItem[] = [
 ];
 
 /**
- * Depoimentos Testemunhais Oficiais (Carrossel Lento)
- * Feedbacks reais recebidos de consulentes e membros da Patota Astral (com anonimato preservado)
+ * Depoimentos Testemunhais Oficiais de Atendimento (Carrossel da Home)
+ * Relatos originais reais sobre os atendimentos com Bianca Tofoli (sem creditação de nome)
  */
 export const OFFICIAL_TESTIMONIALS: TestimonialItem[] = [
   {
     id: 'depoimento-1',
-    authorName: 'Membro da Patota Astral',
-    serviceTitle: 'Patota Astral • Guia Diário',
-    content: 'A Patota Astral faz toda a diferença na minha vida! As previsões me ajudam a entender melhor os desafios e oportunidades que surgem. É como ter um guia sempre à mão para navegar pelas mudanças e decisões.',
+    authorName: '',
+    serviceTitle: 'Atendimento • Bianca Tofoli',
+    content: 'Adorei o atendimento, clareza como as informações foram passadas e achei que tudo fez muito sentido. Tanto do ponto de vista de personalidade como os pontos de cura que precisam ser trabalhados.',
     isFeatured: true
   },
   {
     id: 'depoimento-2',
-    authorName: 'Consulente de Mapa & Trânsitos',
-    serviceTitle: 'Mapa Astral & Trânsitos',
-    content: 'Tudo o que você falou e descreveu faz todo sentido perfeitamente, é como se soubesse tudo o que estou vivendo e sentindo. Você é muito incrível no que faz! Anos atrás você fez meu mapa e foi tão incrível quanto agora.',
+    authorName: '',
+    serviceTitle: 'Atendimento • Bianca Tofoli',
+    content: 'Foi maravilhoso, trouxe uma paz, recebendo a orientação, clareando as ideias.',
     isFeatured: true
   },
   {
     id: 'depoimento-3',
-    authorName: 'Membro da Patota Astral',
-    serviceTitle: 'Patota Astral • Rotina & Acolhimento',
-    content: 'Na maior parte dos dias é o primeiro "bom dia" que escuto e só de ouvir já me acolho e me sinto acolhida. Hoje faz parte da minha rotina até para conseguir me organizar e me preparar para o dia.',
+    authorName: '',
+    serviceTitle: 'Atendimento • Bianca Tofoli',
+    content: 'Foi perfeito! Eu amei demais!! Muita coisa fez sentido, muita mesmo. É uma orientação incrível para entender melhor meu ano, emoções e tudo mais. Consigo entender o que estou passando e direcionar meus esforços. Recomendo DEMAIS!',
     isFeatured: true
   },
   {
     id: 'depoimento-4',
-    authorName: 'Consulente de Revolução Solar',
-    serviceTitle: 'Revolução Solar & Patota',
-    content: 'Os áudios da Patota fazem muita diferença no dia a dia! Ainda mais que fiz a Revolução Solar com você: sempre que comenta algo nos áudios, corro no meu PDF para ler mais. É incrível a conexão!',
+    authorName: '',
+    serviceTitle: 'Atendimento • Bianca Tofoli',
+    content: 'Foi incrível e esclarecedor. Me fez entender muito melhor sobre tudo que tem acontecido e os caminhos que tenho escolhido. Me sinto pronta para viver esse novo ciclo.',
     isFeatured: true
   },
   {
     id: 'depoimento-5',
-    authorName: 'Membro da Patota Astral',
-    serviceTitle: 'Patota Astral • Clareza & Direção',
-    content: 'É um privilégio fazer parte da Patota Astral! Nos sentimos acolhidos e ancorados pelos astros através de previsões repletas de verdade e amor. Seus áudios me ajudam a dar o tom para minha semana e tirar o melhor proveito dos desafios.',
+    authorName: '',
+    serviceTitle: 'Atendimento • Bianca Tofoli',
+    content: 'Geeeente eu amei meu atendimento, super #clareou, pra mim, foi revelador, pois tudo que foi dito durante a consulta eu ja estava colocando uma boa parte em pratica, então fiquei muuuuuito feliz, pois só mostrou que estou no caminho certo uhuhuhu, as orientações e dicas passadas pela Bianca, vão me ajudar muuuuito a explorar alguns pontos que tenho dificuldades, fora que é tudo explicadinho, não tem como entender gente, sério. Foi uma experiência incrivel fazer minha 1ºrevolução , quero fazer todo ano agora, tenho um entendimento superficial sobre astrologia, porém me surpreendi positivamente com o meu ano de 2024 graça a Deus, agora é mão na massa e aguardar a colheita.',
     isFeatured: true
   },
   {
     id: 'depoimento-6',
-    authorName: 'Consulente Casa 6',
-    serviceTitle: 'Acolhimento & Respiração',
-    content: 'Começou a bater ansiedade e corri na Patota Astral, entendi tudo e respirei! É impressionante como suas orientações trazem calma imediata e colocam a gente no centro.',
+    authorName: '',
+    serviceTitle: 'Atendimento • Bianca Tofoli',
+    content: 'Obrigada Bianca por esse mergulho de auto conhecimento tão rico e obrigada pelo carinho e dedicação 🩷 Parabéns pelo seu trabalho. Que você possa brilhar sempre ☀️ Nunca duvide do seu trabalho porque você é muito boa no que faz 🍀',
     isFeatured: true
   },
   {
     id: 'depoimento-7',
-    authorName: 'Membro da Comunidade',
-    serviceTitle: 'Orientação Diária Real',
-    content: 'Ainda bem que temos você para nos auxiliar a dar uma equilibrada, senão teríamos pirado e causado estrago em algumas situações. Obrigada Bibi, a Patota salva os nossos dias!',
+    authorName: '',
+    serviceTitle: 'Atendimento • Bianca Tofoli',
+    content: 'Eu achei o atendimento maravilhoso, bem estruturado com começo meio e fim. Bem didático e visual. Organizar a mensagem a ser passada é muito importante e fazer a seleção do que precisa ser dito é de grande responsabilidade também. Considero o meu atendimento um verdadeiro sucesso e foi feito com muita cautela, leveza e nitidamente com carinho. Outro ponto positivo foram as trocas durante o atendimento, ter um espaço de fala com uma escuta ativa do lado da Bianca faz TODA a diferença. Isso torna o atendimento mais colaborativo e me senti muito acolhida.',
     isFeatured: true
   },
   {
     id: 'depoimento-8',
-    authorName: 'Membro da Patota Astral',
-    serviceTitle: 'Patota Astral • Conhecimento & Cura',
-    content: 'A reflexão de hoje foi sensacional! Essa Patota Astral é cura, é conhecimento, é vida! Gratidão por sua vida e por todo o conhecimento que você compartilha com tanto amor.',
+    authorName: '',
+    serviceTitle: 'Atendimento • Bianca Tofoli',
+    content: 'Eu sou suspeita porque vejo autoconhecimento como investimento há muitos anos, mas a Bianca é muito dedicada e traz muita clareza e passa confiança na informação que ela dá. Eu sinto e senti no dia que Muita coisa que aprendi sobre mim nessa consulta vai mudar a minha vida em vários sentidos!!',
     isFeatured: true
   },
   {
     id: 'depoimento-9',
-    authorName: 'Consulente Casa 6',
-    serviceTitle: 'Acolhimento & Autocompaixão',
-    content: 'Durante as etapas do processo eu me apegava muito às suas dicas e áudios na Patota. Sempre me lembrava das suas recomendações para seguir vibrando alto e ter mais compaixão com meus sentimentos em períodos difíceis.',
+    authorName: '',
+    serviceTitle: 'Atendimento • Bianca Tofoli',
+    content: 'Eu fiquei abismada com tanta clareza de como foi minha vida até aqui e como poderá ser, as orientações foram ótimas e ficou muito claro pra mim o poder do autoconhecimento.',
     isFeatured: true
   },
   {
     id: 'depoimento-10',
-    authorName: 'Membro da Comunidade',
-    serviceTitle: 'Inspiração Diária',
-    content: 'Você é tão necessária! Você não faz ideia do quanto seus conteúdos me ajudam diariamente. Parece que meu dia só se inicia de verdade depois dos seus áudios e previsões! Obrigada por tanto.',
-    isFeatured: true
-  },
-  {
-    id: 'depoimento-11',
-    authorName: 'Membro da Patota Astral',
-    serviceTitle: 'Patota Astral • Energia do Dia',
-    content: 'A Patota Astral já faz parte das minhas manhãs. Fico sabendo sobre a energia do dia e isso dá uma boa consciência do que pode acontecer pra gente já ficar atento e até aproveitar melhor os momentos. Suas explicações são muito claras!',
-    isFeatured: true
-  },
-  {
-    id: 'depoimento-12',
-    authorName: 'Membro da Comunidade',
-    serviceTitle: 'Comunidade Patota Astral',
-    content: 'Sua Patota é um cristal, Bibi! Amo fazer parte dela, me sinto conectada e amparada todos os dias.',
-    isFeatured: true
-  },
-  {
-    id: 'depoimento-13',
-    authorName: 'Membro da Patota Astral',
-    serviceTitle: 'Direcionamento & Luz',
-    content: 'Parabéns à minha predileta e dedicada astróloga, que ilumina e direciona meus dias na Patota! Você é luz na nossa rotina.',
+    authorName: '',
+    serviceTitle: 'Atendimento • Bianca Tofoli',
+    content: 'Sem dúvida alguma teve mais autoconhecimento e orientação para seguir minha vida.',
     isFeatured: true
   }
 ];
