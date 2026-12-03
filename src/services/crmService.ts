@@ -324,18 +324,18 @@ export function calculatePatotaSubscriptionState(contact: CRMContactDetail): Pat
     daysRemaining = Math.ceil((expiresDate.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24));
   }
 
-  // 3. Status da Assinatura (Comprou / A Vencer / Vencido / Cancelado)
+  // 3. Status da Assinatura (Assinado / A Vencer / Vencida / Cancelada)
   let statusCode: PatotaPlanStatusCode = 'comprado';
-  let statusLabel = isBonificado ? 'Bonificado' : 'Comprou';
+  let statusLabel = isBonificado ? 'Bonificado' : 'Assinado';
   let statusBadgeClass = 'bg-emerald-100 text-emerald-800 border border-emerald-300';
 
   if (contact.patotaStatus === 'Inativo') {
     statusCode = 'cancelado';
-    statusLabel = 'Cancelado';
+    statusLabel = 'Cancelada';
     statusBadgeClass = 'bg-rose-100 text-rose-800 border border-rose-300';
   } else if (!isBonificado && daysRemaining !== null && daysRemaining <= 0) {
     statusCode = 'vencido';
-    statusLabel = 'Vencido';
+    statusLabel = 'Vencida';
     statusBadgeClass = 'bg-orange-100 text-orange-800 border border-orange-300';
   } else if (!isBonificado && daysRemaining !== null && daysRemaining <= 15) {
     statusCode = 'a_vencer';
@@ -343,31 +343,22 @@ export function calculatePatotaSubscriptionState(contact: CRMContactDetail): Pat
     statusBadgeClass = 'bg-amber-100 text-amber-900 border border-amber-300';
   }
 
-  // 4. Texto da Contagem Regressiva
+  // 4. Cronômetro da Contagem Regressiva (quando concluir, exibe "Vencido")
   let countdownText = '—';
   let countdownClass = 'text-[#22205A]';
 
   if (statusCode === 'cancelado') {
-    countdownText = 'Plano cancelado';
-    countdownClass = 'text-rose-700';
-  } else if (isBonificado) {
-    countdownText = 'Bonificado (sem prazo)';
-    countdownClass = 'text-purple-800';
-  } else if (daysRemaining === null) {
-    countdownText = 'Sem data de compra';
-    countdownClass = 'text-[#8C87A3]';
-  } else if (daysRemaining < 0) {
-    const overdue = Math.abs(daysRemaining);
-    if (overdue >= 60) {
-      const mOver = Math.floor(overdue / 30);
-      countdownText = `Vencido há ${mOver} ${mOver === 1 ? 'mês' : 'meses'}`;
-    } else {
-      countdownText = `Vencido há ${overdue} dia${overdue === 1 ? '' : 's'}`;
-    }
+    countdownText = 'Vencido';
     countdownClass = 'text-rose-700 font-bold';
-  } else if (daysRemaining === 0) {
-    countdownText = 'Vence hoje';
-    countdownClass = 'text-orange-700 font-bold';
+  } else if (isBonificado) {
+    countdownText = 'Bonificado';
+    countdownClass = 'text-purple-800 font-semibold';
+  } else if (daysRemaining === null) {
+    countdownText = 'Sem data';
+    countdownClass = 'text-[#8C87A3]';
+  } else if (daysRemaining <= 0) {
+    countdownText = 'Vencido';
+    countdownClass = 'text-rose-700 font-bold';
   } else if (daysRemaining <= 15) {
     countdownText = `Falta${daysRemaining === 1 ? '' : 'm'} ${daysRemaining} dia${daysRemaining === 1 ? '' : 's'}`;
     countdownClass = 'text-amber-800 font-bold';

@@ -44,7 +44,8 @@ import {
   Share2,
   ShoppingBag,
   CreditCard,
-  UserMinus
+  UserMinus,
+  Timer
 } from 'lucide-react';
 import {
   CRMContactDetail,
@@ -529,12 +530,12 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
         'WhatsApp',
         'E-mail',
         'Data de Nascimento',
-        'Status',
-        'Compra',
+        'Assinatura',
+        'Vigência',
         'Plano',
         'Contagem',
-        'Tag Tempo no Grupo',
-        'Acesso Grupo VIP'
+        'Status',
+        'Grupo'
       ];
       rows = sortedContacts.map((c) => {
         const sub = calculatePatotaSubscriptionState(c);
@@ -805,7 +806,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
               <>Visualização limpa com coluna inicial <strong>Cadastro</strong> e pontos essenciais: <strong>Sol ☉, Lua ☽ e Ascendente</strong>.</>
             )}
             {activeSubTab === 'patota' && (
-              <>Gestão de membros do grupo VIP, data de <strong>Compra</strong>, <strong>Contagem</strong> regressiva do plano e controle de acesso ao grupo.</>
+              <>Gestão de membros do grupo VIP: <strong>Assinatura</strong>, <strong>Vigência</strong>, <strong>Contagem</strong> regressiva, <strong>Status</strong> e <strong>Grupo</strong>.</>
             )}
             {activeSubTab === 'bussola' && (
               <>Membros ativos da Patota com mais de <strong>1 ano de jornada</strong> e dados de nascimento completos (data, horário, cidade e UF).</>
@@ -1148,22 +1149,22 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
             {activeSubTab === 'patota' && (
               <>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[#68638C] font-semibold text-[11px]">Status:</span>
+                  <span className="text-[#68638C] font-semibold text-[11px]">Assinatura:</span>
                   <select
                     value={patotaFilter}
                     onChange={(e) => setPatotaFilter(e.target.value)}
                     className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 text-[#22205A] text-xs focus:outline-none"
                   >
-                    <option value="all">Todos os Status</option>
-                    <option value="comprado">Comprou (Vigente)</option>
+                    <option value="all">Todas</option>
+                    <option value="comprado">Assinado (Ativa)</option>
                     <option value="a_vencer">A Vencer (≤ 15 dias)</option>
-                    <option value="vencido">Vencido</option>
-                    <option value="cancelado">Cancelado</option>
+                    <option value="vencido">Vencida</option>
+                    <option value="cancelado">Cancelada</option>
                   </select>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[#D99426] font-bold text-[11px]">Tempo no Grupo:</span>
+                  <span className="text-[#D99426] font-bold text-[11px]">Status:</span>
                   <select
                     value={patotaMilestoneFilter}
                     onChange={(e) => setPatotaMilestoneFilter(e.target.value)}
@@ -1179,7 +1180,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="text-emerald-700 font-bold text-[11px]">Acesso Grupo:</span>
+                  <span className="text-emerald-700 font-bold text-[11px]">Grupo:</span>
                   <select
                     value={patotaWhatsAppFilter}
                     onChange={(e) => setPatotaWhatsAppFilter(e.target.value)}
@@ -1447,41 +1448,49 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                       </div>
                     </th>
 
-                    {/* Status da Patota (Comprou / A Vencer / Vencido / Cancelado) */}
+                    {/* Assinatura (Assinado / A Vencer / Vencida / Cancelada) */}
                     <th
                       onClick={() => toggleSort('patotaStatus')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[120px]"
+                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[115px]"
                     >
                       <div className="flex items-center justify-between">
-                        <span>Status</span>
+                        <span>Assinatura</span>
                         {sortColumn === 'patotaStatus' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
-                    {/* Compra (Data de cadastro da compra + Plano) */}
+                    {/* Vigência (Data de assinatura/cadastro + Plano) */}
                     <th
                       onClick={() => toggleSort('clienteDesde')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[135px]"
+                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[130px]"
                     >
                       <div className="flex items-center justify-between">
-                        <span>Compra</span>
+                        <span>Vigência</span>
                         {sortColumn === 'clienteDesde' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
-                    {/* Contagem Regressiva do Plano + Tag de Tempo no Grupo */}
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-amber-50/70 whitespace-nowrap min-w-[230px]">
+                    {/* Contagem (Cronômetro regressivo do período / Vencido ao concluir) */}
+                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-amber-50/70 whitespace-nowrap min-w-[155px]">
                       <div className="flex items-center gap-1.5 text-[#22205A]">
-                        <Clock className="h-3.5 w-3.5 text-[#D99426]" />
+                        <Timer className="h-3.5 w-3.5 text-[#D99426]" />
                         <span>Contagem</span>
                       </div>
                     </th>
 
-                    {/* Acesso ao Grupo VIP (Ingressar / No Grupo / Renovar) */}
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-emerald-50/70 whitespace-nowrap min-w-[145px] text-center">
+                    {/* Status (Apenas tags de tempo no grupo: 1 Mês, 3 Meses, 6 Meses, 12 Meses) */}
+                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-purple-50/50 whitespace-nowrap min-w-[125px] text-center">
+                      <div className="flex items-center justify-center gap-1.5 text-[#22205A]">
+                        <Award className="h-3.5 w-3.5 text-[#7C3AED]" />
+                        <span>Status</span>
+                      </div>
+                    </th>
+
+                    {/* Grupo (Ingressar / No Grupo / Renovar) */}
+                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-emerald-50/70 whitespace-nowrap min-w-[130px] text-center">
                       <div className="flex items-center justify-center gap-1.5 text-emerald-900">
                         <Send className="h-3.5 w-3.5 text-emerald-700" />
-                        <span>Acesso Grupo VIP</span>
+                        <span>Grupo</span>
                       </div>
                     </th>
                   </>
@@ -1761,7 +1770,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                           {contact.dataNascimento || '—'}
                         </td>
 
-                        {/* Status: Comprou / A Vencer / Vencido / Cancelado */}
+                        {/* Assinatura: Assinado / A Vencer / Vencida / Cancelada */}
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC] whitespace-nowrap">
                           <span
                             className={`inline-flex items-center text-[10px] font-bold px-2.5 py-0.5 rounded-full ${patotaSub.statusBadgeClass}`}
@@ -1770,7 +1779,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                           </span>
                         </td>
 
-                        {/* Compra (Data de cadastro da compra + Plano escolhido) */}
+                        {/* Vigência (Data de assinatura/cadastro + Plano escolhido) */}
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC] whitespace-nowrap">
                           <div className="flex flex-col gap-0.5">
                             <span className="font-mono font-semibold text-[#22205A]">
@@ -1782,15 +1791,24 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                           </div>
                         </td>
 
-                        {/* Contagem (Regressiva do plano + Tag de permanência: 1m, 3m, 6m, 12m) */}
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] bg-amber-50/30">
-                          <div className="flex items-center gap-2 flex-wrap">
+                        {/* Contagem (Cronômetro regressivo do período — exibe Vencido ao concluir) */}
+                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] bg-amber-50/30 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <Timer
+                              className={`h-3.5 w-3.5 shrink-0 ${
+                                patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado'
+                                  ? 'text-rose-600'
+                                  : patotaSub.statusCode === 'a_vencer'
+                                  ? 'text-amber-600'
+                                  : 'text-[#D99426]'
+                              }`}
+                            />
                             <div className="flex flex-col">
                               <span
                                 title={
                                   patotaSub.expiresAtFormatted
-                                    ? `Vencimento previsto: ${patotaSub.expiresAtFormatted} | No grupo há ${patotaSub.elapsedText}`
-                                    : `No grupo há ${patotaSub.elapsedText}`
+                                    ? `Vigência até ${patotaSub.expiresAtFormatted}`
+                                    : undefined
                                 }
                                 className={`text-xs whitespace-nowrap ${patotaSub.countdownClass}`}
                               >
@@ -1802,28 +1820,33 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                                 </span>
                               )}
                             </div>
-
-                            {patotaSub.tenureTag && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleOpenWhatsApp(
-                                    contact.whatsapp,
-                                    contact.apelido || contact.nome,
-                                    patotaSub.tenureTag?.greetingMessage
-                                  );
-                                }}
-                                title={`No grupo há ${patotaSub.elapsedText}. Clique para parabenizar no WhatsApp!`}
-                                className={`text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap cursor-pointer hover:brightness-95 transition-all ${patotaSub.tenureTag.badgeClass}`}
-                              >
-                                {patotaSub.tenureTag.label}
-                              </button>
-                            )}
                           </div>
                         </td>
 
-                        {/* Acesso ao Grupo VIP: Renovar | Ingressar | No Grupo */}
+                        {/* Status (Apenas as tags de tempo no grupo: 1 Mês, 3 Meses, 6 Meses, 12 Meses) */}
+                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] bg-purple-50/20 text-center whitespace-nowrap">
+                          {patotaSub.tenureTag ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenWhatsApp(
+                                  contact.whatsapp,
+                                  contact.apelido || contact.nome,
+                                  patotaSub.tenureTag?.greetingMessage
+                                );
+                              }}
+                              title={`No grupo há ${patotaSub.elapsedText}. Clique para parabenizar no WhatsApp!`}
+                              className={`text-[10px] px-2.5 py-0.5 rounded-full whitespace-nowrap cursor-pointer hover:brightness-95 transition-all ${patotaSub.tenureTag.badgeClass}`}
+                            >
+                              {patotaSub.tenureTag.label}
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-[#8C87A3]">—</span>
+                          )}
+                        </td>
+
+                        {/* Grupo: Renovar | Ingressar | No Grupo */}
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC] text-center bg-emerald-50/20 whitespace-nowrap">
                           <button
                             onClick={(e) => {
