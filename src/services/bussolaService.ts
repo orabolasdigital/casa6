@@ -14,6 +14,8 @@
  * 7. Trava rígida de Limite de Caracteres e Estrutura Visual antes de gravar
  */
 
+import { collection, doc, setDoc, deleteDoc, writeBatch, onSnapshot } from 'firebase/firestore';
+import { db, isFirebaseReady } from './firebase';
 import bussolaTransitosData from '../data/bussola_transitos.json';
 import bussolaTextosBaseData from '../data/bussola_textos_base.json';
 import { CRMContactDetail } from './crmService';
@@ -103,6 +105,8 @@ export const BUSSOLA_LIMITS = {
 
 const LOCAL_STORAGE_TRANSITOS = 'casa6_bussola_transitos';
 const LOCAL_STORAGE_ITENS = 'casa6_bussola_itens';
+const FIRESTORE_BUSSOLA_TRANSITOS = 'bussola_transitos';
+const FIRESTORE_BUSSOLA_ITENS = 'bussola_itens';
 
 const ZODIAC_SIGNS = [
   'Áries',
@@ -561,49 +565,298 @@ function fitShortTextToRange(text: string, min: number, max: number, endChar: '.
   return `${cut.slice(0, sp).replace(/[,;:\s]+$/, '')}${endChar}`;
 }
 
+function stripUndefined<T extends Record<string, any>>(obj: T): T {
+  const clean: Record<string, any> = {};
+  Object.keys(obj).forEach((key) => {
+    if (obj[key] !== undefined) {
+      clean[key] = obj[key];
+    }
+  });
+  return clean as T;
+}
+
+function transitDocId(competencia: string): string {
+  return (competencia || '00_0000').replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+function normalizeClientKey(name?: string): string {
+  return (name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getBussolaCanonicalKey(item: Pick<BussolaItem, 'tipo' | 'competencia' | 'nomeCliente' | 'clienteId'>): string {
+  const tipo = item.tipo || 'pessoal';
+  const comp = (item.competencia || '').trim();
+  const normName = normalizeClientKey(item.nomeCliente);
+  if (normName) {
+    return `${tipo}__${comp}__name:${normName}`;
+  }
+  return `${tipo}__${comp}__cid:${item.clienteId || 'unknown'}`;
+}
+
+function normalizeBussolaItemRecord(raw: any): BussolaItem {
+  return {
+    ...raw,
+    tipo: (raw.tipo || 'pessoal') as BussolaType,
+    gerarStatus: raw.gerarStatus || 'gerado',
+    focoMensal:
+      raw.focoMensal ||
+      (raw.focoPrimeiraQuinzena && raw.focoSegundaQuinzena
+        ? `${raw.focoPrimeiraQuinzena} ${raw.focoSegundaQuinzena}`
+        : raw.focoPrimeiraQuinzena || '')
+  } as BussolaItem;
+}
+
+function sortTransitosList(list: AstrologicalTransitMonth[]): AstrologicalTransitMonth[] {
+  return [...list].sort((a, b) => {
+    if (a.ano !== b.ano) return a.ano - b.ano;
+    return a.mes - b.mes;
+  });
+}
+
 /**
- * Recupera lista de Trânsitos Astrológicos (armazenamento persistente com fallback do CSV/JSON)
+ * Desduplica registros da mesma pessoa na mesma competência e tipo de Bússola,
+ * preservando datas de envio já realizadas e preferindo o registro mais atualizado / vinculado ao CRM.
+ */
+export function deduplicateBussolaItems(items: BussolaItem[]): {
+  unique: BussolaItem[];
+  duplicateIds: string[];
+} {
+  const byKey = new Map<string, BussolaItem>();
+  const duplicateIds: string[] = [];
+
+  for (const raw of items) {
+    const item = normalizeBussolaItemRecord(raw);
+    const key = getBussolaCanonicalKey(item);
+    const existing = byKey.get(key);
+
+    if (!existing) {
+      byKey.set(key, item);
+      continue;
+    }
+
+    const existingTs = existing.updatedAt ? Date.parse(existing.updatedAt) || 0 : 0;
+    const candidateTs = item.updatedAt ? Date.parse(item.updatedAt) || 0 : 0;
+
+    // Preferir registro mais recente; em empate, preferir o que possui clienteId vinculado ao CRM
+    const candidateWins =
+      candidateTs > existingTs ||
+      (candidateTs === existingTs && Boolean(item.clienteId) && !existing.clienteId);
+
+    const winner = candidateWins ? { ...item } : { ...existing };
+    const loser = candidateWins ? existing : item;
+
+    // Preservar histórico de envios e vínculo com CRM de qualquer uma das cópias
+    if (!winner.dataEnvioWhatsapp && loser.dataEnvioWhatsapp) {
+      winner.dataEnvioWhatsapp = loser.dataEnvioWhatsapp;
+    }
+    if (!winner.dataEnvioEmail && loser.dataEnvioEmail) {
+      winner.dataEnvioEmail = loser.dataEnvioEmail;
+    }
+    if (!winner.clienteId && loser.clienteId) {
+      winner.clienteId = loser.clienteId;
+    }
+    if (!winner.whatsapp && loser.whatsapp) {
+      winner.whatsapp = loser.whatsapp;
+    }
+    if (!winner.email && loser.email) {
+      winner.email = loser.email;
+    }
+
+    if (loser.id && loser.id !== winner.id) {
+      duplicateIds.push(loser.id);
+    }
+    byKey.set(key, winner);
+  }
+
+  const unique = Array.from(byKey.values()).sort((a, b) =>
+    (a.nomeCliente || '').localeCompare(b.nomeCliente || '', 'pt-BR')
+  );
+
+  return { unique, duplicateIds };
+}
+
+function sanitizeBussolaItem(item: BussolaItem): BussolaItem {
+  const cleanCuidados = (item.cuidados || '')
+    .split('\n')
+    .map((l) => stripListPrefixes(l))
+    .filter(Boolean)
+    .join('\n');
+
+  const cleanDirecionamento = (item.direcionamentoPratico || '')
+    .split('\n')
+    .map((l) => stripListPrefixes(l))
+    .filter(Boolean)
+    .join('\n');
+
+  const cleanPalavra = (item.palavraOrdem || 'Clareza').trim().split(/\s+/)[0] || 'Clareza';
+
+  return {
+    ...item,
+    tipo: (item.tipo || 'pessoal') as BussolaType,
+    focoMensal: (item.focoMensal || '').trim(),
+    cuidados: cleanCuidados,
+    direcionamentoPratico: cleanDirecionamento,
+    palavraOrdem: cleanPalavra,
+    updatedAt: new Date().toISOString()
+  };
+}
+
+/**
+ * Recupera lista de Trânsitos Astrológicos (cache local com fallback do JSON oficial)
  */
 export function getBussolaTransitosList(): AstrologicalTransitMonth[] {
   if (typeof window !== 'undefined') {
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_TRANSITOS);
       if (stored) {
-        return JSON.parse(stored);
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return sortTransitosList(parsed);
+        }
       }
     } catch (e) {
       console.warn('Erro ao ler trânsitos do localStorage:', e);
     }
   }
-  return (bussolaTransitosData as any[]).map((t) => ({
-    ...t,
-    interpretacaoMes: t.interpretacaoMes || t.primeiraQuinzena || t.aspectosRaw || ''
-  })) as AstrologicalTransitMonth[];
+  return sortTransitosList(
+    (bussolaTransitosData as any[]).map((t) => ({
+      ...t,
+      interpretacaoMes: t.interpretacaoMes || t.primeiraQuinzena || t.aspectosRaw || ''
+    })) as AstrologicalTransitMonth[]
+  );
 }
 
 /**
- * Salva ou atualiza um mês de Trânsitos Astrológicos
+ * Salva ou atualiza um mês de Trânsitos Astrológicos (localStorage + Firestore em tempo real)
  */
 export function saveBussolaTransit(transit: AstrologicalTransitMonth): AstrologicalTransitMonth[] {
   const current = getBussolaTransitosList();
   const index = current.findIndex((t) => t.competencia === transit.competencia);
+  const record: AstrologicalTransitMonth = {
+    ...transit,
+    interpretacaoMes:
+      transit.interpretacaoMes ||
+      [transit.primeiraQuinzena || '', transit.segundaQuinzena || ''].filter(Boolean).join('\n\n')
+  };
   let updated: AstrologicalTransitMonth[];
 
   if (index >= 0) {
     updated = [...current];
-    updated[index] = { ...transit };
+    updated[index] = record;
   } else {
-    updated = [transit, ...current];
+    updated = [record, ...current];
   }
+
+  updated = sortTransitosList(updated);
 
   if (typeof window !== 'undefined') {
     localStorage.setItem(LOCAL_STORAGE_TRANSITOS, JSON.stringify(updated));
   }
+
+  if (isFirebaseReady && db) {
+    const docId = transitDocId(record.competencia);
+    setDoc(
+      doc(db, FIRESTORE_BUSSOLA_TRANSITOS, docId),
+      stripUndefined({ ...record, updatedAt: new Date().toISOString() }),
+      { merge: true }
+    ).catch((err) => {
+      console.warn('[BussolaService] Erro ao sincronizar trânsito no Firestore:', err);
+    });
+  }
+
   return updated;
 }
 
 /**
- * Recupera todos os itens de Bússola salvos (com fallback da Base Textos Mensais real)
+ * Escuta em tempo real (Firestore onSnapshot) todos os meses de Trânsitos / Análise da Bianca
+ */
+export function subscribeBussolaTransitos(
+  onUpdate: (list: AstrologicalTransitMonth[]) => void,
+  onSyncStatus?: (synced: boolean) => void
+): () => void {
+  const initialLocal = getBussolaTransitosList();
+  onUpdate(initialLocal);
+
+  let unsubFirestore: (() => void) | null = null;
+  let seededOnce = false;
+
+  if (isFirebaseReady && db) {
+    unsubFirestore = onSnapshot(
+      collection(db, FIRESTORE_BUSSOLA_TRANSITOS),
+      async (snapshot) => {
+        if (snapshot.empty) {
+          if (!seededOnce) {
+            seededOnce = true;
+            const seedList = getBussolaTransitosList();
+            try {
+              const batch = writeBatch(db);
+              for (const t of seedList) {
+                batch.set(
+                  doc(db, FIRESTORE_BUSSOLA_TRANSITOS, transitDocId(t.competencia)),
+                  stripUndefined({ ...t, updatedAt: new Date().toISOString() }),
+                  { merge: true }
+                );
+              }
+              await batch.commit();
+            } catch (err) {
+              console.warn('[BussolaService] Erro ao fazer seed inicial de trânsitos no Firestore:', err);
+            }
+          }
+          onSyncStatus?.(true);
+          return;
+        }
+
+        const remoteList = sortTransitosList(
+          snapshot.docs.map((d) => {
+            const data = d.data() as any;
+            return {
+              ...data,
+              interpretacaoMes: data.interpretacaoMes || data.primeiraQuinzena || data.aspectosRaw || ''
+            } as AstrologicalTransitMonth;
+          })
+        );
+
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(LOCAL_STORAGE_TRANSITOS, JSON.stringify(remoteList));
+          } catch {
+            // ignora quota
+          }
+        }
+        onUpdate(remoteList);
+        onSyncStatus?.(true);
+      },
+      (err) => {
+        console.warn('[BussolaService] Erro no listener realtime de trânsitos:', err);
+        onSyncStatus?.(false);
+      }
+    );
+  }
+
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === LOCAL_STORAGE_TRANSITOS) {
+      onUpdate(getBussolaTransitosList());
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', handleStorage);
+  }
+
+  return () => {
+    if (unsubFirestore) unsubFirestore();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', handleStorage);
+    }
+  };
+}
+
+/**
+ * Recupera todos os itens de Bússola salvos (já desduplicados, com fallback da Base Textos Mensais real)
  */
 export function getBussolaItemsList(competencia?: string, tipo?: BussolaType): BussolaItem[] {
   let all: BussolaItem[] = [];
@@ -620,28 +873,18 @@ export function getBussolaItemsList(competencia?: string, tipo?: BussolaType): B
   }
 
   if (!all || all.length === 0) {
-    all = (bussolaTextosBaseData as any[]).map((t) => ({
-      ...t,
-      tipo: t.tipo || 'pessoal',
-      gerarStatus: t.gerarStatus || 'gerado',
-      focoMensal:
-        t.focoMensal ||
-        (t.focoPrimeiraQuinzena && t.focoSegundaQuinzena
-          ? `${t.focoPrimeiraQuinzena} ${t.focoSegundaQuinzena}`
-          : t.focoPrimeiraQuinzena || '')
-    })) as BussolaItem[];
+    all = (bussolaTextosBaseData as any[]).map(normalizeBussolaItemRecord);
+    const { unique } = deduplicateBussolaItems(all);
+    all = unique;
     if (typeof window !== 'undefined') {
       localStorage.setItem(LOCAL_STORAGE_ITENS, JSON.stringify(all));
     }
   } else {
-    all = all.map((item) => ({
-      ...item,
-      focoMensal:
-        item.focoMensal ||
-        (item.focoPrimeiraQuinzena && item.focoSegundaQuinzena
-          ? `${item.focoPrimeiraQuinzena} ${item.focoSegundaQuinzena}`
-          : item.focoPrimeiraQuinzena || '')
-    }));
+    const { unique, duplicateIds } = deduplicateBussolaItems(all);
+    all = unique;
+    if (duplicateIds.length > 0 && typeof window !== 'undefined') {
+      localStorage.setItem(LOCAL_STORAGE_ITENS, JSON.stringify(all));
+    }
   }
 
   return all.filter((item) => {
@@ -652,47 +895,229 @@ export function getBussolaItemsList(competencia?: string, tipo?: BussolaType): B
 }
 
 /**
- * Salva ou atualiza um item de Bússola (sanitizando prefixos de lista e palavra de ordem)
+ * Salva ou atualiza um item de Bússola (desduplicando e sincronizando no Firestore em tempo real)
  */
 export function saveBussolaItem(item: BussolaItem): BussolaItem {
   const current = getBussolaItemsList();
-  const index = current.findIndex((b) => b.id === item.id);
-  let updated: BussolaItem[];
+  const sanitized = sanitizeBussolaItem(item);
+  const canonicalKey = getBussolaCanonicalKey(sanitized);
 
-  const cleanCuidados = (item.cuidados || '')
-    .split('\n')
-    .map((l) => stripListPrefixes(l))
-    .filter(Boolean)
-    .join('\n');
+  const idsToDeleteFromCloud: string[] = [];
+  let preservedWhatsApp = sanitized.dataEnvioWhatsapp;
+  let preservedEmail = sanitized.dataEnvioEmail;
 
-  const cleanDirecionamento = (item.direcionamentoPratico || '')
-    .split('\n')
-    .map((l) => stripListPrefixes(l))
-    .filter(Boolean)
-    .join('\n');
-
-  const cleanPalavra = (item.palavraOrdem || 'Clareza').trim().split(/\s+/)[0] || 'Clareza';
+  const remaining = current.filter((existing) => {
+    const sameId = existing.id === sanitized.id;
+    const samePerson = getBussolaCanonicalKey(existing) === canonicalKey;
+    if (sameId || samePerson) {
+      if (!preservedWhatsApp && existing.dataEnvioWhatsapp) {
+        preservedWhatsApp = existing.dataEnvioWhatsapp;
+      }
+      if (!preservedEmail && existing.dataEnvioEmail) {
+        preservedEmail = existing.dataEnvioEmail;
+      }
+      if (!sameId && existing.id) {
+        idsToDeleteFromCloud.push(existing.id);
+      }
+      return false;
+    }
+    return true;
+  });
 
   const itemToSave: BussolaItem = {
-    ...item,
-    focoMensal: (item.focoMensal || '').trim(),
-    cuidados: cleanCuidados,
-    direcionamentoPratico: cleanDirecionamento,
-    palavraOrdem: cleanPalavra,
-    updatedAt: new Date().toISOString()
+    ...sanitized,
+    ...(preservedWhatsApp ? { dataEnvioWhatsapp: preservedWhatsApp } : {}),
+    ...(preservedEmail ? { dataEnvioEmail: preservedEmail } : {})
   };
 
-  if (index >= 0) {
-    updated = [...current];
-    updated[index] = itemToSave;
-  } else {
-    updated = [itemToSave, ...current];
-  }
+  const updated = [itemToSave, ...remaining];
 
   if (typeof window !== 'undefined') {
     localStorage.setItem(LOCAL_STORAGE_ITENS, JSON.stringify(updated));
   }
+
+  if (isFirebaseReady && db) {
+    setDoc(doc(db, FIRESTORE_BUSSOLA_ITENS, itemToSave.id), stripUndefined(itemToSave), {
+      merge: true
+    }).catch((err) => {
+      console.warn('[BussolaService] Erro ao salvar item da Bússola no Firestore:', err);
+    });
+
+    idsToDeleteFromCloud.forEach((dupId) => {
+      deleteDoc(doc(db, FIRESTORE_BUSSOLA_ITENS, dupId)).catch(() => {
+        // ignora se não existia na nuvem
+      });
+    });
+  }
+
   return itemToSave;
+}
+
+/**
+ * Salva um lote completo de Bússolas geradas de forma atômica no Firestore (sem duplicar clientes)
+ */
+export async function saveBussolaItemsBatch(items: BussolaItem[]): Promise<BussolaItem[]> {
+  if (items.length === 0) return getBussolaItemsList();
+
+  const current = getBussolaItemsList();
+  const sanitizedBatch = items.map(sanitizeBussolaItem);
+  const incomingKeys = new Set(sanitizedBatch.map((it) => getBussolaCanonicalKey(it)));
+
+  // Mapa de metadados de envio anteriores para preservar caso regenere o mesmo mês
+  const prevMetaByKey = new Map<string, { w?: string; e?: string; oldIds: string[] }>();
+  for (const existing of current) {
+    const k = getBussolaCanonicalKey(existing);
+    if (incomingKeys.has(k)) {
+      const prev = prevMetaByKey.get(k) || { oldIds: [] };
+      if (existing.dataEnvioWhatsapp) prev.w = existing.dataEnvioWhatsapp;
+      if (existing.dataEnvioEmail) prev.e = existing.dataEnvioEmail;
+      if (existing.id) prev.oldIds.push(existing.id);
+      prevMetaByKey.set(k, prev);
+    }
+  }
+
+  const idsToDeleteFromCloud = new Set<string>();
+  const finalBatch: BussolaItem[] = sanitizedBatch.map((it) => {
+    const k = getBussolaCanonicalKey(it);
+    const prev = prevMetaByKey.get(k);
+    if (prev) {
+      prev.oldIds.forEach((oldId) => {
+        if (oldId !== it.id) idsToDeleteFromCloud.add(oldId);
+      });
+    }
+    return {
+      ...it,
+      ...(it.dataEnvioWhatsapp || prev?.w ? { dataEnvioWhatsapp: it.dataEnvioWhatsapp || prev?.w } : {}),
+      ...(it.dataEnvioEmail || prev?.e ? { dataEnvioEmail: it.dataEnvioEmail || prev?.e } : {})
+    };
+  });
+
+  const untouched = current.filter((existing) => !incomingKeys.has(getBussolaCanonicalKey(existing)));
+  const merged = deduplicateBussolaItems([...finalBatch, ...untouched]).unique;
+
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(LOCAL_STORAGE_ITENS, JSON.stringify(merged));
+  }
+
+  if (isFirebaseReady && db) {
+    try {
+      const chunkSize = 400;
+      for (let i = 0; i < finalBatch.length; i += chunkSize) {
+        const chunk = finalBatch.slice(i, i + chunkSize);
+        const batch = writeBatch(db);
+        for (const item of chunk) {
+          batch.set(doc(db, FIRESTORE_BUSSOLA_ITENS, item.id), stripUndefined(item), { merge: true });
+        }
+        await batch.commit();
+      }
+
+      const dupArray = Array.from(idsToDeleteFromCloud);
+      for (let i = 0; i < dupArray.length; i += chunkSize) {
+        const chunk = dupArray.slice(i, i + chunkSize);
+        const batch = writeBatch(db);
+        for (const dupId of chunk) {
+          batch.delete(doc(db, FIRESTORE_BUSSOLA_ITENS, dupId));
+        }
+        await batch.commit();
+      }
+    } catch (err) {
+      console.warn('[BussolaService] Erro ao sincronizar lote de bússolas no Firestore:', err);
+    }
+  }
+
+  return merged;
+}
+
+/**
+ * Escuta em tempo real (Firestore onSnapshot) todos os itens de Bússola compartilhados entre todos os logins
+ */
+export function subscribeBussolaItems(
+  onUpdate: (list: BussolaItem[]) => void,
+  onSyncStatus?: (synced: boolean) => void
+): () => void {
+  const initialLocal = getBussolaItemsList();
+  onUpdate(initialLocal);
+
+  let unsubFirestore: (() => void) | null = null;
+  let seededOnce = false;
+
+  if (isFirebaseReady && db) {
+    unsubFirestore = onSnapshot(
+      collection(db, FIRESTORE_BUSSOLA_ITENS),
+      async (snapshot) => {
+        if (snapshot.empty) {
+          if (!seededOnce) {
+            seededOnce = true;
+            const seedItems = getBussolaItemsList();
+            try {
+              const chunkSize = 400;
+              for (let i = 0; i < seedItems.length; i += chunkSize) {
+                const chunk = seedItems.slice(i, i + chunkSize);
+                const batch = writeBatch(db);
+                for (const item of chunk) {
+                  batch.set(
+                    doc(db, FIRESTORE_BUSSOLA_ITENS, item.id),
+                    stripUndefined({ ...item, updatedAt: item.updatedAt || new Date().toISOString() }),
+                    { merge: true }
+                  );
+                }
+                await batch.commit();
+              }
+            } catch (err) {
+              console.warn('[BussolaService] Erro ao fazer seed inicial de bússolas no Firestore:', err);
+            }
+          }
+          onSyncStatus?.(true);
+          return;
+        }
+
+        const remoteRaw = snapshot.docs.map((d) => normalizeBussolaItemRecord(d.data()));
+        const { unique, duplicateIds } = deduplicateBussolaItems(remoteRaw);
+
+        // Limpa duplicatas residuais da nuvem automaticamente para manter contagem única
+        if (duplicateIds.length > 0) {
+          const cleanupBatch = writeBatch(db);
+          duplicateIds.slice(0, 400).forEach((dupId) => {
+            cleanupBatch.delete(doc(db, FIRESTORE_BUSSOLA_ITENS, dupId));
+          });
+          cleanupBatch.commit().catch(() => {
+            // ignora erro transitório de limpeza
+          });
+        }
+
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(LOCAL_STORAGE_ITENS, JSON.stringify(unique));
+          } catch {
+            // ignora quota
+          }
+        }
+
+        onUpdate(unique);
+        onSyncStatus?.(true);
+      },
+      (err) => {
+        console.warn('[BussolaService] Erro no listener realtime de itens da Bússola:', err);
+        onSyncStatus?.(false);
+      }
+    );
+  }
+
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === LOCAL_STORAGE_ITENS) {
+      onUpdate(getBussolaItemsList());
+    }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', handleStorage);
+  }
+
+  return () => {
+    if (unsubFirestore) unsubFirestore();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', handleStorage);
+    }
+  };
 }
 
 /**

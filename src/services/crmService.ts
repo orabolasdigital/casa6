@@ -5,7 +5,7 @@
  * Coleção Firestore: 'crm_contatos'
  */
 
-import { collection, doc, setDoc, getDocs, deleteDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, setDoc, getDocs, deleteDoc, writeBatch, onSnapshot } from 'firebase/firestore';
 import { db, isFirebaseReady } from './firebase';
 import importedContactsData from '../data/imported_crm_contacts.json';
 import {
@@ -329,6 +329,40 @@ export async function getCRMContactsList(): Promise<CRMContactDetail[]> {
   }
 
   return masterInitialList;
+}
+
+/**
+ * Escuta em tempo real (Firestore onSnapshot) os contatos do CRM compartilhados entre todos os logins
+ */
+export function subscribeCRMContacts(onUpdate: (contacts: CRMContactDetail[]) => void): () => void {
+  // Entrega rápida inicial
+  getCRMContactsList().then(onUpdate).catch(() => {});
+
+  if (!isFirebaseReady || !db) {
+    return () => {};
+  }
+
+  const unsub = onSnapshot(
+    collection(db, 'crm_contatos'),
+    (snapshot) => {
+      if (!snapshot.empty && snapshot.docs.length >= 1000) {
+        const list = snapshot.docs.map((d) => normalizeContact(d.data()));
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(LOCAL_STORAGE_CRM_KEY, JSON.stringify(list));
+          } catch {
+            // ignora quota
+          }
+        }
+        onUpdate(list);
+      }
+    },
+    (err) => {
+      console.warn('[CRMService] Erro no listener realtime do CRM:', err);
+    }
+  );
+
+  return () => unsub();
 }
 
 /**

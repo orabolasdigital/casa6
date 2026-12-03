@@ -8,7 +8,7 @@
  *   3. Bússolas para Envio (Fila final com Edição, Preview Mobile, Download PDF, WhatsApp e E-mail)
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Compass,
   Heart,
@@ -37,8 +37,11 @@ import {
   AstrologicalTransitMonth,
   getBussolaTransitosList,
   saveBussolaTransit,
+  subscribeBussolaTransitos,
   getBussolaItemsList,
   saveBussolaItem,
+  saveBussolaItemsBatch,
+  subscribeBussolaItems,
   generateBussolaBatch,
   validateBussolaItem,
   downloadBussolaPDF,
@@ -46,7 +49,7 @@ import {
   sendBussolaViaEmail,
   renderBussolaMobileHTML
 } from '../../../services/bussolaService';
-import { CRMContactDetail, getCRMContactsList } from '../../../services/crmService';
+import { CRMContactDetail, subscribeCRMContacts } from '../../../services/crmService';
 
 const MONTH_NAMES_PT: Record<number, string> = {
   1: 'Janeiro',
@@ -82,10 +85,20 @@ export const BussolaEngineManager: React.FC = () => {
   // 3. Competência ativa (mês/ano)
   const [competencia, setCompetencia] = useState<string>('11/2026');
 
-  // 4. Dados
+  // 4. Dados (Sincronizados em Tempo Real via Firestore entre todos os logins)
   const [transitosList, setTransitosList] = useState<AstrologicalTransitMonth[]>([]);
-  const [bussolaItems, setBussolaItems] = useState<BussolaItem[]>([]);
+  const [allBussolaItems, setAllBussolaItems] = useState<BussolaItem[]>([]);
   const [contacts, setContacts] = useState<CRMContactDetail[]>([]);
+  const [isRealtimeSynced, setIsRealtimeSynced] = useState<boolean>(false);
+  const [isGenerating, setIsGenerating] = useState<boolean>(false);
+
+  // Evita sobrescrever o texto enquanto o usuário digita na Etapa 1
+  const isTransitFormDirtyRef = useRef<boolean>(false);
+
+  // Itens filtrados pelo tipo de Bússola selecionado
+  const bussolaItems = useMemo(() => {
+    return allBussolaItems.filter((item) => (item.tipo || 'pessoal') === selectedBussolaType);
+  }, [allBussolaItems, selectedBussolaType]);
 
   // Filtros
   const [searchGerador, setSearchGerador] = useState<string>('');
@@ -134,28 +147,35 @@ export const BussolaEngineManager: React.FC = () => {
     };
   };
 
-  // Carregar dados iniciais
-  const reloadData = (targetComp?: string) => {
-    const activeComp = targetComp || competencia;
-    const tList = getBussolaTransitosList();
-    setTransitosList(tList);
-
-    const bList = getBussolaItemsList(undefined, selectedBussolaType);
-    setBussolaItems(bList);
-
-    getCRMContactsList().then((list) => {
+  // Assinaturas em tempo real (Firestore onSnapshot) compartilhadas entre todos os logins
+  useEffect(() => {
+    const unsubTransitos = subscribeBussolaTransitos(
+      (list) => setTransitosList(list),
+      (synced) => setIsRealtimeSynced((prev) => prev || synced)
+    );
+    const unsubItems = subscribeBussolaItems(
+      (list) => setAllBussolaItems(list),
+      (synced) => setIsRealtimeSynced(synced)
+    );
+    const unsubContacts = subscribeCRMContacts((list) => {
       setContacts(list);
     });
 
-    const currentTransit = tList.find((t) => t.competencia === activeComp) || tList[0];
+    return () => {
+      unsubTransitos();
+      unsubItems();
+      unsubContacts();
+    };
+  }, []);
+
+  // Sincroniza o formulário da Etapa 1 com a competência ativa quando não há rascunho não-salvo
+  useEffect(() => {
+    if (isTransitFormDirtyRef.current || transitosList.length === 0) return;
+    const currentTransit = transitosList.find((t) => t.competencia === competencia) || transitosList[0];
     if (currentTransit) {
       setEditingTransit(mapTransitToForm(currentTransit));
     }
-  };
-
-  useEffect(() => {
-    reloadData();
-  }, [selectedBussolaType, competencia]);
+  }, [transitosList, competencia]);
 
   // Todas as competências disponíveis (dinâmicas: análises da Bianca + itens salvos + padrões)
   const availableCompetencias = useMemo(() => {
@@ -281,12 +301,14 @@ export const BussolaEngineManager: React.FC = () => {
       aspectosRaw: formattedAspectos
     };
 
-    saveBussolaTransit(payload);
+    const updatedTransitos = saveBussolaTransit(payload);
+    isTransitFormDirtyRef.current = false;
+    setTransitosList(updatedTransitos);
     setCompetencia(comp);
-    reloadData(comp);
+    setEditingTransit(mapTransitToForm(payload));
     setNotification({
       type: 'success',
-      text: `Análise da Bianca para ${comp} salva com sucesso! Primeira e Segunda Quinzena já estão vinculadas ao Gerador das Bússolas.`
+      text: `Análise da Bianca para ${comp} salva e sincronizada em tempo real com todos os logins!`
     });
 
     if (advanceToGenerator) {
@@ -304,6 +326,7 @@ export const BussolaEngineManager: React.FC = () => {
     const nextMonth = editingTransit.mes >= 12 ? 1 : editingTransit.mes + 1;
     const nextYear = editingTransit.mes >= 12 ? editingTransit.ano + 1 : editingTransit.ano;
     const nextComp = `${String(nextMonth).padStart(2, '0')}/${nextYear}`;
+    isTransitFormDirtyRef.current = true;
     setEditingTransit({
       ano: nextYear,
       mes: nextMonth,
@@ -320,7 +343,7 @@ export const BussolaEngineManager: React.FC = () => {
   };
 
   // Etapa 2: Gerar a Base de Textos Mensais obrigatoriamente a partir da Análise da Bianca
-  const handleGenerateFromBiancaAnalysis = () => {
+  const handleGenerateFromBiancaAnalysis = async () => {
     if (!activeBiancaAnalysis || !hasValidBiancaAnalysis) {
       setNotification({
         type: 'error',
@@ -339,21 +362,26 @@ export const BussolaEngineManager: React.FC = () => {
       return;
     }
 
-    const batchItems = generateBussolaBatch(targetContacts, activeBiancaAnalysis, selectedBussolaType);
-    let validCount = 0;
+    setIsGenerating(true);
+    try {
+      const batchItems = generateBussolaBatch(targetContacts, activeBiancaAnalysis, selectedBussolaType);
+      let validCount = 0;
 
-    batchItems.forEach((generated, idx) => {
-      const check = validateBussolaItem(generated, targetContacts[idx]);
-      if (check.isValid) validCount++;
-      saveBussolaItem(generated);
-    });
+      batchItems.forEach((generated, idx) => {
+        const check = validateBussolaItem(generated, targetContacts[idx]);
+        if (check.isValid) validCount++;
+      });
 
-    setBussolaItems(getBussolaItemsList(undefined, selectedBussolaType));
-    setShowAllCompetenciasGerador(false);
-    setNotification({
-      type: 'success',
-      text: `${batchItems.length} Bússolas (${selectedBussolaType.toUpperCase()}) geradas para ${competencia} usando a Análise da Bianca — ${validCount}/${batchItems.length} validadas nas 7 diretrizes! Revise/edite abaixo ou avance para "3. Bússolas para Envio".`
-    });
+      const mergedAll = await saveBussolaItemsBatch(batchItems);
+      setAllBussolaItems(mergedAll);
+      setShowAllCompetenciasGerador(false);
+      setNotification({
+        type: 'success',
+        text: `${batchItems.length} Bússolas (${selectedBussolaType.toUpperCase()}) geradas para ${competencia} e sincronizadas em tempo real com todos os logins (${validCount}/${batchItems.length} validadas nas 7 diretrizes).`
+      });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   // Validação ao vivo do item em edição (7 Diretrizes)
@@ -377,22 +405,22 @@ export const BussolaEngineManager: React.FC = () => {
       return;
     }
     saveBussolaItem(editingItem);
-    setBussolaItems(getBussolaItemsList(undefined, selectedBussolaType));
+    setAllBussolaItems(getBussolaItemsList());
     setEditingItem(null);
     setNotification({
       type: 'success',
-      text: `Textos da Bússola de ${editingItem.nomeCliente} validados (7/7 diretrizes) e atualizados!`
+      text: `Textos da Bússola de ${editingItem.nomeCliente} validados (7/7 diretrizes) e sincronizados em tempo real!`
     });
   };
 
   const handleSendWhatsApp = (item: BussolaItem) => {
     sendBussolaViaWhatsApp(item);
-    setBussolaItems(getBussolaItemsList(undefined, selectedBussolaType));
+    setAllBussolaItems(getBussolaItemsList());
   };
 
   const handleSendEmail = (item: BussolaItem) => {
     sendBussolaViaEmail(item);
-    setBussolaItems(getBussolaItemsList(undefined, selectedBussolaType));
+    setAllBussolaItems(getBussolaItemsList());
   };
 
   return (
@@ -405,9 +433,25 @@ export const BussolaEngineManager: React.FC = () => {
               <Compass className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-heading font-black text-base text-[#22205A]">
-                Central da Linha Bússola da Casa 6
-              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-heading font-black text-base text-[#22205A]">
+                  Central da Linha Bússola da Casa 6
+                </h3>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                    isRealtimeSynced
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isRealtimeSynced ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                    }`}
+                  />
+                  <span>{isRealtimeSynced ? 'Tempo Real Ativo' : 'Sincronizando...'}</span>
+                </span>
+              </div>
               <p className="text-xs text-[#68638C]">
                 Fluxo em 3 passos: Análise da Bianca &rarr; Gerador das Bússolas &rarr; Bússolas para Envio
               </p>
@@ -548,6 +592,7 @@ export const BussolaEngineManager: React.FC = () => {
                   onChange={(e) => {
                     const found = transitosList.find((t) => t.competencia === e.target.value);
                     if (found) {
+                      isTransitFormDirtyRef.current = false;
                       setCompetencia(found.competencia);
                       setEditingTransit(mapTransitToForm(found));
                     }
@@ -586,6 +631,7 @@ export const BussolaEngineManager: React.FC = () => {
                     max={2035}
                     value={editingTransit.ano}
                     onChange={(e) => {
+                      isTransitFormDirtyRef.current = true;
                       const nextAno = parseInt(e.target.value, 10) || 2026;
                       setEditingTransit({
                         ...editingTransit,
@@ -606,6 +652,7 @@ export const BussolaEngineManager: React.FC = () => {
                     max={12}
                     value={editingTransit.mes}
                     onChange={(e) => {
+                      isTransitFormDirtyRef.current = true;
                       const nextMes = parseInt(e.target.value, 10) || 1;
                       setEditingTransit({
                         ...editingTransit,
@@ -631,7 +678,10 @@ export const BussolaEngineManager: React.FC = () => {
                   required
                   placeholder="Insira as datas, trânsitos, ingressos planetários e orientações da primeira quinzena do mês..."
                   value={editingTransit.primeiraQuinzena || ''}
-                  onChange={(e) => setEditingTransit({ ...editingTransit, primeiraQuinzena: e.target.value })}
+                  onChange={(e) => {
+                    isTransitFormDirtyRef.current = true;
+                    setEditingTransit({ ...editingTransit, primeiraQuinzena: e.target.value });
+                  }}
                   className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-xs text-[#22205A] leading-relaxed resize-y"
                 />
               </div>
@@ -648,7 +698,10 @@ export const BussolaEngineManager: React.FC = () => {
                   rows={6}
                   placeholder="Insira as datas, trânsitos, ingressos planetários e orientações da segunda quinzena do mês..."
                   value={editingTransit.segundaQuinzena || ''}
-                  onChange={(e) => setEditingTransit({ ...editingTransit, segundaQuinzena: e.target.value })}
+                  onChange={(e) => {
+                    isTransitFormDirtyRef.current = true;
+                    setEditingTransit({ ...editingTransit, segundaQuinzena: e.target.value });
+                  }}
                   className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-xs text-[#22205A] leading-relaxed resize-y"
                 />
               </div>
@@ -691,7 +744,10 @@ export const BussolaEngineManager: React.FC = () => {
                   </label>
                   <select
                     value={competencia}
-                    onChange={(e) => setCompetencia(e.target.value)}
+                    onChange={(e) => {
+                      isTransitFormDirtyRef.current = false;
+                      setCompetencia(e.target.value);
+                    }}
                     className="bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl px-3 py-2 text-xs font-bold text-[#22205A]"
                   >
                     {availableCompetencias.map((comp) => (
@@ -718,11 +774,15 @@ export const BussolaEngineManager: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   onClick={handleGenerateFromBiancaAnalysis}
-                  disabled={!hasValidBiancaAnalysis}
+                  disabled={!hasValidBiancaAnalysis || isGenerating}
                   className="py-3 px-5 rounded-xl bg-gradient-to-r from-[#22205A] to-[#161438] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed text-[#F0B55E] font-heading font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all"
                 >
-                  <RefreshCw className="h-4 w-4 text-[#F0B55E]" />
-                  <span>Gerar Bússolas ({selectedBussolaType.toUpperCase()}) com a Análise</span>
+                  <RefreshCw className={`h-4 w-4 text-[#F0B55E] ${isGenerating ? 'animate-spin' : ''}`} />
+                  <span>
+                    {isGenerating
+                      ? 'Gerando e sincronizando na nuvem...'
+                      : `Gerar Bússolas (${selectedBussolaType.toUpperCase()}) com a Análise`}
+                  </span>
                 </button>
 
                 {competenciaItems.length > 0 && (
@@ -937,7 +997,10 @@ export const BussolaEngineManager: React.FC = () => {
                   </label>
                   <select
                     value={competencia}
-                    onChange={(e) => setCompetencia(e.target.value)}
+                    onChange={(e) => {
+                      isTransitFormDirtyRef.current = false;
+                      setCompetencia(e.target.value);
+                    }}
                     className="bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl px-3 py-2 text-xs font-bold text-[#22205A]"
                   >
                     {availableCompetencias.map((comp) => (

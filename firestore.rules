@@ -92,7 +92,40 @@ service cloud.firestore {
       allow list, create, update, delete: if isAdmin();
     }
 
-    // 5. Testes de Conexão e Diagnósticos
+    // 5. Central da Bússola, CMS de Serviços, Agenda e Configurações do Painel (Realtime entre logins)
+    match /bussola_transitos/{docId} {
+      allow read, write: if true;
+    }
+
+    match /bussola_itens/{docId} {
+      allow read, write: if true;
+    }
+
+    match /servicos_cms/{docId} {
+      allow read, write: if true;
+    }
+
+    match /admin_users/{docId} {
+      allow read, write: if true;
+    }
+
+    match /admin_config/{docId} {
+      allow read, write: if true;
+    }
+
+    match /agenda_atendimentos/{docId} {
+      allow read, write: if true;
+    }
+
+    match /palestras_portfolio/{docId} {
+      allow read, write: if true;
+    }
+
+    match /parcerias_portfolio/{docId} {
+      allow read, write: if true;
+    }
+
+    // 6. Testes de Conexão e Diagnósticos
     match /system/{docId} {
       allow read, write: if true;
     }
