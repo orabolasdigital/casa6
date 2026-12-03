@@ -72,7 +72,7 @@ import {
 } from '../../../utils/astroEngine';
 import { AstroChartMandala } from '../../../components/AstroChartMandala';
 
-export type CRMSubTab = 'geral' | 'patota' | 'patota_compras' | 'bussola' | 'mapas';
+export type CRMSubTab = 'geral' | 'patota' | 'bussola' | 'mapas';
 
 interface OperationsCRMProps {
   patotaOnly?: boolean;
@@ -170,7 +170,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
   }, []);
 
   useEffect(() => {
-    if (patotaOnly && activeSubTab !== 'patota' && activeSubTab !== 'patota_compras') {
+    if (patotaOnly && activeSubTab !== 'patota') {
       setActiveSubTab('patota');
     }
   }, [patotaOnly, activeSubTab]);
@@ -797,9 +797,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
           <h2 className="text-2xl font-heading font-black text-[#22205A] mt-1">
             {activeSubTab === 'geral' && `Planilha Geral (${filteredContacts.length} de ${contacts.length})`}
             {activeSubTab === 'patota' && `Assinantes da Patota (${filteredContacts.length} membros)`}
-            {activeSubTab === 'patota_compras' && `Compras da Patota Astral (${patotaOrders.length} pedidos)`}
             {activeSubTab === 'bussola' && `Bússola Astral (${filteredContacts.length} membros elegíveis)`}
-            {activeSubTab === 'mapas' && `Mapas Astrais Calculados (${filteredContacts.length} mapas)`}
+            {activeSubTab === 'mapas' && `Mapa Astral (Atendimento) (${filteredContacts.length} mapas)`}
           </h2>
           <p className="text-xs sm:text-sm text-[#68638C]">
             {activeSubTab === 'geral' && (
@@ -807,9 +806,6 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
             )}
             {activeSubTab === 'patota' && (
               <>Gestão de membros do grupo VIP, data de <strong>Compra</strong>, <strong>Contagem</strong> regressiva do plano e controle de acesso ao grupo.</>
-            )}
-            {activeSubTab === 'patota_compras' && (
-              <>Acompanhamento de compras e assinaturas da <strong>Patota Astral</strong> (Trimestral, Semestral e Anual) com disparo rápido no WhatsApp.</>
             )}
             {activeSubTab === 'bussola' && (
               <>Membros ativos da Patota com mais de <strong>1 ano de jornada</strong> e dados de nascimento completos (data, horário, cidade e UF).</>
@@ -936,26 +932,6 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
             )}
           </button>
 
-          {/* Sub-Aba: Compras Patota (Pedidos Mercado Pago) */}
-          <button
-            onClick={() => setActiveSubTab('patota_compras')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-heading font-bold text-xs transition-all cursor-pointer ${
-              activeSubTab === 'patota_compras'
-                ? 'bg-emerald-700 text-white shadow-sm'
-                : 'bg-white text-[#554F70] hover:bg-[#F3EFEA] border border-[#E5E0D8]'
-            }`}
-          >
-            <ShoppingBag className="h-4 w-4" />
-            <span>Compras da Patota</span>
-            <span
-              className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                activeSubTab === 'patota_compras' ? 'bg-white text-emerald-800' : 'bg-[#EFECE6] text-[#68638C]'
-              }`}
-            >
-              {patotaOrders.length}
-            </span>
-          </button>
-
           {/* Sub-Aba 3: Bússola (Oculta para acesso exclusivo Patota) */}
           {!patotaOnly && (
             <button
@@ -978,7 +954,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
             </button>
           )}
 
-          {/* Sub-Aba 4: Mapas Astrais (Oculta para acesso exclusivo Patota) */}
+          {/* Sub-Aba 4: Mapa Astral (Atendimento) (Oculta para acesso exclusivo Patota) */}
           {!patotaOnly && (
             <button
               onClick={() => setActiveSubTab('mapas')}
@@ -989,7 +965,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
               }`}
             >
               <Eye className="h-4 w-4 text-[#F0B55E]" />
-              <span>Mapas Astrais</span>
+              <span>Mapa Astral (Atendimento)</span>
               <span
                 className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                   activeSubTab === 'mapas' ? 'bg-[#F0B55E] text-[#1E1B4B]' : 'bg-[#EFECE6] text-[#68638C]'
@@ -1008,12 +984,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
           )}
           {activeSubTab === 'patota' && (
             <span className="font-semibold text-[#22205A]">
-              Compras no site ativam o cliente aqui. Envie o link VIP do WhatsApp com 1 clique!
-            </span>
-          )}
-          {activeSubTab === 'patota_compras' && (
-            <span className="font-semibold text-emerald-800">
-              Pedidos registrados pelo site na Patota Astral (Trimestral, Semestral e Anual).
+              Compras no site ativam o cliente aqui. Controle vigência, contagem e acesso ao grupo VIP!
             </span>
           )}
           {activeSubTab === 'bussola' && (
@@ -1144,113 +1115,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* VISÃO DEDICADA: COMPRAS DA PATOTA ASTRAL (PEDIDOS DO SITE / MERCADO PAGO) */}
-      {/* ========================================================================= */}
-      {activeSubTab === 'patota_compras' && (
-        <div className="bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
-          <div className="p-4 border-b border-[#F0EBE1] bg-[#FAF8F5] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 className="font-heading font-bold text-sm text-[#22205A] flex items-center gap-2">
-                <ShoppingBag className="h-4 w-4 text-emerald-700" />
-                <span>Histórico de Compras da Patota Astral ({patotaOrders.length})</span>
-              </h3>
-              <p className="text-[11px] text-[#68638C]">
-                Confira todas as assinaturas realizadas na página da Patota e envie o link VIP no WhatsApp diretamente daqui.
-              </p>
-            </div>
-            <button
-              onClick={loadContacts}
-              className="py-1.5 px-3 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#F3EFEA] text-xs font-bold text-[#22205A] flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-            >
-              <RefreshCw className="h-3.5 w-3.5 text-[#D99426]" />
-              <span>Atualizar Pedidos</span>
-            </button>
-          </div>
-
-          {patotaOrders.length === 0 ? (
-            <div className="p-12 text-center space-y-2">
-              <ShoppingBag className="h-10 w-10 text-[#D99426] mx-auto opacity-40" />
-              <p className="text-sm font-bold text-[#22205A]">Nenhuma nova compra registrada pelo checkout ainda.</p>
-              <p className="text-xs text-[#68638C] max-w-md mx-auto">
-                Todas as compras concluídas na página da Patota Astral aparecem automaticamente nesta lista e ativam o assinante na aba Cadastrados &amp; Contatos.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-[#FAF8F5] text-[#22205A] font-bold uppercase text-[10px] border-b border-[#DCD6CC]">
-                  <tr>
-                    <th className="py-3 px-4">Data</th>
-                    <th className="py-3 px-4">Cliente</th>
-                    <th className="py-3 px-4">Plano Adquirido</th>
-                    <th className="py-3 px-4">Valor</th>
-                    <th className="py-3 px-4">Pagamento</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Voucher</th>
-                    <th className="py-3 px-4 text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F0EBE1]">
-                  {patotaOrders.map((ord) => (
-                    <tr key={ord.id} className="hover:bg-[#FAF8F5] transition-colors">
-                      <td className="py-3 px-4 font-mono text-[11px] text-[#68638C] whitespace-nowrap">
-                        {ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('pt-BR') : '—'}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-[#22205A]">{ord.customerName}</div>
-                        <div className="text-[11px] text-[#68638C]">{ord.memberEmail}</div>
-                        <div className="text-[11px] font-mono text-[#22205A]">{ord.whatsapp}</div>
-                      </td>
-                      <td className="py-3 px-4 font-semibold text-[#22205A]">{ord.itemTitle}</td>
-                      <td className="py-3 px-4 font-mono font-bold text-emerald-700 whitespace-nowrap">
-                        R$ {Number(ord.amount || 0).toFixed(2).replace('.', ',')}
-                      </td>
-                      <td className="py-3 px-4 uppercase text-[10px] font-bold text-[#68638C]">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FAF8F5] border border-[#DCD6CC]">
-                          <CreditCard className="h-3 w-3" />
-                          {ord.paymentMethod === 'pix' ? 'Pix' : ord.paymentMethod === 'credit_card' ? 'Cartão' : ord.paymentMethod}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            ord.status === 'approved'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {ord.status === 'approved' ? 'Aprovado' : 'Pendente'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-[#D99426] font-bold">
-                        {ord.voucherCode || '—'}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          onClick={() => {
-                            const firstName = (ord.customerName || 'Querida(o)').split(' ')[0];
-                            const msg = `Olá, ${firstName}! Seja muito bem-vinda(o) à Patota Astral da Casa 6 ✨ Confirmamos sua assinatura (${ord.itemTitle}). Segue o link oficial para entrar no nosso grupo VIP do WhatsApp:`;
-                            handleOpenWhatsApp(ord.whatsapp, firstName, msg);
-                          }}
-                          className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer transition-colors"
-                        >
-                          <Send className="h-3 w-3" />
-                          <span>Enviar Link VIP</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Barra de Filtros Avançados */}
-      {activeSubTab !== 'patota_compras' && (
-      <>
       <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 space-y-3 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[260px]">
@@ -2225,8 +2090,6 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
           </div>
         </div>
       </div>
-      </>
-      )}
 
       {/* MODAL DE MANDALA E MAPA ASTRAL COMPLETO (MOTOR ASTRO.COM) */}
       {mandalaContact && activeMandalaChartData && (
