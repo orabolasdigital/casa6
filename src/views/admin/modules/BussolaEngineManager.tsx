@@ -103,11 +103,36 @@ export const BussolaEngineManager: React.FC = () => {
     mes: 11,
     competencia: '11/2026',
     interpretacaoMes: '',
+    primeiraQuinzena: '',
+    segundaQuinzena: '',
     aspectosRaw: ''
   });
 
   // Notificações
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Extrai Primeira e Segunda Quinzena de qualquer registro (novo ou legado)
+  const mapTransitToForm = (transit: AstrologicalTransitMonth): AstrologicalTransitMonth => {
+    const primeira = (transit.primeiraQuinzena || transit.interpretacaoMes || '').trim();
+    const rawSegunda = (transit.segundaQuinzena || '').trim();
+    const fallbackSegunda =
+      !rawSegunda &&
+      transit.aspectosRaw &&
+      transit.aspectosRaw.trim() !== primeira &&
+      !transit.aspectosRaw.includes('PRIMEIRA QUINZENA:')
+        ? transit.aspectosRaw.trim()
+        : rawSegunda;
+
+    return {
+      ano: transit.ano,
+      mes: transit.mes,
+      competencia: transit.competencia,
+      interpretacaoMes: transit.interpretacaoMes || primeira,
+      primeiraQuinzena: primeira,
+      segundaQuinzena: fallbackSegunda,
+      aspectosRaw: transit.aspectosRaw || ''
+    };
+  };
 
   // Carregar dados iniciais
   const reloadData = (targetComp?: string) => {
@@ -124,14 +149,7 @@ export const BussolaEngineManager: React.FC = () => {
 
     const currentTransit = tList.find((t) => t.competencia === activeComp) || tList[0];
     if (currentTransit) {
-      setEditingTransit({
-        ano: currentTransit.ano,
-        mes: currentTransit.mes,
-        competencia: currentTransit.competencia,
-        interpretacaoMes:
-          currentTransit.interpretacaoMes || currentTransit.primeiraQuinzena || currentTransit.aspectosRaw || '',
-        aspectosRaw: currentTransit.aspectosRaw || currentTransit.segundaQuinzena || ''
-      });
+      setEditingTransit(mapTransitToForm(currentTransit));
     }
   };
 
@@ -165,12 +183,14 @@ export const BussolaEngineManager: React.FC = () => {
 
   const hasValidBiancaAnalysis = useMemo(() => {
     if (!activeBiancaAnalysis) return false;
-    const text = (
-      activeBiancaAnalysis.interpretacaoMes ||
-      activeBiancaAnalysis.aspectosRaw ||
-      activeBiancaAnalysis.primeiraQuinzena ||
-      ''
-    ).trim();
+    const text = [
+      activeBiancaAnalysis.primeiraQuinzena || '',
+      activeBiancaAnalysis.segundaQuinzena || '',
+      activeBiancaAnalysis.interpretacaoMes || '',
+      activeBiancaAnalysis.aspectosRaw || ''
+    ]
+      .join(' ')
+      .trim();
     return text.length >= 10;
   }, [activeBiancaAnalysis]);
 
@@ -232,25 +252,33 @@ export const BussolaEngineManager: React.FC = () => {
     const mesClamped = Math.min(12, Math.max(1, Number(editingTransit.mes) || 1));
     const anoClean = Number(editingTransit.ano) || new Date().getFullYear();
     const comp = `${String(mesClamped).padStart(2, '0')}/${anoClean}`;
-    const interpretacao = (editingTransit.interpretacaoMes || '').trim();
-    const aspectos = (editingTransit.aspectosRaw || '').trim();
+    const primeira = (editingTransit.primeiraQuinzena || '').trim();
+    const segunda = (editingTransit.segundaQuinzena || '').trim();
+    const combinedText = [primeira, segunda].filter(Boolean).join('\n\n');
 
-    if (interpretacao.length < 10) {
+    if (combinedText.length < 10) {
       setNotification({
         type: 'error',
-        text: 'Preencha a Interpretação Astrológica do Mês da Bianca antes de salvar (mínimo 10 caracteres).'
+        text: 'Preencha a Primeira Quinzena (e/ou Segunda Quinzena) da Análise da Bianca antes de salvar (mínimo 10 caracteres).'
       });
       return;
     }
+
+    const formattedAspectos = [
+      primeira ? `PRIMEIRA QUINZENA:\n\n${primeira}` : '',
+      segunda ? `SEGUNDA QUINZENA:\n\n${segunda}` : ''
+    ]
+      .filter(Boolean)
+      .join('\n\n');
 
     const payload: AstrologicalTransitMonth = {
       ano: anoClean,
       mes: mesClamped,
       competencia: comp,
-      interpretacaoMes: interpretacao,
-      aspectosRaw: aspectos || interpretacao,
-      primeiraQuinzena: '',
-      segundaQuinzena: ''
+      primeiraQuinzena: primeira,
+      segundaQuinzena: segunda,
+      interpretacaoMes: combinedText,
+      aspectosRaw: formattedAspectos
     };
 
     saveBussolaTransit(payload);
@@ -258,7 +286,7 @@ export const BussolaEngineManager: React.FC = () => {
     reloadData(comp);
     setNotification({
       type: 'success',
-      text: `Análise da Bianca para ${comp} salva com sucesso! Ela já está vinculada ao Gerador das Bússolas.`
+      text: `Análise da Bianca para ${comp} salva com sucesso! Primeira e Segunda Quinzena já estão vinculadas ao Gerador das Bússolas.`
     });
 
     if (advanceToGenerator) {
@@ -281,11 +309,13 @@ export const BussolaEngineManager: React.FC = () => {
       mes: nextMonth,
       competencia: nextComp,
       interpretacaoMes: '',
+      primeiraQuinzena: '',
+      segundaQuinzena: '',
       aspectosRaw: ''
     });
     setNotification({
       type: 'success',
-      text: `Novo rascunho iniciado para ${nextComp}. Insira a análise da Bianca e clique em Salvar.`
+      text: `Novo rascunho iniciado para ${nextComp}. Preencha a Primeira e a Segunda Quinzena e clique em Salvar.`
     });
   };
 
@@ -519,14 +549,7 @@ export const BussolaEngineManager: React.FC = () => {
                     const found = transitosList.find((t) => t.competencia === e.target.value);
                     if (found) {
                       setCompetencia(found.competencia);
-                      setEditingTransit({
-                        ano: found.ano,
-                        mes: found.mes,
-                        competencia: found.competencia,
-                        interpretacaoMes:
-                          found.interpretacaoMes || found.primeiraQuinzena || found.aspectosRaw || '',
-                        aspectosRaw: found.aspectosRaw || found.segundaQuinzena || ''
-                      });
+                      setEditingTransit(mapTransitToForm(found));
                     }
                   }}
                   className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs font-bold text-[#22205A]"
@@ -595,38 +618,38 @@ export const BussolaEngineManager: React.FC = () => {
                 </div>
               </div>
 
-              {/* Interpretação Oficial do Mês (Céu por Bianca Tofoli) */}
+              {/* Primeira Quinzena */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[#22205A] flex items-center justify-between flex-wrap gap-1">
-                  <span>Interpretação Astrológica do Mês (Análise Oficial da Bianca) *</span>
+                  <span>Primeira Quinzena *</span>
                   <span className="text-[11px] text-[#D99426]">
-                    Base obrigatória que alimenta o Gerador das Bússolas
+                    Trânsitos, lunações e interpretações da 1ª quinzena
                   </span>
                 </label>
                 <textarea
                   rows={6}
                   required
-                  placeholder="Descreva a leitura energética do mês, o signo em destaque, o tom astrológico geral e as viradas de chave que alimentarão a geração de cada cliente..."
-                  value={editingTransit.interpretacaoMes}
-                  onChange={(e) => setEditingTransit({ ...editingTransit, interpretacaoMes: e.target.value })}
+                  placeholder="Insira as datas, trânsitos, ingressos planetários e orientações da primeira quinzena do mês..."
+                  value={editingTransit.primeiraQuinzena || ''}
+                  onChange={(e) => setEditingTransit({ ...editingTransit, primeiraQuinzena: e.target.value })}
                   className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-xs text-[#22205A] leading-relaxed resize-y"
                 />
               </div>
 
-              {/* Datas, Ingressos Planetários e Fases Lunares */}
+              {/* Segunda Quinzena */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-[#22205A] flex items-center justify-between flex-wrap gap-1">
-                  <span>Datas, Ingressos Planetários e Fases Lunares</span>
+                  <span>Segunda Quinzena</span>
                   <span className="text-[11px] text-[#D99426]">
-                    Datas (DD/MM) usadas automaticamente nos Dias Astrais e Dias de Atenção
+                    Trânsitos, lunações e interpretações da 2ª quinzena
                   </span>
                 </label>
                 <textarea
-                  rows={5}
-                  placeholder="Ex: 09/11: Lua Nova em Escorpião | 22/11: Sol entra em Sagitário | 27/11: Lua Cheia em Gêmeos..."
-                  value={editingTransit.aspectosRaw}
-                  onChange={(e) => setEditingTransit({ ...editingTransit, aspectosRaw: e.target.value })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-xs text-[#22205A] font-mono leading-relaxed resize-y"
+                  rows={6}
+                  placeholder="Insira as datas, trânsitos, ingressos planetários e orientações da segunda quinzena do mês..."
+                  value={editingTransit.segundaQuinzena || ''}
+                  onChange={(e) => setEditingTransit({ ...editingTransit, segundaQuinzena: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-xs text-[#22205A] leading-relaxed resize-y"
                 />
               </div>
 
@@ -755,6 +778,8 @@ export const BussolaEngineManager: React.FC = () => {
                       mes: parseInt(mmStr, 10) || 11,
                       competencia,
                       interpretacaoMes: '',
+                      primeiraQuinzena: '',
+                      segundaQuinzena: '',
                       aspectosRaw: ''
                     });
                     setActiveSubTab('analise_bianca');
