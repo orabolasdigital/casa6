@@ -294,7 +294,39 @@ export const CATALOG_ASSINATURAS: AssinaturaProduct[] = [
 ];
 
 // 4. Catálogo Oficial da Lojinha
+export const ORACULO_SINAIS_PHOTOS = [
+  'https://static.wixstatic.com/media/224d2b_61c6fe47b70047d087eeaf239622e74a~mv2.jpeg',
+  'https://static.wixstatic.com/media/224d2b_84865a84b3ae4b17a6fa718987f915ad~mv2.jpeg',
+  'https://static.wixstatic.com/media/224d2b_9b951d5c7d304401b43a514551583099~mv2.jpeg',
+  'https://static.wixstatic.com/media/224d2b_a8b31ada50ae46e59c0758370b165670~mv2.jpeg',
+  'https://static.wixstatic.com/media/224d2b_473eb5c42fc3485a9683bfc134f651fe~mv2.jpeg'
+];
+
 export const CATALOG_LOJINHA: LojinhaProduct[] = [
+  {
+    id: 'oraculo-sinais-dos-signos',
+    title: 'Oráculo Sinais dos Signos',
+    image: ORACULO_SINAIS_PHOTOS[0],
+    images: ORACULO_SINAIS_PHOTOS,
+    description:
+      'Com 36 cartas criadas para o autoconhecimento no cotidiano, o Oráculo Sinais dos Signos convida você a fazer uma pausa consciente e escutar o que já pede atenção dentro de si. Em vez de tentar prever o futuro, ele traz lucidez para o momento presente e ajuda a iluminar o seu próximo passo com leveza e verdade.\n\nNa astrologia, cada elemento revela um jeito próprio de se mover: o Fogo abre caminhos e aquece a ação, a Terra dá forma e constância, o Ar amplia o olhar e conecta ideias, e a Água aprofunda o sentir e a intuição. Por isso, cada energia aparece aqui em três nuances diferentes.\n\nPuxe uma carta com calma, sinta o que ressoa hoje e leve essa reflexão com você ao longo do dia.',
+    collectionName: 'LANÇAMENTO EXCLUSIVO • EDIÇÃO AUTORAL CASA 6',
+    collectionDescription:
+      'Edição exclusiva e autoral da Casa 6: 36 cartas astrológicas pensadas para momentos de pausa, escuta interna e direcionamento lúcido na rotina.',
+    boxItems: [
+      '36 cartas exclusivas ilustradas com a linguagem astrológica da Casa 6;',
+      'Os 4 elementos (Fogo, Terra, Ar e Água) explorados em 3 nuances diferentes cada;',
+      'Ideal para pausas conscientes, rituais diários e clareza no momento presente;',
+      'Envio físico para todo o Brasil com embalagem cuidadosa e rastreamento.'
+    ],
+    price: 135,
+    priceFormatted: 'R$ 135,00',
+    isActive: true,
+    status: 'available',
+    statusBadge: 'Lançamento Exclusivo',
+    category: 'lojinha',
+    ctaType: 'mercadopago'
+  },
   {
     id: 'box-semeadura',
     title: 'Box SEMEADURA',
@@ -324,6 +356,24 @@ export const CATALOG_LOJINHA: LojinhaProduct[] = [
 
 const LOCAL_STORAGE_LOJINHA_KEY = 'casa6_lojinha_products_v1';
 
+function ensureFeaturedLojinhaProducts(items: LojinhaProduct[]): { list: LojinhaProduct[]; added: LojinhaProduct[] } {
+  const existingIds = new Set(items.map((p) => p.id));
+  const added: LojinhaProduct[] = [];
+  for (const seed of CATALOG_LOJINHA) {
+    if (!existingIds.has(seed.id)) {
+      added.push(seed);
+    }
+  }
+  const merged = [...added, ...items];
+  // Garante que o lançamento Oráculo Sinais dos Signos apareça em destaque primeiro
+  merged.sort((a, b) => {
+    if (a.id === 'oraculo-sinais-dos-signos') return -1;
+    if (b.id === 'oraculo-sinais-dos-signos') return 1;
+    return 0;
+  });
+  return { list: merged, added };
+}
+
 function getLocalLojinhaProducts(): LojinhaProduct[] {
   if (typeof window === 'undefined') return CATALOG_LOJINHA;
   try {
@@ -333,7 +383,12 @@ function getLocalLojinhaProducts(): LojinhaProduct[] {
       return CATALOG_LOJINHA;
     }
     const parsed = JSON.parse(raw) as LojinhaProduct[];
-    return parsed.length > 0 ? parsed : CATALOG_LOJINHA;
+    if (parsed.length === 0) return CATALOG_LOJINHA;
+    const { list, added } = ensureFeaturedLojinhaProducts(parsed);
+    if (added.length > 0) {
+      localStorage.setItem(LOCAL_STORAGE_LOJINHA_KEY, JSON.stringify(list));
+    }
+    return list;
   } catch {
     return CATALOG_LOJINHA;
   }
@@ -356,7 +411,7 @@ export async function getLojinhaProductsList(): Promise<LojinhaProduct[]> {
     try {
       const snap = await getDocs(collection(db, 'produtos_lojinha'));
       if (!snap.empty) {
-        const remote = snap.docs.map((d) => {
+        const remoteRaw = snap.docs.map((d) => {
           const data = d.data() as LojinhaProduct;
           return {
             ...data,
@@ -365,9 +420,19 @@ export async function getLojinhaProductsList(): Promise<LojinhaProduct[]> {
             boxItems: Array.isArray(data.boxItems) ? data.boxItems : []
           };
         });
-        saveLocalLojinhaProducts(remote);
-        return remote;
+        const { list, added } = ensureFeaturedLojinhaProducts(remoteRaw);
+        for (const seed of added) {
+          await setDoc(doc(db, 'produtos_lojinha', seed.id), seed, { merge: true }).catch(() => {});
+        }
+        saveLocalLojinhaProducts(list);
+        return list;
       }
+      // Seed inicial caso a coleção ainda esteja vazia
+      for (const seed of CATALOG_LOJINHA) {
+        await setDoc(doc(db, 'produtos_lojinha', seed.id), seed, { merge: true }).catch(() => {});
+      }
+      saveLocalLojinhaProducts(CATALOG_LOJINHA);
+      return CATALOG_LOJINHA;
     } catch (err) {
       console.warn('[Lojinha] Aviso ao ler produtos_lojinha no Firestore:', err);
     }

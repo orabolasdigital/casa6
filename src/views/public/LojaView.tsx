@@ -28,9 +28,16 @@ import {
   Clock,
   Star,
   Layers,
-  Heart
+  Heart,
+  ShoppingBag
 } from 'lucide-react';
-import { CATALOG_LOJINHA, LojinhaProduct, getLojinhaProductsList } from '../../services/catalogService';
+import {
+  CATALOG_LOJINHA,
+  LojinhaProduct,
+  ORACULO_SINAIS_PHOTOS,
+  getLojinhaProductsList
+} from '../../services/catalogService';
+import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoCheckoutModal';
 
 interface LojaViewProps {
   onOpenBooking?: (serviceId?: string) => void;
@@ -183,17 +190,43 @@ const STORE_PRODUCTS = [
 ];
 
 export const LojaView: React.FC<LojaViewProps> = ({ onOpenBooking }) => {
+  // Estado para foto ativa da galeria do Oráculo Sinais dos Signos (Lançamento Destaque)
+  const [activeOraculoPhoto, setActiveOraculoPhoto] = useState<number>(0);
   // Estado para foto ativa da galeria do Box Semeadura
   const [activeSemeaduraPhoto, setActiveSemeaduraPhoto] = useState<number>(0);
+  // Produto destaque Oráculo sincronizado com o Painel (Serviços -> Lojinha)
+  const [oraculoProduct, setOraculoProduct] = useState<LojinhaProduct>(
+    CATALOG_LOJINHA.find((p) => p.id === 'oraculo-sinais-dos-signos') || CATALOG_LOJINHA[0]
+  );
   // Produtos extras ativos cadastrados via Painel de Controle (produtos_lojinha)
   const [extraActiveProducts, setExtraActiveProducts] = useState<LojinhaProduct[]>([]);
+  // Checkout oficial da Lojinha (coleta endereço de entrega + pagamento Mercado Pago)
+  const [checkoutProduct, setCheckoutProduct] = useState<{ title: string; price: number } | null>(null);
 
   useEffect(() => {
     getLojinhaProductsList().then((list) => {
-      const staticIds = new Set(STORE_PRODUCTS.map((s) => s.id));
+      const syncedOraculo = list.find((p) => p.id === 'oraculo-sinais-dos-signos');
+      if (syncedOraculo) {
+        setOraculoProduct(syncedOraculo);
+      }
+      const staticIds = new Set([...STORE_PRODUCTS.map((s) => s.id), 'oraculo-sinais-dos-signos']);
       setExtraActiveProducts(list.filter((p) => p.isActive !== false && !staticIds.has(p.id)));
     });
   }, []);
+
+  const oraculoPhotos =
+    oraculoProduct.images && oraculoProduct.images.length > 0
+      ? oraculoProduct.images
+      : ORACULO_SINAIS_PHOTOS;
+
+  // Slideshow automático transitando entre as 5 fotos do Oráculo a cada 4 segundos
+  useEffect(() => {
+    if (oraculoPhotos.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveOraculoPhoto((prev) => (prev + 1) % oraculoPhotos.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [oraculoPhotos.length]);
 
   // Slideshow automático transitando entre as fotos do Box Semeadura a cada 3.5 segundos
   useEffect(() => {
@@ -256,10 +289,168 @@ export const LojaView: React.FC<LojaViewProps> = ({ onOpenBooking }) => {
         </RevealOnScroll>
 
         {/* =========================================================================
-            LISTAGEM DOS 4 PRODUTOS: CARROSSEL NO MOBILE E EMPILHADOS NO DESKTOP
+            LISTAGEM DOS PRODUTOS: ORÁCULO EM DESTAQUE + COLEÇÃO RITOS DO UNIVERSO
             ========================================================================= */}
         <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-6 -mx-4 px-4 scrollbar-none sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:block sm:space-y-10">
-          
+
+          {/* ---------------------------------------------------------------------
+              DESTAQUE EXCLUSIVO (LANÇAMENTO): ORÁCULO SINAIS DOS SIGNOS (ATIVO)
+              --------------------------------------------------------------------- */}
+          {oraculoProduct.isActive !== false && (
+            <RevealOnScroll delayMs={80} className="w-[88vw] sm:w-full shrink-0 snap-center sm:shrink flex flex-col">
+              <div className="relative bg-gradient-to-br from-white via-[#FFFDF9] to-[#FAF3E6] backdrop-blur-xs rounded-[28px] sm:rounded-3xl lg:rounded-[32px] border-2 border-[#F0B55E]/75 shadow-[0_22px_55px_rgba(43,37,102,0.09)] hover:shadow-[0_26px_65px_rgba(43,37,102,0.12)] transition-all duration-500 overflow-hidden p-6 sm:p-8 lg:p-10 h-full flex flex-col justify-between">
+                {/* Brilho suave decorativo de lançamento */}
+                <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#F0B55E]/15 rounded-full blur-3xl pointer-events-none" />
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center relative z-10">
+                  {/* Coluna da Galeria (5 fotos oficiais com slideshow + miniaturas clicáveis) */}
+                  <div className="lg:col-span-6 space-y-3">
+                    <div className="relative w-full aspect-4/3 rounded-2xl overflow-hidden border-2 border-[#F0B55E]/40 bg-[#FAF8F5] shadow-md">
+                      {oraculoPhotos.map((photoUrl, pIdx) => (
+                        <img
+                          key={pIdx}
+                          src={photoUrl}
+                          alt={`${oraculoProduct.title} - Foto ${pIdx + 1}`}
+                          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+                            activeOraculoPhoto === pIdx
+                              ? 'opacity-100 z-1 scale-100'
+                              : 'opacity-0 z-0 scale-102 pointer-events-none'
+                          }`}
+                        />
+                      ))}
+
+                      {/* Tags de Exclusividade, Novidade e Lançamento */}
+                      <div className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 bg-[#F0B55E] text-[#2B2566] px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
+                          <Sparkles className="h-3 w-3" />
+                          <span>Lançamento Exclusivo</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 bg-[#2B2566] text-[#F0B55E] px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
+                          <Star className="h-3 w-3 fill-[#F0B55E]" />
+                          <span>Novidade</span>
+                        </span>
+                      </div>
+
+                      <div className="absolute bottom-2.5 right-2.5 z-10 px-2.5 py-0.5 rounded-full bg-[#2B2566]/75 text-white text-[10px] font-semibold backdrop-blur-xs">
+                        Foto {activeOraculoPhoto + 1} de {oraculoPhotos.length}
+                      </div>
+                    </div>
+
+                    {/* Grid de Miniaturas Clicáveis (5 fotos) */}
+                    <div className="grid grid-cols-5 gap-2">
+                      {oraculoPhotos.map((thumbUrl, tIdx) => (
+                        <button
+                          key={tIdx}
+                          type="button"
+                          onClick={() => setActiveOraculoPhoto(tIdx)}
+                          className={`aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                            activeOraculoPhoto === tIdx
+                              ? 'border-[#F0B55E] scale-[1.03] shadow-sm'
+                              : 'border-[#EADBCC]/80 opacity-65 hover:opacity-100 hover:border-[#2B2566]/40'
+                          }`}
+                          title={`Ver foto ${tIdx + 1}`}
+                        >
+                          <img
+                            src={thumbUrl}
+                            alt={`Miniatura ${oraculoProduct.title} ${tIdx + 1}`}
+                            className="w-full h-full object-cover"
+                            loading="lazy"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Coluna de Detalhes, Preço e Botão de Compra Ativo */}
+                  <div className="lg:col-span-6 space-y-4 sm:space-y-5 text-center lg:text-left flex flex-col justify-between">
+                    <div className="space-y-3">
+                      <div className="space-y-1.5">
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#B87314]">
+                          <Sparkles className="h-3 w-3" />
+                          <span>{oraculoProduct.collectionName || 'LANÇAMENTO EXCLUSIVO • EDIÇÃO AUTORAL CASA 6'}</span>
+                        </span>
+
+                        <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#2B2566] leading-tight tracking-tight">
+                          {oraculoProduct.title}
+                        </h2>
+
+                        {/* Preço e Selo Disponível */}
+                        <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-1">
+                          <span className="font-heading text-3xl sm:text-4xl font-extrabold text-[#2B2566]">
+                            {oraculoProduct.priceFormatted || `R$ ${Number(oraculoProduct.price || 135).toFixed(2).replace('.', ',')}`}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-800 font-bold bg-emerald-50 border border-emerald-200 px-3 py-0.5 rounded-full">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                            <span>Disponível para Compra</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Descrição Editorial Refinada */}
+                      <div className="space-y-2.5 text-xs sm:text-sm text-[#423C7B] leading-relaxed">
+                        {(oraculoProduct.description || '')
+                          .split(/\n{2,}/)
+                          .map((p) => p.trim())
+                          .filter(Boolean)
+                          .map((paragraph, pIdx) => (
+                            <p key={pIdx}>{paragraph}</p>
+                          ))}
+                      </div>
+
+                      {/* Destaques do Oráculo */}
+                      {oraculoProduct.boxItems && oraculoProduct.boxItems.length > 0 && (
+                        <div className="space-y-2 pt-2.5 border-t border-[#EADBCC]/60 text-left">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-[#2B2566] flex items-center gap-1.5">
+                            <Layers className="h-3.5 w-3.5 text-[#F0B55E]" />
+                            <span>O QUE VOCÊ RECEBE:</span>
+                          </p>
+                          <ul className="space-y-1.5 text-xs text-[#534D6B]">
+                            {oraculoProduct.boxItems.map((feat, fIdx) => (
+                              <li key={fIdx} className="flex items-start gap-2">
+                                <CheckCircle2 className="h-3.5 w-3.5 text-[#D99426] shrink-0 mt-0.5" />
+                                <span>{feat}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Botão de Compra Direta com Endereço de Entrega no Checkout */}
+                    <div className="pt-4 border-t border-[#EADBCC]/70 space-y-2.5">
+                      <div className="flex items-center justify-center lg:justify-start gap-2 text-xs text-[#534D6B]">
+                        <Truck className="h-4 w-4 text-[#2B2566] shrink-0" />
+                        <span>Envio físico para todo o Brasil. Informe seu endereço de entrega no próximo passo.</span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCheckoutProduct({
+                            title: oraculoProduct.title,
+                            price: Number(oraculoProduct.price) || 135
+                          })
+                        }
+                        className="w-full py-4 px-6 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                      >
+                        <ShoppingBag className="h-4 w-4 text-[#F0B55E]" />
+                        <span>
+                          COMPRAR AGORA ({oraculoProduct.priceFormatted || `R$ ${Number(oraculoProduct.price || 135).toFixed(2).replace('.', ',')}`})
+                        </span>
+                        <ArrowRight className="h-4 w-4 text-[#F0B55E]" />
+                      </button>
+
+                      <div className="flex items-center justify-center lg:justify-start gap-1.5 text-[11px] text-[#8C987F]">
+                        <ShieldCheck className="h-3.5 w-3.5 text-[#25D366]" />
+                        <span>Pagamento seguro via Mercado Pago (Pix ou Cartão) com código de rastreio.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </RevealOnScroll>
+          )}
+
           {/* ---------------------------------------------------------------------
               PRODUTO 1: BOX SEMEADURA (ESGOTADO / SLIDESHOW AUTOMÁTICO)
               --------------------------------------------------------------------- */}
@@ -580,15 +771,32 @@ export const LojaView: React.FC<LojaViewProps> = ({ onOpenBooking }) => {
                       )}
                     </div>
                     <div className="pt-3 border-t border-[#EADBCC]/60">
-                      <button
-                        type="button"
-                        onClick={() => handleWhatsAppNotify(item.title, item.status === 'sold_out')}
-                        className="w-full py-3.5 px-6 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        <MessageCircle className="h-4 w-4" />
-                        <span>QUERO ESTE PRODUTO VIA WHATSAPP</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
+                      {item.status === 'available' ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCheckoutProduct({
+                              title: item.title,
+                              price: Number(item.price) || 0
+                            })
+                          }
+                          className="w-full py-3.5 px-6 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <ShoppingBag className="h-4 w-4" />
+                          <span>COMPRAR AGORA ({item.priceFormatted})</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleWhatsAppNotify(item.title, item.status === 'sold_out')}
+                          className="w-full py-3.5 px-6 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                          <span>QUERO ESTE PRODUTO VIA WHATSAPP</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -634,6 +842,17 @@ export const LojaView: React.FC<LojaViewProps> = ({ onOpenBooking }) => {
         </RevealOnScroll>
 
       </div>
+
+      {/* Modal de Checkout Oficial da Lojinha com Coleta Obrigatória de Endereço de Envio */}
+      {checkoutProduct && (
+        <MercadoPagoCheckoutModal
+          isOpen={Boolean(checkoutProduct)}
+          onClose={() => setCheckoutProduct(null)}
+          serviceType="loja"
+          itemTitle={checkoutProduct.title}
+          amount={checkoutProduct.price}
+        />
+      )}
     </div>
   );
 };
