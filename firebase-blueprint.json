@@ -1,0 +1,114 @@
+{
+  "projectId": "casa6-cloud",
+  "appId": "1:237351344613:web:e2c9636b91f9e41660770c",
+  "entities": {
+    "CRMContact": {
+      "title": "CRMContact",
+      "description": "Registro de clientes e leads no CRM com validação estrita",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "cpf": { "type": "string" },
+        "lastSource": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "firstName", "lastName", "fullName", "email", "whatsapp", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pedidos e assinaturas vinculadas ao Mercado Pago Checkout Pro",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "memberEmail": { "type": "string" },
+        "customerName": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "serviceType": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "memberEmail", "customerName", "serviceType", "amount", "status", "createdAt"]
+    },
+    "ProdutoAtendimento": {
+      "title": "ProdutoAtendimento",
+      "description": "Atendimentos e leituras astrais individuais",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "price": { "type": "number" },
+        "priceFormatted": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" }
+      }
+    },
+    "ProdutoPalestra": {
+      "title": "ProdutoPalestra",
+      "description": "Palestras e workshops corporativos",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" }
+      }
+    },
+    "ProdutoAssinatura": {
+      "title": "ProdutoAssinatura",
+      "description": "Planos recorrentes Bússola Guia e Patota Astral",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "title": { "type": "string" },
+        "price": { "type": "number" },
+        "billingPeriod": { "type": "string" },
+        "isRecurring": { "type": "boolean" }
+      }
+    },
+    "ProdutoLojinha": {
+      "title": "ProdutoLojinha",
+      "description": "Itens físicos da lojinha como Box SEMEADURA",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "price": { "type": "number" },
+        "boxItems": { "type": "array" }
+      }
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Artigos editoriais com SEO e GEO metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "slug": { "type": "string" },
+        "title": { "type": "string" },
+        "fullContent": { "type": "string" },
+        "publishedAt": { "type": "string" },
+        "seoKeywords": { "type": "array" },
+        "geoCoverage": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/crm_contatos/{contactId}": { "schema": "CRMContact" },
+    "/orders/{orderId}": { "schema": "Order" },
+    "/leads/{leadId}": { "schema": "CRMContact" },
+    "/produtos_atendimentos/{id}": { "schema": "ProdutoAtendimento" },
+    "/produtos_palestras/{id}": { "schema": "ProdutoPalestra" },
+    "/produtos_assinatura/{id}": { "schema": "ProdutoAssinatura" },
+    "/produtos_lojinha/{id}": { "schema": "ProdutoLojinha" },
+    "/blog_posts/{id}": { "schema": "BlogPost" }
+  }
+}

@@ -1,0 +1,589 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   CASA 6 — BIANCA TOFOLI | NOVA IDENTIDADE VISUAL OFICIAL (BRAND GUIDE)
+   Paleta: Noite (#2B2566), Lua (#F4EFE6), Névoa (#E6E3F1), Oliva (#8C987F), Sol (#F0B55E)
+   Tipografia: Cormorant Garamond (Display & Títulos), Jost (Texto & Rótulos)
+   Destaque Serifado: Cormorant / Hatton itálico dourado Sol
+   ========================================================================== */
+
+@theme {
+  /* Cores Oficiais do Guia de Identidade Visual */
+  --color-brand-noite: #2B2566;       /* Profundidade, a casa */
+  --color-brand-navy: #2B2566;        /* Sinônimo de Noite */
+  --color-brand-primary: #2B2566;
+  --color-brand-lua: #F4EFE6;         /* Rotina e cuidado. O fundo de tudo */
+  --color-brand-nevoa: #E6E3F1;       /* Respiro. Faixas, papelaria, stories */
+  --color-brand-oliva: #8C987F;       /* Mercúrio, regente da Casa 6. Detalhes e ícones */
+  --color-brand-sol: #F0B55E;         /* Direção. O acento: pontos, disco, destaques */
+  --color-brand-gold: #F0B55E;        /* Sinônimo de Sol */
+  --color-brand-gold-hover: #dfa247;
+  --color-brand-ocre: #B87314;        /* Amarelo ocre queimado para alto contraste em fundos claros */
+  --color-brand-ocre-hover: #9c600e;
+  --color-brand-purple: #3D206B;      /* Roxo institucional complementar */
+
+  /* Neutros e Superfícies Oficiais */
+  --color-background-main: #F4EFE6;
+  --color-surface: #FCFAF7;
+  --color-surface-white: #FFFFFF;
+  --color-text-primary: #2B2566;
+  --color-text-secondary: #423C7B;
+  --color-text-muted: #68638C;
+  --color-text-on-dark: #FFFFFF;
+  --color-border-default: #E2DCCF;
+  --color-border-subtle: #F4EFE6;
+  --color-border-dark: #2B2566;
+
+  /* Tipografia Oficial: HATTON ultra bold 800 / bold 700 para Títulos & Subtítulos, Jost para Texto/Rótulos */
+  --font-heading: 'Hatton', 'PP Hatton', 'Cormorant Garamond', Georgia, serif;
+  --font-highlight: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --font-sans: 'Jost', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Jost', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root {
+  /* Cores Institucionais Oficiais */
+  --brand-noite: #2B2566;             /* Noite: Profundidade, a casa */
+  --brand-navy: #2B2566;
+  --brand-primary: #2B2566;
+  --brand-lua: #F4EFE6;               /* Lua: Fundo de tudo */
+  --brand-nevoa: #E6E3F1;             /* Névoa: Respiro */
+  --brand-oliva: #8C987F;             /* Oliva: Discernimento, ícones e detalhes */
+  --brand-sol: #F0B55E;               /* Sol: O acento, pontos, caligrafia */
+  --brand-gold: #F0B55E;
+  --brand-gold-hover: #dfa247;
+  --brand-ocre: #B87314;               /* Ocre queimado para fundos claros */
+  --brand-purple: #3D206B;
+
+  /* Superfícies e Textos */
+  --background-main: #F4EFE6;        /* Fundo Lua */
+  --surface: #FCFAF7;
+  --surface-white: #FFFFFF;
+  --text-primary: #2B2566;
+  --text-secondary: #423C7B;
+  --text-muted: #68638C;
+  --text-on-dark: #FFFFFF;
+  --border-default: #E2DCCF;
+  --border-subtle: #F4EFE6;
+  --border-dark: #2B2566;
+
+  /* Gradientes Sutis Harmonizados */
+  --gradient-night-sky: linear-gradient(135deg, #2B2566 0%, #211B55 50%, #362E7A 100%);
+  --gradient-institutional: linear-gradient(180deg, #2B2566 0%, #1E194D 100%);
+  --gradient-purple-deep: linear-gradient(135deg, #2B2566 0%, #362E7A 50%, #4E4496 100%);
+  --gradient-lavender-accent: linear-gradient(135deg, #2B2566 0%, #8C987F 50%, #F0B55E 100%);
+
+  /* Overlays e Foco */
+  --overlay-dark: rgba(43, 37, 102, 0.88);
+  --focus-ring: #F0B55E;
+
+  /* Tipografia Oficial: HATTON ultra bold 800 / bold 700 para Títulos & Subtítulos */
+  --font-heading: 'Hatton', 'PP Hatton', 'Cormorant Garamond', Georgia, serif;
+  --font-highlight: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  --font-body: 'Jost', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Touch-Target Mínimo Mobile-First */
+  --touch-target-min: 44px;
+}
+
+/* --------------------------------------------------------------------------
+   ESTRUTURA DE FONTES LOCAIS — PP HATTON OFICIAL (PANGRAM PANGRAM / DOWNLOADFONTS.IO)
+   Arquivos instalados em /fonts/hatton/
+   -------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Hatton';
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Ultralight-200.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Hatton';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Ultralight-200.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Hatton';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Medium-500.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Hatton';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Medium-500.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Hatton';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Medium-500.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Hatton';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Bold-700.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Hatton';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Bold-700.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Hatton';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Bold-700.otf') format('opentype');
+}
+
+/* Aliases compatíveis para 'PP Hatton' */
+@font-face {
+  font-family: 'PP Hatton';
+  font-style: normal;
+  font-weight: 200;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Ultralight-200.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'PP Hatton';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Medium-500.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'PP Hatton';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Medium-500.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'PP Hatton';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Bold-700.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'PP Hatton';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/hatton/PPHatton-Bold-700.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'Futura';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Futura'), local('Futura-Regular');
+}
+
+@font-face {
+  font-family: 'Futura';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local('Futura Medium'), local('Futura-Medium');
+}
+
+@font-face {
+  font-family: 'Futura';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Futura Bold'), local('Futura-Bold');
+}
+
+/* --------------------------------------------------------------------------
+   CARROSSEL MOBILE & OCULTAÇÃO DE SCROLLBAR
+   Permite rolagem horizontal por swipe/toque ou cursor sem barra visível
+   -------------------------------------------------------------------------- */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Base Styles & Tipografia */
+html, body {
+  font-family: var(--font-body);
+  background-color: var(--background-main);
+  color: var(--text-primary);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6, .font-heading {
+  font-family: var(--font-heading);
+  letter-spacing: -0.015em;
+}
+
+/* Modal de Checkout / Pagamento: Fontes simples, limpas e sem serifa para títulos e textos, evitando quebras de linha */
+.checkout-modal,
+.checkout-modal h1,
+.checkout-modal h2,
+.checkout-modal h3,
+.checkout-modal h4,
+.checkout-modal h5,
+.checkout-modal h6,
+.checkout-modal p,
+.checkout-modal span,
+.checkout-modal label,
+.checkout-modal button,
+.checkout-modal div,
+.checkout-modal form,
+#paymentBrick_container,
+#paymentBrick_container *,
+.mp-brick-container,
+.mp-brick-container *,
+.svelte-payment-method,
+.svelte-payment-method * {
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+}
+
+/* Fonte Secundária Serifada Elegante (Cormorant Garamond) para Destaques em Amarelo Sol (ex: "para a", "depende", "rotina") */
+.font-highlight,
+.font-serif-italic,
+.font-heading span.italic,
+.font-heading em,
+h1 span.italic,
+h2 span.italic,
+h3 span.italic,
+span.italic.text-\[\#F0B55E\],
+span.font-heading.italic {
+  font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif !important;
+  font-style: italic !important;
+  font-weight: 600 !important;
+  font-size: 1.2em;
+  display: inline-block;
+  vertical-align: baseline;
+  line-height: 0.95;
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+/* Mobile Touch Target Discipline */
+button, a, input, select, textarea {
+  min-height: var(--touch-target-min);
+  touch-action: manipulation;
+}
+
+/* Classes Utilitárias para Gradientes Noturnos */
+.bg-night-sky {
+  background: var(--gradient-night-sky);
+}
+
+.bg-institutional-gradient {
+  background: var(--gradient-institutional);
+}
+
+.bg-purple-deep-gradient {
+  background: var(--gradient-purple-deep);
+}
+
+.bg-lavender-accent-gradient {
+  background: var(--gradient-lavender-accent);
+}
+
+/* --------------------------------------------------------------------------
+   CAMADA ANTICÓPIA (PÚBLICA) — BEST EFFORT & ACESSIBILIDADE
+   Protege textos e imagens públicas contra cópia acidental / arrasto.
+   Permite explicitamente seleção em campos de formulário e painel admin.
+   -------------------------------------------------------------------------- */
+.protected-content {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* Elementos onde a seleção de texto DEVE ser mantida sem exceção */
+input,
+textarea,
+select,
+[contenteditable="true"],
+.allow-select,
+.admin-scope,
+.admin-scope * {
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+  user-select: text !important;
+}
+
+/* Bloqueio de arraste de imagens institucionais públicas */
+img.protected-img {
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+  pointer-events: auto;
+}
+
+/* --------------------------------------------------------------------------
+   ESTILO DE IMPRESSÃO (@media print) — Proteção contra reprodução não autorizada
+   -------------------------------------------------------------------------- */
+@media print {
+  body::before {
+    content: "© Casa 6 — Bianca Tofoli. Conteúdo protegido nos termos da Lei Federal nº 9.610/1998. Reprodução não autorizada proibida. Acesse https://casa6.com.br";
+    display: block;
+    margin-bottom: 2rem;
+    padding: 1rem;
+    font-size: 11pt;
+    font-weight: bold;
+    color: #22205A;
+    border: 1px solid #22205A;
+    text-align: center;
+  }
+
+  .no-print,
+  nav,
+  footer,
+  .modal-backdrop,
+  .admin-sidebar {
+    display: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   CARROSSEL CONTÍNUO DE DEPOIMENTOS (MARQUEE INFINITO SUAVE)
+   -------------------------------------------------------------------------- */
+@keyframes marquee-continuous {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee-continuous {
+  display: flex;
+  width: max-content;
+  animation: marquee-continuous 55s linear infinite;
+}
+
+.animate-marquee-continuous:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-continuous {
+    animation: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   SISTEMA DE ANIMAÇÃO E PROFUNDIDADE — CARTAS DE TARÔ CASA 6
+   -------------------------------------------------------------------------- */
+.tarot-collection-perspective {
+  perspective: 1000px;
+}
+
+.tarot-card-item {
+  transform-style: preserve-3d;
+  box-shadow: 0 8px 20px rgba(8, 12, 53, 0.06), 0 2px 6px rgba(8, 12, 53, 0.05);
+  transition:
+    transform 420ms cubic-bezier(0.25, 1, 0.35, 1),
+    box-shadow 420ms ease,
+    opacity 650ms cubic-bezier(0.25, 1, 0.5, 1);
+  will-change: transform, opacity;
+}
+
+/* Hover estritamente para desktop com ponteiro fino (sem afetar touch / mobile) */
+@media (hover: hover) and (pointer: fine) {
+  .tarot-card-item:hover {
+    transform: translateY(-4px) rotateZ(var(--card-hover-tilt, -2deg)) rotateX(1deg) rotateY(var(--card-tilt-y, 0deg)) !important;
+    box-shadow: 0 14px 32px rgba(8, 12, 53, 0.10), 0 4px 10px rgba(8, 12, 53, 0.06) !important;
+  }
+}
+
+/* Parallax interno da imagem acelerado por GPU */
+.tarot-card-image-window {
+  position: relative;
+  overflow: hidden;
+}
+
+.tarot-card-image-parallax {
+  will-change: transform;
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+  transition: transform 120ms ease-out;
+}
+
+/* Suporte Mandatório a Prefers-Reduced-Motion */
+@media (prefers-reduced-motion: reduce) {
+  .tarot-card-item {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .tarot-card-item:hover {
+    transform: none !important;
+    box-shadow: 0 8px 20px rgba(8, 12, 53, 0.06), 0 2px 6px rgba(8, 12, 53, 0.05) !important;
+  }
+  .tarot-card-image-parallax {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   SISTEMA DE FLIP CARD 3D — CARTAS DE TARÔ VIRADAS CASA 6
+   Face Inicial (Virada): Fundo escuro azul/roxo #1b1463 + detalhes dourados #fab03b
+   Ao passar o mouse ou tocar: vira 180° e revela arte astrológica + texto + botão
+   Velocidade Suave & Graciosa: 1.2s com curva de desaceleração fluida
+   -------------------------------------------------------------------------- */
+.tarot-flip-container {
+  perspective: 1200px;
+}
+
+.tarot-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 1.2s cubic-bezier(0.25, 1, 0.35, 1);
+  will-change: transform;
+}
+
+.tarot-flip-container:hover .tarot-flip-inner,
+.tarot-flip-container:focus-within .tarot-flip-inner,
+.tarot-flip-container.is-flipped .tarot-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.tarot-face-back,
+.tarot-face-front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  border-radius: 1rem;
+  overflow: hidden;
+  transition: box-shadow 0.8s ease;
+}
+
+.tarot-face-back {
+  transform: rotateY(0deg);
+  z-index: 2;
+}
+
+.tarot-face-front {
+  transform: rotateY(180deg);
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarot-flip-inner {
+    transition: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   ANIMAÇÕES CELESTES DELICADAS — FOTO BIANCA TOFOLI (PÁGINA INICIAL)
+   Respiração cósmica suave, rotação lenta de órbitas e cintilação sutil
+   -------------------------------------------------------------------------- */
+@keyframes celestialBreathPulse {
+  0%, 100% {
+    transform: translateY(-50%) scale(1);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translateY(-50%) scale(1.07);
+    opacity: 1;
+    filter: drop-shadow(0 0 22px rgba(240, 181, 94, 0.45));
+  }
+}
+
+@keyframes celestialOrbitRotateSlow {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes celestialOrbitRotateReverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes celestialShimmerRing {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1.01);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.06);
+  }
+}
+
+.animate-celestial-sun {
+  animation: celestialBreathPulse 6s ease-in-out infinite;
+}
+
+.animate-celestial-orbit-slow {
+  animation: celestialOrbitRotateSlow 35s linear infinite;
+}
+
+.animate-celestial-orbit-reverse {
+  animation: celestialOrbitRotateReverse 28s linear infinite;
+}
+
+.animate-celestial-shimmer {
+  animation: celestialShimmerRing 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-celestial-sun,
+  .animate-celestial-orbit-slow,
+  .animate-celestial-orbit-reverse,
+  .animate-celestial-shimmer {
+    animation: none !important;
+  }
+}
+
+
