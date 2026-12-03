@@ -521,6 +521,51 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
               </div>
             </div>
 
+            {/* IMPACTO MENSURÁVEL — TODOS OS 6 BOXES EM UMA ÚNICA LINHA (ACIMA DOS LOGOS) */}
+            <div className="space-y-4 pt-2">
+              <div className="text-center max-w-3xl mx-auto space-y-1.5">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.24em] text-[#8C987F] block">
+                  IMPACTO MENSURÁVEL • DADOS &amp; NR-1
+                </span>
+                <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#2B2566] tracking-tight">
+                  Por que investir em Desenvolvimento Humano na sua empresa?
+                </h2>
+                <p className="text-xs sm:text-[13px] text-[#423C7B] max-w-2xl mx-auto">
+                  Resultados concretos em performance, retenção e segurança jurídica frente à <strong>NR-1</strong>.
+                </p>
+              </div>
+
+              <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 -mx-2 px-2 scrollbar-none lg:mx-0 lg:px-0 lg:pb-0 lg:overflow-visible lg:grid lg:grid-cols-6 lg:gap-3 items-stretch">
+                {cms.kpis.map((kpi) => (
+                  <div
+                    key={kpi.label}
+                    className={`w-[68vw] sm:w-[220px] lg:w-auto shrink-0 snap-center lg:shrink bg-white/95 rounded-2xl border border-[#EADBCC]/85 border-t-[3px] ${
+                      kpi.accent.includes('#F0B55E')
+                        ? 'border-t-[#F0B55E]'
+                        : kpi.accent.includes('#8C987F')
+                        ? 'border-t-[#8C987F]'
+                        : 'border-t-[#2B2566]'
+                    } p-3.5 xl:p-4 shadow-[0_6px_20px_rgba(43,37,102,0.04)] hover:shadow-[0_12px_28px_rgba(43,37,102,0.08)] transition-all flex flex-col justify-between space-y-2.5`}
+                  >
+                    <div className="space-y-1.5">
+                      <span className="font-heading text-xl xl:text-2xl font-extrabold text-[#2B2566] block tracking-tight leading-none whitespace-nowrap">
+                        {kpi.stat}
+                      </span>
+                      <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#8C987F] block leading-tight">
+                        {kpi.label}
+                      </span>
+                      <p className="text-[11px] text-[#423C7B] leading-snug">
+                        {kpi.desc}
+                      </p>
+                    </div>
+                    <span className="text-[9.5px] font-semibold text-[#7D7699] pt-2 border-t border-[#F0EAE0] block">
+                      {kpi.source}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {/* Faixa de Marcas Parceiras & Empresas Atendidas */}
             <div className="bg-white/90 backdrop-blur-xs rounded-2xl border border-[#EADBCC]/80 px-6 py-5 shadow-[0_6px_24px_rgba(43,37,102,0.03)] space-y-3.5 text-center">
               <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8C987F] block">
@@ -746,49 +791,9 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
         </section>
 
         {/* =========================================================================
-            4. DADOS TÉCNICOS, KPIs, NR-1 & ESTILO DA BIANCA
+            4. CONFORMIDADE NR-1, QUANDO OFERECER & ESTILO DA BIANCA
             ========================================================================= */}
         <section className="space-y-8">
-          <RevealOnScroll delayMs={60}>
-            <div className="text-center max-w-3xl mx-auto space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#8C987F] block">
-                IMPACTO MENSURÁVEL • DADOS &amp; NR-1
-              </span>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#2B2566] tracking-tight">
-                Por que investir em Desenvolvimento Humano na sua empresa?
-              </h2>
-              <p className="text-xs sm:text-sm text-[#423C7B] max-w-2xl mx-auto">
-                Cuidar da saúde emocional e da clareza das equipes não é apenas bem-estar: gera resultados concretos em performance, retenção e segurança jurídica frente à <strong>NR-1</strong>.
-              </p>
-            </div>
-          </RevealOnScroll>
-
-          {/* 6 KPIs Comprovados (Yale, Deloitte, APA, TalentSmart, Gallup, McKinsey) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {cms.kpis.map((kpi, idx) => (
-              <RevealOnScroll key={kpi.label} delayMs={idx * 50}>
-                <div
-                  className={`bg-white/95 rounded-2xl border border-[#EADBCC]/80 border-l-4 ${kpi.accent} p-5 sm:p-6 shadow-[0_8px_24px_rgba(43,37,102,0.04)] h-full flex flex-col justify-between space-y-3`}
-                >
-                  <div className="space-y-2">
-                    <span className="font-heading text-3xl sm:text-4xl font-extrabold text-[#2B2566] block tracking-tight">
-                      {kpi.stat}
-                    </span>
-                    <span className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#8C987F] block">
-                      {kpi.label}
-                    </span>
-                    <p className="text-xs sm:text-[13px] text-[#423C7B] leading-relaxed">
-                      {kpi.desc}
-                    </p>
-                  </div>
-                  <span className="text-[10.5px] font-semibold text-[#7D7699] pt-2 border-t border-[#F0EAE0] block">
-                    Fonte: {kpi.source}
-                  </span>
-                </div>
-              </RevealOnScroll>
-            ))}
-          </div>
-
           {/* Bloco NR-1 + Quando Oferecer na Sua Empresa */}
           <RevealOnScroll delayMs={100}>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
