@@ -103,64 +103,102 @@ export const INITIAL_PALESTRAS: PalestraItem[] = [
 ];
 
 /**
- * 4 Exemplos Iniciais de Parcerias Comerciais
+ * 6 Cases Oficiais de Publicidade e Parcerias (Mídia Kit Atualizado)
  */
 export const INITIAL_PARCERIAS: ParceriaItem[] = [
   {
-    id: 'parceria-botanica',
-    empresa: 'Botânica & Rituais Naturais',
-    logoUrl: 'https://static.wixstatic.com/media/02c8e0_8af738fb419e424887681c32ca6a68a4~mv2.png',
+    id: 'publi-nappo',
+    empresa: 'Nappô (por Bia Napolitano)',
+    logoUrl: '',
     fotos: [
-      'https://static.wixstatic.com/media/02c8e0_ba9bbb820abf45ceaf08609f65cdd001~mv2.jpeg',
-      'https://static.wixstatic.com/media/02c8e0_bffe59c202114da5976eac816b4d7f14~mv2.jpeg'
-    ],
-    tipo: 'Permuta',
-    descricao: 'Co-criação de curadorias botânicas e aromaterapia para as edições limitadas da Casa 6 e kits de eventos corporativos.',
-    oQueOferece: 'Insumos botânicos puros, óleos essenciais e incensos de citrino em troca de divulgação qualificada e associação de marca autoral.',
-    destaque: true,
-    createdAt: '2026-11-18T00:00:00.000Z'
-  },
-  {
-    id: 'parceria-florescer',
-    empresa: 'Espaço & Clínica Florescer',
-    logoUrl: 'https://static.wixstatic.com/media/02c8e0_deeebd7d569e49648f10569a657b530c~mv2.png',
-    fotos: [
-      'https://static.wixstatic.com/media/02c8e0_fe08bedd21184bf390fb985cae10f64f~mv2.jpeg',
-      'https://static.wixstatic.com/media/02c8e0_a13640d454f24a28aa319aff4da6d884~mv2.jpeg'
-    ],
-    tipo: 'Divulgação',
-    descricao: 'Realização de imersões presenciais com suporte de infraestrutura física, salas integradas e acolhimento dos participantes.',
-    oQueOferece: 'Auditório premium para até 80 pessoas e condições de acesso exclusivas aos membros da comunidade Patota Astral.',
-    destaque: true,
-    createdAt: '2026-11-18T00:00:00.000Z'
-  },
-  {
-    id: 'parceria-cravo',
-    empresa: 'Cravo Cosméticos & Autocuidado',
-    logoUrl: 'https://static.wixstatic.com/media/02c8e0_79bd2eb0deaf49888df17c53599c26a6~mv2.png',
-    fotos: [
-      'https://static.wixstatic.com/media/02c8e0_e81f0acbec8f4d0f81705da0870786e9~mv2.jpeg',
-      'https://static.wixstatic.com/media/02c8e0_e4f2fc5649194eb98a6447eb737b0c1f~mv2.png'
+      'https://static.wixstatic.com/media/02c8e0_af0a6a80ccdc4cc08f935f1664e59eaf~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_25622fe15555494581643d0f69b3c4fd~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_8dd43e3109014484a6cde496e6b73f05~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_3ca45bb227314df9a39f2831dfdcf564~mv2.jpg'
     ],
     tipo: 'Publicidade',
-    descricao: 'Campanhas editoriais nas redes sociais da Bianca Tofoli e no canal do YouTube conectando beleza limpa, rituais e autocuidado.',
-    oQueOferece: 'Patrocínio de conteúdos no Caderno Astral, linhas de cuidados e amostras personalizadas para eventos presenciais.',
+    descricao: 'Campanha de lançamento da coleção Zodíaco, assinada por Bia Napolitano (5M+ seguidores). Reels autoral traduzindo cada signo em peças de moda com 15,6 mil visualizações e retorno direto de R$ 10 mil (43 peças vendidas).',
+    oQueOferece: 'Reels • 15,6 mil visualizações | 707 interações | 43 peças vendidas (R$ 10 mil de retorno direto).',
     destaque: true,
-    createdAt: '2026-11-18T00:00:00.000Z'
+    createdAt: '2026-06-01T00:00:00.000Z'
   },
   {
-    id: 'parceria-papelaria',
-    empresa: 'Papelaria Fina & Cadernos Astrais',
-    logoUrl: 'https://static.wixstatic.com/media/02c8e0_b033d99920454a7e90dd46c0059ac290~mv2.png',
+    id: 'publi-miss-pijamas',
+    empresa: 'Miss Pijamas',
+    logoUrl: '',
     fotos: [
-      'https://static.wixstatic.com/media/02c8e0_9dd6cf6b3ee04b91abaf08201cb06526~mv2.jpeg',
-      'https://static.wixstatic.com/media/02c8e0_2086a601c1f7408bbd79045e0d8d7cfd~mv2.jpeg'
+      'https://static.wixstatic.com/media/02c8e0_8582de53d4c24a12a55af19fae3a915a~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_e08eebdd059642b9a439c1c66d04153b~mv2.jpeg',
+      'https://static.wixstatic.com/media/02c8e0_fc8d7cabd6674a67a8ef7d2955f4bf78~mv2.jpg'
+    ],
+    tipo: 'Publicidade',
+    descricao: 'Campanha temática voltada ao universo da maternidade e do puerpério, celebrando conforto, acolhimento e autoestima no pós-parto com 24 vendas diretas rastreadas por cupom.',
+    oQueOferece: 'Feed exclusivo • 5,4 mil visualizações | 283 interações | 24 vendas / cupons utilizados.',
+    destaque: true,
+    createdAt: '2025-07-28T00:00:00.000Z'
+  },
+  {
+    id: 'publi-dani-klose',
+    empresa: 'Dani Klose Boutiques',
+    logoUrl: '',
+    fotos: [
+      'https://static.wixstatic.com/media/02c8e0_acc0d1dc865f4828a8030a8f029a2732~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_9d68a53a385b4fbfa397fdee21e45fce~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_50636860d1974b1bb1be7afefaf9b0cc~mv2.jpg'
+    ],
+    tipo: 'Publicidade',
+    descricao: 'Campanha especial de Dia das Mães unindo moda e astrologia através da relação entre signos e estilos de bolsas, alcançando 7,2 mil visualizações e 15 vendas diretas.',
+    oQueOferece: 'Reels • 7,2 mil visualizações | 403 interações | 15 vendas confirmadas.',
+    destaque: true,
+    createdAt: '2024-05-12T00:00:00.000Z'
+  },
+  {
+    id: 'publi-alkymia-lab',
+    empresa: 'Alkymia Lab',
+    logoUrl: '',
+    fotos: [
+      'https://static.wixstatic.com/media/02c8e0_4a967bd19f174331806bdbf85ca71ddc~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_2aa0e01cf4954c0d8f285bd8fd3833e0~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_04110f3f2f2c424ba6b3798ea5d0cc78~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_aaaf5e45cb5346e3bcc3136472b9baa5~mv2.jpg'
+    ],
+    tipo: 'Publicidade',
+    descricao: 'Campanha contínua multiformato (Reels + Feed) para as linhas Florais dos Signos e sprays terapêuticos de ambiente, ativa em modelo de comissão sobre vendas.',
+    oQueOferece: 'Reels + Feed • 6,8 mil visualizações combinadas | Parceria ativa com comissão sobre vendas.',
+    destaque: true,
+    createdAt: '2024-06-15T00:00:00.000Z'
+  },
+  {
+    id: 'parceria-pousada-mercedes',
+    empresa: 'Pousada Boutique Mercedes',
+    logoUrl: '',
+    fotos: [
+      'https://static.wixstatic.com/media/02c8e0_04dfa192330a4f3db2fec834f3efc0db~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_6c2729d344114439a69011eddac78fae~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_d9edfa5ac32a446f93d1bba4157e4d49~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_4bb519b724544073a6fd648f54541e46~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_abc87d34d0d0420082fedeb05d14d513~mv2.jpg'
+    ],
+    tipo: 'Divulgação',
+    descricao: 'Produção de conteúdo e cobertura de experiência destacando o charme, a hospitalidade e os detalhes exclusivos da hospedagem para atrair novos hóspedes.',
+    oQueOferece: 'Experiência & Hospitalidade • Cobertura editorial de turismo e estilo de vida.',
+    destaque: true,
+    createdAt: '2025-10-01T00:00:00.000Z'
+  },
+  {
+    id: 'parceria-personal-pilates',
+    empresa: 'Personal Pilates',
+    logoUrl: '',
+    fotos: [
+      'https://static.wixstatic.com/media/02c8e0_48c173e7702242d1860c762a1f33a626~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_bbb9567368ca49b4a02433a2bd0f00ea~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_d789c292ea3f406a8139e7ad94c6e88a~mv2.jpg'
     ],
     tipo: 'Personalizado',
-    descricao: 'Desenvolvimento conjunto de planners astrológicos, cadernos de intenções de lunação e materiais de apoio para empresas.',
-    oQueOferece: 'Produção gráfica sob demanda com acabamento nobre em capa dura, fitas de cetim e comercialização compartilhada.',
-    destaque: false,
-    createdAt: '2026-11-18T00:00:00.000Z'
+    descricao: 'Ativação presencial exclusiva para 15 membros da comunidade Patota Astral, conectando autoconhecimento da mente, astrologia e consciência corporal através do pilates.',
+    oQueOferece: 'Ativação Presencial • 15 vagas exclusivas integrando comunidade Patota Astral e bem-estar.',
+    destaque: true,
+    createdAt: '2025-11-01T00:00:00.000Z'
   }
 ];
 
