@@ -46,6 +46,7 @@ import {
   validateBussolaItem,
   downloadBussolaPDF,
   sendBussolaViaWhatsApp,
+  sendBussolaPdfViaWhatsApp,
   sendBussolaViaEmail,
   renderBussolaMobileHTML
 } from '../../../services/bussolaService';
@@ -115,6 +116,8 @@ export const BussolaEngineManager: React.FC = () => {
   // 5. Modais de Ação (disponíveis nas Abas 2 e 3)
   const [editingItem, setEditingItem] = useState<BussolaItem | null>(null);
   const [previewItem, setPreviewItem] = useState<BussolaItem | null>(null);
+  const [whatsappChoiceItem, setWhatsappChoiceItem] = useState<BussolaItem | null>(null);
+  const [isGeneratingPdfShare, setIsGeneratingPdfShare] = useState<boolean>(false);
 
   // 6. Formulário da Etapa 1 — Análise da Bianca
   const [editingTransit, setEditingTransit] = useState<AstrologicalTransitMonth>({
@@ -480,9 +483,46 @@ export const BussolaEngineManager: React.FC = () => {
     });
   };
 
+  // Abre o seletor de formato de envio no WhatsApp (Arquivo PDF ou Texto Corrido)
   const handleSendWhatsApp = (item: BussolaItem) => {
-    sendBussolaViaWhatsApp(item);
+    setWhatsappChoiceItem(item);
+  };
+
+  const handleConfirmWhatsAppText = () => {
+    if (!whatsappChoiceItem) return;
+    const target = whatsappChoiceItem;
+    sendBussolaViaWhatsApp(target);
     setAllBussolaItems(getBussolaItemsList());
+    setWhatsappChoiceItem(null);
+    setNotification({
+      type: 'success',
+      text: `WhatsApp aberto com o texto corrido completo da Bússola de ${target.nomeCliente}!`
+    });
+  };
+
+  const handleConfirmWhatsAppPdf = async () => {
+    if (!whatsappChoiceItem) return;
+    const target = whatsappChoiceItem;
+    setIsGeneratingPdfShare(true);
+    try {
+      const res = await sendBussolaPdfViaWhatsApp(target);
+      setAllBussolaItems(getBussolaItemsList());
+      setWhatsappChoiceItem(null);
+      setNotification({
+        type: 'success',
+        text:
+          res.mode === 'native_share'
+            ? `Arquivo PDF "${res.fileName}" enviado para compartilhamento no WhatsApp!`
+            : `Arquivo PDF "${res.fileName}" baixado e WhatsApp de ${target.nomeCliente} aberto! Basta arrastar ou anexar o PDF na conversa.`
+      });
+    } catch {
+      setNotification({
+        type: 'error',
+        text: 'Erro ao gerar o arquivo PDF para envio no WhatsApp.'
+      });
+    } finally {
+      setIsGeneratingPdfShare(false);
+    }
   };
 
   const handleSendEmail = async (item: BussolaItem) => {
@@ -1327,10 +1367,10 @@ export const BussolaEngineManager: React.FC = () => {
                                 <Download className="h-3.5 w-3.5 text-blue-600" />
                               </button>
 
-                              {/* Enviar WhatsApp */}
+                              {/* Enviar WhatsApp (escolher PDF ou Texto) */}
                               <button
                                 onClick={() => handleSendWhatsApp(item)}
-                                title="Enviar pelo WhatsApp com todo o texto formatado"
+                                title="Enviar pelo WhatsApp (escolher Arquivo PDF ou Texto Corrido)"
                                 className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
                               >
                                 <Send className="h-3.5 w-3.5" />
@@ -1384,6 +1424,18 @@ export const BussolaEngineManager: React.FC = () => {
                 >
                   <Edit3 className="h-3.5 w-3.5 text-[#F0B55E]" />
                   <span>Editar</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    const target = previewItem;
+                    setPreviewItem(null);
+                    handleSendWhatsApp(target);
+                  }}
+                  className="py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase flex items-center gap-1.5 shadow-xs cursor-pointer"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>WhatsApp</span>
                 </button>
 
                 <button
@@ -1682,6 +1734,97 @@ export const BussolaEngineManager: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          MODAL 3: ESCOLHA DO FORMATO DE ENVIO NO WHATSAPP (ARQUIVO PDF OU TEXTO)
+          ========================================================================= */}
+      {whatsappChoiceItem && (
+        <div
+          className="fixed inset-0 z-50 bg-[#161438]/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !isGeneratingPdfShare && setWhatsappChoiceItem(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-[#E5E0D8] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-5 bg-[#22205A] text-white flex items-center justify-between border-b-2 border-[#F0B55E]">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#F0B55E] block">
+                  Envio pelo WhatsApp
+                </span>
+                <h3 className="font-heading font-black text-base text-white mt-0.5">
+                  Como deseja enviar a Bússola?
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={isGeneratingPdfShare}
+                onClick={() => setWhatsappChoiceItem(null)}
+                className="p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="rounded-xl bg-[#FAF8F5] border border-[#E5DEC9] px-3.5 py-2.5 text-xs">
+                <div className="font-bold text-[#22205A]">{whatsappChoiceItem.nomeCliente}</div>
+                <div className="text-[11px] text-[#68638C]">
+                  Competência: <strong>{whatsappChoiceItem.competencia}</strong>
+                  {whatsappChoiceItem.whatsapp ? ` • WhatsApp: ${whatsappChoiceItem.whatsapp}` : ''}
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                {/* Opção 1: Enviar Arquivo PDF no WhatsApp */}
+                <button
+                  type="button"
+                  disabled={isGeneratingPdfShare}
+                  onClick={handleConfirmWhatsAppPdf}
+                  className="w-full p-4 rounded-2xl border-2 border-[#22205A] bg-[#22205A] hover:bg-[#1B1948] text-left transition-all flex items-start gap-3.5 shadow-sm cursor-pointer disabled:opacity-60"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-[#F0B55E] text-[#22205A] flex items-center justify-center shrink-0">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-heading font-black text-sm text-[#F0B55E]">
+                        {isGeneratingPdfShare ? 'Gerando Arquivo PDF...' : 'Enviar Arquivo PDF no WhatsApp'}
+                      </span>
+                      <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#F0B55E]/20 text-[#F0B55E]">
+                        PDF Oficial
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#DCD7EC] mt-1 leading-relaxed">
+                      Gera o arquivo <strong>.pdf</strong> personalizado da Casa 6 para anexar diretamente na mensagem do WhatsApp.
+                    </p>
+                  </div>
+                </button>
+
+                {/* Opção 2: Enviar Texto Corrido no WhatsApp */}
+                <button
+                  type="button"
+                  disabled={isGeneratingPdfShare}
+                  onClick={handleConfirmWhatsAppText}
+                  className="w-full p-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50 text-left transition-all flex items-start gap-3.5 cursor-pointer disabled:opacity-60"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                    <Send className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <span className="font-heading font-black text-sm text-emerald-950 block">
+                      Enviar Texto Corrido no WhatsApp
+                    </span>
+                    <p className="text-[11px] text-emerald-800 mt-1 leading-relaxed">
+                      Abre o WhatsApp com todos os textos da Bússola já formatados em mensagem direta.
+                    </p>
+                  </div>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

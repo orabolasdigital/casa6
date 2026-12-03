@@ -2308,7 +2308,288 @@ _Bianca Tófoli • Casa 6_`;
 }
 
 /**
- * Disparo para o WhatsApp do(a) consulente
+ * Gera um arquivo PDF real (.pdf) formatado com a identidade visual da Casa 6
+ * pronto para anexar e enviar pelo WhatsApp (File + Blob + nome do arquivo).
+ */
+export async function generateBussolaPdfFile(item: BussolaItem): Promise<{
+  file: File;
+  blob: Blob;
+  fileName: string;
+}> {
+  const { jsPDF } = await import('jspdf');
+
+  const tipoLabel =
+    item.tipo === 'amorosa'
+      ? 'Bússola Amorosa'
+      : item.tipo === 'profissional'
+      ? 'Bússola Profissional'
+      : 'Bússola Pessoal';
+
+  const safeNameSlug = (item.nomeCliente || 'Cliente')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+  const safeComp = (item.competencia || 'Mes').replace(/[^0-9]+/g, '_');
+  const tipoSlug = item.tipo === 'amorosa' ? 'Amorosa' : item.tipo === 'profissional' ? 'Profissional' : 'Pessoal';
+  const fileName = `Bussola_${tipoSlug}_${safeNameSlug}_${safeComp}.pdf`;
+
+  const docPdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4'
+  });
+
+  const pageW = 210;
+  const pageH = 297;
+  const margin = 16;
+  const contentW = pageW - margin * 2;
+
+  // Fundo pergaminho suave
+  docPdf.setFillColor(250, 248, 245);
+  docPdf.rect(0, 0, pageW, pageH, 'F');
+
+  // Cabeçalho Roxo Cósmico
+  docPdf.setFillColor(43, 37, 102);
+  docPdf.rect(0, 0, pageW, 50, 'F');
+
+  // Friso Dourado
+  docPdf.setFillColor(240, 181, 94);
+  docPdf.rect(0, 50, pageW, 2.2, 'F');
+
+  // Textos do Cabeçalho
+  docPdf.setTextColor(240, 181, 94);
+  docPdf.setFont('helvetica', 'bold');
+  docPdf.setFontSize(9.5);
+  docPdf.text('CASA 6  •  BIANCA TOFOLI', pageW / 2, 13, { align: 'center' });
+
+  docPdf.setTextColor(255, 255, 255);
+  docPdf.setFont('times', 'bold');
+  docPdf.setFontSize(22);
+  docPdf.text(`${tipoLabel.toUpperCase()}  •  ${item.competencia}`, pageW / 2, 24, { align: 'center' });
+
+  docPdf.setFont('helvetica', 'bold');
+  docPdf.setFontSize(12);
+  docPdf.setTextColor(240, 181, 94);
+  docPdf.text(item.nomeCliente || item.apelidoCliente || 'Consulente', pageW / 2, 34, { align: 'center' });
+
+  const triadeLine = `Sol em ${item.sol}   |   Lua em ${item.lua}   |   Ascendente em ${item.ascendente}${
+    item.casaAtivada ? `   |   Casa ${item.casaAtivada}` : ''
+  }`;
+  docPdf.setFont('helvetica', 'normal');
+  docPdf.setFontSize(9.5);
+  docPdf.setTextColor(225, 220, 240);
+  docPdf.text(triadeLine, pageW / 2, 43, { align: 'center' });
+
+  let y = 60;
+
+  const drawCard = (title: string, lines: string[], accentRgb: [number, number, number] = [240, 181, 94]) => {
+    docPdf.setFont('helvetica', 'normal');
+    docPdf.setFontSize(10.5);
+    const wrapped: string[] = [];
+    lines.forEach((raw) => {
+      const split = docPdf.splitTextToSize(raw, contentW - 14);
+      wrapped.push(...split);
+    });
+    const cardH = Math.max(24, 15 + wrapped.length * 5.2 + 5);
+
+    docPdf.setFillColor(255, 255, 255);
+    docPdf.setDrawColor(232, 223, 209);
+    docPdf.roundedRect(margin, y, contentW, cardH, 4, 4, 'FD');
+
+    docPdf.setFillColor(accentRgb[0], accentRgb[1], accentRgb[2]);
+    docPdf.rect(margin, y + 3, 1.8, cardH - 6, 'F');
+
+    docPdf.setTextColor(184, 115, 20);
+    docPdf.setFont('helvetica', 'bold');
+    docPdf.setFontSize(8.5);
+    docPdf.text(title.toUpperCase(), margin + 6, y + 8);
+
+    docPdf.setTextColor(43, 37, 102);
+    docPdf.setFont('helvetica', 'normal');
+    docPdf.setFontSize(10.3);
+    docPdf.text(wrapped, margin + 6, y + 15);
+
+    y += cardH + 5.5;
+  };
+
+  // 1. Foco Astrológico do Mês
+  drawCard('1. Foco Astrológico do Mês', [(item.focoMensal || item.focoPrimeiraQuinzena || '').trim()]);
+
+  // 2. Cuidados e Pontos de Atenção
+  const cuidadosLines = (item.cuidados || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => `•  ${l}`);
+  drawCard('2. Cuidados e Pontos de Atenção', cuidadosLines.length > 0 ? cuidadosLines : ['—']);
+
+  // 3. Dias Astrais & Dias de Atenção (lado a lado)
+  const halfW = (contentW - 5) / 2;
+  docPdf.setFont('helvetica', 'normal');
+  docPdf.setFontSize(9.8);
+  const astraisWrapped = docPdf.splitTextToSize(item.diasAstrais || '—', halfW - 10);
+  const atencaoWrapped = docPdf.splitTextToSize(item.diasAtencao || '—', halfW - 10);
+  const dualH = Math.max(24, 14 + Math.max(astraisWrapped.length, atencaoWrapped.length) * 4.8 + 4);
+
+  // Esquerda: Dias Astrais
+  docPdf.setFillColor(236, 253, 245);
+  docPdf.setDrawColor(167, 243, 208);
+  docPdf.roundedRect(margin, y, halfW, dualH, 4, 4, 'FD');
+  docPdf.setTextColor(6, 95, 70);
+  docPdf.setFont('helvetica', 'bold');
+  docPdf.setFontSize(8.5);
+  docPdf.text('3. DIAS ASTRAIS FAVORÁVEIS', margin + 5, y + 8);
+  docPdf.setFont('helvetica', 'normal');
+  docPdf.setFontSize(9.8);
+  docPdf.setTextColor(6, 78, 59);
+  docPdf.text(astraisWrapped, margin + 5, y + 14.5);
+
+  // Direita: Dias de Atenção
+  const rightX = margin + halfW + 5;
+  docPdf.setFillColor(255, 247, 237);
+  docPdf.setDrawColor(254, 215, 170);
+  docPdf.roundedRect(rightX, y, halfW, dualH, 4, 4, 'FD');
+  docPdf.setTextColor(154, 52, 18);
+  docPdf.setFont('helvetica', 'bold');
+  docPdf.setFontSize(8.5);
+  docPdf.text('4. DIAS DE ATENÇÃO', rightX + 5, y + 8);
+  docPdf.setFont('helvetica', 'normal');
+  docPdf.setFontSize(9.8);
+  docPdf.setTextColor(124, 45, 18);
+  docPdf.text(atencaoWrapped, rightX + 5, y + 14.5);
+
+  y += dualH + 5.5;
+
+  // 4. Direcionamento Prático
+  const dirLines = (item.direcionamentoPratico || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => `•  ${l}`);
+  drawCard('5. Direcionamento Prático', dirLines.length > 0 ? dirLines : ['—'], [43, 37, 102]);
+
+  // 5. Pergunta para o seu Diário
+  docPdf.setFont('times', 'italic');
+  docPdf.setFontSize(11.5);
+  const qWrapped = docPdf.splitTextToSize(`"${(item.perguntaDiario || '').trim()}"`, contentW - 14);
+  const qH = Math.max(22, 14 + qWrapped.length * 5.2 + 4);
+  docPdf.setFillColor(252, 249, 244);
+  docPdf.setDrawColor(232, 223, 209);
+  docPdf.roundedRect(margin, y, contentW, qH, 4, 4, 'FD');
+  docPdf.setTextColor(110, 103, 138);
+  docPdf.setFont('helvetica', 'bold');
+  docPdf.setFontSize(8.5);
+  docPdf.text('6. PERGUNTA PARA O SEU DIÁRIO', margin + 6, y + 8);
+  docPdf.setTextColor(43, 37, 102);
+  docPdf.setFont('times', 'italic');
+  docPdf.setFontSize(11.5);
+  docPdf.text(qWrapped, margin + 6, y + 15);
+
+  y += qH + 6;
+
+  // 6. Banner Final: Palavra de Ordem
+  const bannerH = 26;
+  const finalBannerY = Math.min(y, pageH - bannerH - 18);
+  docPdf.setFillColor(43, 37, 102);
+  docPdf.roundedRect(margin, finalBannerY, contentW, bannerH, 5, 5, 'F');
+
+  docPdf.setTextColor(216, 211, 232);
+  docPdf.setFont('helvetica', 'bold');
+  docPdf.setFontSize(8.5);
+  docPdf.text('A SUA PALAVRA DE ORDEM DO MÊS', pageW / 2, finalBannerY + 9, { align: 'center' });
+
+  docPdf.setTextColor(240, 181, 94);
+  docPdf.setFont('times', 'bold');
+  docPdf.setFontSize(18);
+  docPdf.text((item.palavraOrdem || 'CLAREZA').toUpperCase(), pageW / 2, finalBannerY + 19.5, { align: 'center' });
+
+  // Rodapé Oficial
+  docPdf.setTextColor(110, 103, 138);
+  docPdf.setFont('helvetica', 'normal');
+  docPdf.setFontSize(8.5);
+  docPdf.text('Com carinho e direção, Bianca Tofoli  •  Casa 6  •  casa6.com.br', pageW / 2, pageH - 8, {
+    align: 'center'
+  });
+
+  const blob = docPdf.output('blob');
+  const file = new File([blob], fileName, { type: 'application/pdf' });
+  return { file, blob, fileName };
+}
+
+/**
+ * Envia o ARQUIVO PDF da Bússola pelo WhatsApp:
+ * - Em dispositivos com compartilhamento nativo de arquivos (mobile/tablet), abre o share já com o .pdf anexado.
+ * - No desktop (WhatsApp Web/Desktop), baixa o arquivo .pdf automaticamente e abre a conversa do cliente com mensagem pronta para anexar.
+ */
+export async function sendBussolaPdfViaWhatsApp(item: BussolaItem): Promise<{
+  mode: 'native_share' | 'download_and_whatsapp';
+  fileName: string;
+}> {
+  const { file, blob, fileName } = await generateBussolaPdfFile(item);
+
+  const tipoLabel =
+    item.tipo === 'amorosa'
+      ? 'Bússola Amorosa'
+      : item.tipo === 'profissional'
+      ? 'Bússola Profissional'
+      : 'Bússola Pessoal';
+
+  const introMessage = `Olá, ${item.apelidoCliente || item.nomeCliente}! ✨\n\nSegue em anexo o PDF oficial da sua *${tipoLabel}* de *${item.competencia}*, preparada com muito carinho pela Bianca Tofoli • Casa 6.\n\nSua palavra de ordem do mês: *${(item.palavraOrdem || '').toUpperCase()}* 🧭`;
+
+  saveBussolaItem({
+    ...item,
+    dataEnvioWhatsapp: new Date().toLocaleDateString('pt-BR')
+  });
+
+  // 1. Tenta compartilhamento nativo com arquivo PDF anexado (celular/tablet/navegadores com Web Share Level 2)
+  if (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function'
+  ) {
+    try {
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `${tipoLabel} (${item.competencia}) - Casa 6`,
+          text: introMessage
+        });
+        return { mode: 'native_share', fileName };
+      }
+    } catch (shareErr: any) {
+      // Se usuário cancelou ou browser bloqueou, segue para o download + abertura da conversa no WhatsApp
+      if (shareErr?.name === 'AbortError') {
+        return { mode: 'native_share', fileName };
+      }
+    }
+  }
+
+  // 2. Desktop: dispara o download automático do arquivo .pdf + abre a conversa do cliente no WhatsApp
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+
+  const rawPhone = (item.whatsapp || '').replace(/\D/g, '');
+  const cleanPhone = rawPhone ? (rawPhone.startsWith('55') ? rawPhone : `55${rawPhone}`) : '';
+  const encodedText = encodeURIComponent(introMessage);
+
+  if (cleanPhone && cleanPhone.length >= 10) {
+    window.open(`https://wa.me/${cleanPhone}?text=${encodedText}`, '_blank');
+  } else {
+    window.open(`https://api.whatsapp.com/send?text=${encodedText}`, '_blank');
+  }
+
+  return { mode: 'download_and_whatsapp', fileName };
+}
+
+/**
+ * Disparo para o WhatsApp do(a) consulente (texto corrido)
  */
 export function sendBussolaViaWhatsApp(item: BussolaItem): void {
   const text = formatBussolaWhatsAppMessage(item);
