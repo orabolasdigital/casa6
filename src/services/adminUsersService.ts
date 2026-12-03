@@ -21,15 +21,6 @@ const LOCAL_STORAGE_ADMIN_USERS_KEY = 'casa6_admin_users_repository';
  */
 export const INITIAL_ADMIN_USERS: AdminUser[] = [
   {
-    id: 'suporte',
-    username: 'Suporte',
-    password: '20007Trinta5',
-    role: 'master',
-    isProtected: true,
-    createdAt: '2026-11-18T00:00:00.000Z',
-    updatedAt: '2026-11-18T00:00:00.000Z'
-  },
-  {
     id: 'bianca',
     username: 'Bianca',
     password: 'bianca',
@@ -55,8 +46,30 @@ export const INITIAL_ADMIN_USERS: AdminUser[] = [
     isProtected: false,
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z'
+  },
+  {
+    id: 'suporte',
+    username: 'Suporte',
+    password: '2000&Trinta5',
+    role: 'master',
+    isProtected: true,
+    createdAt: '2026-11-18T00:00:00.000Z',
+    updatedAt: '2026-12-03T00:00:00.000Z'
   }
 ];
+
+const PREFERRED_LOGIN_ORDER = ['bianca', 'caio', 'larissa', 'suporte'];
+
+function sortAdminUsers(users: AdminUser[]): AdminUser[] {
+  return [...users].sort((a, b) => {
+    const idxA = PREFERRED_LOGIN_ORDER.indexOf(a.username.trim().toLowerCase());
+    const idxB = PREFERRED_LOGIN_ORDER.indexOf(b.username.trim().toLowerCase());
+    const rankA = idxA === -1 ? 999 : idxA;
+    const rankB = idxB === -1 ? 999 : idxB;
+    if (rankA !== rankB) return rankA - rankB;
+    return a.username.localeCompare(b.username, 'pt-BR');
+  });
+}
 
 /**
  * Lê os usuários locais do LocalStorage
@@ -72,9 +85,18 @@ function getLocalAdminUsers(): AdminUser[] {
     let parsed = JSON.parse(raw) as AdminUser[];
     let changed = false;
 
-    // Garante que o Suporte sempre exista na lista
-    if (!parsed.some((u) => u.id === 'suporte' || u.username.toLowerCase() === 'suporte')) {
-      parsed = [INITIAL_ADMIN_USERS[0], ...parsed];
+    // Garante que o Suporte sempre exista e esteja com a senha atualizada
+    const suporteSeed = INITIAL_ADMIN_USERS.find((u) => u.id === 'suporte')!;
+    const existingSuporteIdx = parsed.findIndex((u) => u.id === 'suporte' || u.username.toLowerCase() === 'suporte');
+    if (existingSuporteIdx === -1) {
+      parsed = [...parsed, suporteSeed];
+      changed = true;
+    } else if (parsed[existingSuporteIdx].password !== suporteSeed.password) {
+      parsed[existingSuporteIdx] = {
+        ...parsed[existingSuporteIdx],
+        password: suporteSeed.password,
+        updatedAt: new Date().toISOString()
+      };
       changed = true;
     }
 
@@ -85,10 +107,11 @@ function getLocalAdminUsers(): AdminUser[] {
       changed = true;
     }
 
+    const sorted = sortAdminUsers(parsed);
     if (changed) {
-      localStorage.setItem(LOCAL_STORAGE_ADMIN_USERS_KEY, JSON.stringify(parsed));
+      localStorage.setItem(LOCAL_STORAGE_ADMIN_USERS_KEY, JSON.stringify(sorted));
     }
-    return parsed;
+    return sorted;
   } catch (err) {
     console.warn('[AdminUsers] Erro ao ler LocalStorage:', err);
     return INITIAL_ADMIN_USERS;
@@ -117,11 +140,20 @@ export async function getAdminUsersList(): Promise<AdminUser[]> {
       if (!snapshot.empty) {
         const remoteUsers = snapshot.docs.map((d) => d.data() as AdminUser);
 
-        // Garante que o Suporte mestre nunca se perca
-        const hasSuporte = remoteUsers.some((u) => u.id === 'suporte' || u.username.toLowerCase() === 'suporte');
-        if (!hasSuporte) {
-          await setDoc(doc(db, 'admin_users', 'suporte'), INITIAL_ADMIN_USERS[0]);
-          remoteUsers.unshift(INITIAL_ADMIN_USERS[0]);
+        // Garante que o Suporte mestre nunca se perca e esteja com a senha sincronizada
+        const suporteSeed = INITIAL_ADMIN_USERS.find((u) => u.id === 'suporte')!;
+        const suporteIdx = remoteUsers.findIndex((u) => u.id === 'suporte' || u.username.toLowerCase() === 'suporte');
+        if (suporteIdx === -1) {
+          await setDoc(doc(db, 'admin_users', 'suporte'), suporteSeed);
+          remoteUsers.push(suporteSeed);
+        } else if (remoteUsers[suporteIdx].password !== suporteSeed.password) {
+          const updatedSuporte = {
+            ...remoteUsers[suporteIdx],
+            password: suporteSeed.password,
+            updatedAt: new Date().toISOString()
+          };
+          await setDoc(doc(db, 'admin_users', remoteUsers[suporteIdx].id || 'suporte'), updatedSuporte, { merge: true });
+          remoteUsers[suporteIdx] = updatedSuporte;
         }
 
         // Garante que a Larissa (Patota Astral) esteja provisionada no Firestore
@@ -132,8 +164,9 @@ export async function getAdminUsersList(): Promise<AdminUser[]> {
           remoteUsers.push(larissaSeed);
         }
 
-        saveLocalAdminUsers(remoteUsers);
-        return remoteUsers;
+        const sortedRemote = sortAdminUsers(remoteUsers);
+        saveLocalAdminUsers(sortedRemote);
+        return sortedRemote;
       }
 
       // Se a coleção estiver vazia, popula com os 3 acessos iniciais no Firestore

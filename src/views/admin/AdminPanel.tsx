@@ -242,14 +242,7 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
               >
                 {adminUsers.map((user) => (
                   <option key={user.id} value={user.username} className="bg-[#1D1B48] text-white">
-                    {user.username}{' '}
-                    {user.username.toLowerCase() === 'suporte'
-                      ? '(Mestre)'
-                      : user.role === 'admin'
-                      ? '(Administradora)'
-                      : user.role === 'patota_operador'
-                      ? '(Patota Astral)'
-                      : '(Operador)'}
+                    {user.username}
                   </option>
                 ))}
               </select>
