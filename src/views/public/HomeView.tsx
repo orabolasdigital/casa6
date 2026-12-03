@@ -862,12 +862,12 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
               </div>
 
               <div className="relative z-10 flex flex-col lg:flex-row items-center gap-6 lg:gap-10 xl:gap-12">
-                {/* Imagem do Vídeo / Podcast no YouTube Proporcional, com Cantos Arredondados e Espaçamento Perfeitamente Equilibrado */}
+                {/* Imagem do Canal no YouTube Proporcional, com Cantos Arredondados e Espaçamento Perfeitamente Equilibrado */}
                 <div className="shrink-0 flex justify-center lg:justify-start -mt-8 sm:-mt-12 lg:-mt-14 xl:-mt-16">
                   <div className="rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-white/10 bg-black/40">
                     <img
-                      src="https://static.wixstatic.com/media/02c8e0_d34c417ab4f148fcaf82c0354538ae59~mv2.png"
-                      alt="Canal da Bianca Tófoli no YouTube — Podcast"
+                      src="https://static.wixstatic.com/media/02c8e0_c9aef75ddb254df78956384d45c52b42~mv2.png"
+                      alt="Canal da Bianca Tófoli no YouTube"
                       className="w-64 sm:w-80 md:w-[370px] lg:w-[410px] xl:w-[450px] 2xl:w-[470px] h-auto object-cover block rounded-xl sm:rounded-2xl transition-transform duration-500 hover:scale-[1.02]"
                       draggable={false}
                     />
