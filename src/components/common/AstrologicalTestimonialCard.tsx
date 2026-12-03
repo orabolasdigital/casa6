@@ -23,6 +23,7 @@ export const AstrologicalTestimonialCard: React.FC<AstrologicalTestimonialCardPr
   // Variação orgânica entre os 4 motivos celestes
   const motifType = (groupIndex * 3 + cardIndex) % 4;
   const isShortQuote = testimonial.content.length < 130;
+  const isLongQuote = testimonial.content.length > 360;
 
   const getAccents = () => {
     switch (motifType) {
@@ -119,7 +120,7 @@ export const AstrologicalTestimonialCard: React.FC<AstrologicalTestimonialCardPr
 
   return (
     <article
-      className={`relative rounded-[24px] bg-gradient-to-b from-white via-white to-[#FCF9F3] text-[#2B2566] border border-[#E5DEC9] px-6 py-7 sm:px-8 sm:py-8 shadow-[0_10px_34px_rgba(43,37,102,0.06)] ${accent.borderHover} ${accent.glowShadow} hover:-translate-y-1 transition-all duration-400 flex flex-col justify-between overflow-hidden group select-text h-full`}
+      className={`relative rounded-[24px] bg-gradient-to-b from-white via-white to-[#FCF9F3] text-[#2B2566] border border-[#E5DEC9] px-6 py-6 sm:px-7 sm:py-6 shadow-[0_10px_32px_rgba(43,37,102,0.055)] ${accent.borderHover} ${accent.glowShadow} hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden group select-text h-full w-full`}
     >
       {/* Filete dourado superior super sutil */}
       <div className="absolute top-0 inset-x-8 h-[2px] bg-gradient-to-r from-transparent via-[#F0B55E]/50 to-transparent opacity-60 group-hover:opacity-100 transition-opacity" />
@@ -140,31 +141,33 @@ export const AstrologicalTestimonialCard: React.FC<AstrologicalTestimonialCardPr
       </div>
 
       {/* Topo Minimalista: Emblema Celeste + 5 Estrelas */}
-      <div className="relative z-10 flex items-center justify-between gap-3 mb-5">
-        <div className="w-9 h-9 rounded-full bg-[#FAF6EE] border border-[#E7DEC9] flex items-center justify-center shadow-[0_2px_10px_rgba(43,37,102,0.04)] group-hover:scale-105 transition-transform">
+      <div className="relative z-10 flex items-center justify-between gap-3 mb-3.5 shrink-0">
+        <div className="w-8 h-8 rounded-full bg-[#FAF6EE] border border-[#E7DEC9] flex items-center justify-center shadow-[0_2px_10px_rgba(43,37,102,0.04)] group-hover:scale-105 transition-transform">
           {accent.svgMotif}
         </div>
 
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FAF6EE]/90 border border-[#ECE4D2]">
+        <div className="flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-[#FAF6EE]/90 border border-[#ECE4D2]">
           {[...Array(5)].map((_, i) => (
             <Star key={i} className="w-3 h-3 fill-[#F0B55E] text-[#F0B55E]" />
           ))}
         </div>
       </div>
 
-      {/* Corpo Editorial do Relato Original */}
-      <div className={`relative z-10 flex-1 flex flex-col ${isShortQuote ? 'justify-center py-3' : 'justify-start'}`}>
+      {/* Corpo Editorial do Relato Original (mesma altura em todos os cards) */}
+      <div className={`relative z-10 flex-1 min-h-0 flex flex-col overflow-y-auto scrollbar-none ${isShortQuote ? 'justify-center' : 'justify-center'}`}>
         <span
           aria-hidden="true"
-          className="font-heading text-4xl sm:text-5xl leading-none text-[#F0B55E]/45 select-none -mb-2 block"
+          className="font-heading text-3xl leading-none text-[#F0B55E]/50 select-none mb-1 block shrink-0"
         >
           “
         </span>
         <p
-          className={`font-heading italic text-[#2B2566] ${
+          className={`font-sans text-[#2B2566]/90 ${
             isShortQuote
-              ? 'text-[16px] sm:text-[18px] leading-[1.7] text-center px-1'
-              : 'text-[13.5px] sm:text-[14.5px] leading-[1.78]'
+              ? 'text-[14.5px] sm:text-[15px] leading-[1.7] font-normal'
+              : isLongQuote
+              ? 'text-[11.5px] sm:text-[12px] leading-[1.56] font-normal'
+              : 'text-[13px] sm:text-[13.5px] leading-[1.68] font-normal'
           }`}
         >
           {testimonial.content}
@@ -172,15 +175,15 @@ export const AstrologicalTestimonialCard: React.FC<AstrologicalTestimonialCardPr
       </div>
 
       {/* Rodapé Limpo e Elegante (sem nome ou identificação de pessoa) */}
-      <div className="relative z-10 pt-5 mt-5">
-        <div className="relative mb-3.5">
+      <div className="relative z-10 pt-3.5 mt-3 shrink-0">
+        <div className="relative mb-3">
           <div className={`h-px w-full bg-gradient-to-r ${accent.goldLine}`} />
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#FCF9F3] px-2 text-[9px] text-[#EFA63E] select-none">
             ✦
           </div>
         </div>
         <div className="flex items-center justify-center">
-          <span className="text-[10px] uppercase tracking-[0.22em] font-semibold text-[#7A846F]">
+          <span className="text-[9.5px] uppercase tracking-[0.22em] font-semibold text-[#7A846F]">
             {testimonial.serviceTitle}
           </span>
         </div>

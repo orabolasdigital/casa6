@@ -14,7 +14,7 @@
  * Sessão 8 - Destaque para o canal do YouTube com o vídeo mais recente e convite para se inscrever
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowRight, Sparkles, Star, Quote, MessageCircle, Compass, Play, Youtube, Sun, Moon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { OFFICIAL_SERVICES, OFFICIAL_TESTIMONIALS, SITE_CONFIG } from '../../config/site';
 import { FlipTarotCard } from '../../components/common/FlipTarotCard';
@@ -149,47 +149,63 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
     }
   ];
 
-  // 4 Grupos Equilibrados por Extensão para os 10 Depoimentos Originais de Atendimento
-  const testimonialGroups = [
-    [OFFICIAL_TESTIMONIALS[0], OFFICIAL_TESTIMONIALS[2], OFFICIAL_TESTIMONIALS[3]],
-    [OFFICIAL_TESTIMONIALS[6], OFFICIAL_TESTIMONIALS[4]],
-    [OFFICIAL_TESTIMONIALS[5], OFFICIAL_TESTIMONIALS[7], OFFICIAL_TESTIMONIALS[8]],
-    [OFFICIAL_TESTIMONIALS[1], OFFICIAL_TESTIMONIALS[9]]
-  ];
+  // Esteira contínua infinita (direita → esquerda) com os 10 Depoimentos de Atendimentos
+  const testimonialTrackRef = useRef<HTMLDivElement>(null);
+  const isTestimonialsPausedRef = useRef(false);
+  const manualScrollUntilRef = useRef(0);
+  const marqueeTestimonials = [...OFFICIAL_TESTIMONIALS, ...OFFICIAL_TESTIMONIALS];
 
-  const [testimonialGroupIndex, setTestimonialGroupIndex] = useState(0);
-  const [isTestimonialsHovered, setIsTestimonialsHovered] = useState(false);
-  const [isTestimonialsFading, setIsTestimonialsFading] = useState(false);
+  // Movimento suave contínuo da direita para a esquerda (pausa ao passar o mouse ou tocar)
+  useEffect(() => {
+    let animId = 0;
+    let lastTimestamp = performance.now();
+    const SPEED_PX_PER_SEC = 34;
 
-  const changeTestimonialGroup = (nextIndex: number) => {
-    if (nextIndex === testimonialGroupIndex || isTestimonialsFading) return;
-    setIsTestimonialsFading(true);
-    setTimeout(() => {
-      setTestimonialGroupIndex(nextIndex);
-      setTimeout(() => {
-        setIsTestimonialsFading(false);
-      }, 70);
-    }, 350);
-  };
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = now;
+
+      const el = testimonialTrackRef.current;
+      if (el && !isTestimonialsPausedRef.current && now > manualScrollUntilRef.current) {
+        const halfWidth = el.scrollWidth / 2;
+        if (halfWidth > 0) {
+          el.scrollLeft += SPEED_PX_PER_SEC * dt;
+          if (el.scrollLeft >= halfWidth) {
+            el.scrollLeft -= halfWidth;
+          }
+        }
+      }
+
+      animId = requestAnimationFrame(tick);
+    };
+
+    animId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(animId);
+  }, []);
 
   const handlePrevTestimonials = () => {
-    const prev = (testimonialGroupIndex - 1 + testimonialGroups.length) % testimonialGroups.length;
-    changeTestimonialGroup(prev);
+    const el = testimonialTrackRef.current;
+    if (!el) return;
+    const step = 376;
+    const halfWidth = el.scrollWidth / 2;
+    manualScrollUntilRef.current = performance.now() + 550;
+    if (el.scrollLeft < step && halfWidth > 0) {
+      el.scrollLeft += halfWidth;
+    }
+    el.scrollBy({ left: -step, behavior: 'smooth' });
   };
 
   const handleNextTestimonials = () => {
-    const next = (testimonialGroupIndex + 1) % testimonialGroups.length;
-    changeTestimonialGroup(next);
+    const el = testimonialTrackRef.current;
+    if (!el) return;
+    const step = 376;
+    const halfWidth = el.scrollWidth / 2;
+    manualScrollUntilRef.current = performance.now() + 550;
+    if (halfWidth > 0 && el.scrollLeft >= halfWidth) {
+      el.scrollLeft -= halfWidth;
+    }
+    el.scrollBy({ left: step, behavior: 'smooth' });
   };
-
-  // Troca automática periódica suave a cada 10 segundos (pausa ao passar o mouse para leitura confortável)
-  useEffect(() => {
-    if (isTestimonialsHovered) return;
-    const timer = setInterval(() => {
-      changeTestimonialGroup((testimonialGroupIndex + 1) % testimonialGroups.length);
-    }, 10000);
-    return () => clearInterval(timer);
-  }, [isTestimonialsHovered, testimonialGroupIndex, testimonialGroups.length]);
 
   return (
     <div className="bg-[#F4EFE6] text-[#2B2566] overflow-x-hidden font-body">
@@ -438,7 +454,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
             EXPERIÊNCIAS REAIS • ACOLHIMENTO E CLAREZA
           </span>
           <h2 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight text-[#2B2566]">
-            Depoimentos de clientes
+            Depoimentos de Atendimentos
           </h2>
           <div className="flex items-center justify-center gap-3 py-1">
             <span className="w-12 h-px bg-[#2B2566]/20"></span>
@@ -450,70 +466,64 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
           </p>
         </div>
 
-        {/* Carrossel Editorial Equilibrado com Flechas Laterais e Indicadores */}
+        {/* Esteira Contínua Elegante (Direita → Esquerda) com 3 a 4 Boxes Uniformes e Flechas Laterais */}
         <div
-          className="relative w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 z-10"
-          onMouseEnter={() => setIsTestimonialsHovered(true)}
-          onMouseLeave={() => setIsTestimonialsHovered(false)}
+          className="relative w-full max-w-[97vw] 2xl:max-w-[1680px] mx-auto px-2 sm:px-6 z-10"
+          onMouseEnter={() => {
+            isTestimonialsPausedRef.current = true;
+          }}
+          onMouseLeave={() => {
+            isTestimonialsPausedRef.current = false;
+          }}
+          onTouchStart={() => {
+            isTestimonialsPausedRef.current = true;
+          }}
+          onTouchEnd={() => {
+            manualScrollUntilRef.current = performance.now() + 1800;
+            isTestimonialsPausedRef.current = false;
+          }}
         >
           {/* Flecha Lateral Esquerda */}
           <button
+            type="button"
             onClick={handlePrevTestimonials}
             aria-label="Depoimentos anteriores"
-            className="absolute left-1 sm:left-2 lg:left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#2B2566] text-[#2B2566] hover:text-[#F0B55E] border border-[#E2DCCF] shadow-[0_8px_24px_rgba(43,37,102,0.14)] transition-all duration-300 flex items-center justify-center cursor-pointer group"
+            className="absolute left-1 sm:left-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#2B2566] text-[#2B2566] hover:text-[#F0B55E] border border-[#E2DCCF] shadow-[0_8px_24px_rgba(43,37,102,0.14)] transition-all duration-300 flex items-center justify-center cursor-pointer group"
           >
             <ChevronLeft className="h-5 w-5 transition-transform group-hover:-translate-x-0.5" />
           </button>
 
           {/* Flecha Lateral Direita */}
           <button
+            type="button"
             onClick={handleNextTestimonials}
             aria-label="Próximos depoimentos"
-            className="absolute right-1 sm:right-2 lg:right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#2B2566] text-[#2B2566] hover:text-[#F0B55E] border border-[#E2DCCF] shadow-[0_8px_24px_rgba(43,37,102,0.14)] transition-all duration-300 flex items-center justify-center cursor-pointer group"
+            className="absolute right-1 sm:right-3 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#2B2566] text-[#2B2566] hover:text-[#F0B55E] border border-[#E2DCCF] shadow-[0_8px_24px_rgba(43,37,102,0.14)] transition-all duration-300 flex items-center justify-center cursor-pointer group"
           >
             <ChevronRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
           </button>
 
-          {/* Container dos Cards: Carrossel Horizontal no Mobile e Grid Editorial Equilibrado no Desktop */}
-          <div className="px-2 sm:px-12 lg:px-16">
-            <div
-              className={`flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 -mx-2 px-2 scrollbar-none sm:mx-auto sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:gap-6 transition-all duration-500 ease-in-out transform ${
-                testimonialGroups[testimonialGroupIndex].length === 2
-                  ? 'sm:grid-cols-2 max-w-5xl'
-                  : 'sm:grid-cols-2 lg:grid-cols-3 max-w-6xl'
-              } ${
-                isTestimonialsFading ? 'opacity-0 translate-y-1.5 scale-[0.99]' : 'opacity-100 translate-y-0 scale-100'
-              }`}
-            >
-              {testimonialGroups[testimonialGroupIndex].map((item, idx) => (
-                <div key={item.id} className="w-[84vw] sm:w-auto shrink-0 snap-center sm:shrink">
-                  <AstrologicalTestimonialCard
-                    testimonial={item}
-                    cardIndex={idx}
-                    groupIndex={testimonialGroupIndex}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
+          {/* Degradê Lateral Sutil para Entrada e Saída Elegante dos Cards */}
+          <div className="pointer-events-none hidden sm:block absolute inset-y-0 left-6 w-16 z-20 bg-gradient-to-r from-[#F4EFE6] to-transparent" />
+          <div className="pointer-events-none hidden sm:block absolute inset-y-0 right-6 w-16 z-20 bg-gradient-to-l from-[#F4EFE6] to-transparent" />
 
-          {/* Indicadores Elegantes de Navegação */}
-          <div className="flex items-center justify-center gap-2.5 mt-9">
-            {testimonialGroups.map((_, idx) => {
-              const isActive = idx === testimonialGroupIndex;
-              return (
-                <button
-                  key={idx}
-                  onClick={() => changeTestimonialGroup(idx)}
-                  aria-label={`Ir para o grupo de depoimentos ${idx + 1}`}
-                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                    isActive
-                      ? 'w-9 bg-[#2B2566] shadow-[0_2px_10px_rgba(43,37,102,0.28)]'
-                      : 'w-2 bg-[#2B2566]/20 hover:bg-[#F0B55E]'
-                  }`}
+          {/* Trilha Contínua com Todos os Boxes do Mesmo Tamanho */}
+          <div
+            ref={testimonialTrackRef}
+            className="flex items-stretch gap-5 overflow-x-auto scrollbar-none py-3 px-6 sm:px-14"
+          >
+            {marqueeTestimonials.map((item, idx) => (
+              <div
+                key={`${item.id}-${idx}`}
+                className="w-[82vw] sm:w-[340px] lg:w-[356px] h-[360px] shrink-0"
+              >
+                <AstrologicalTestimonialCard
+                  testimonial={item}
+                  cardIndex={idx}
+                  groupIndex={0}
                 />
-              );
-            })}
+              </div>
+            ))}
           </div>
         </div>
       </section>
