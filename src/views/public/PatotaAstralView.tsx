@@ -34,7 +34,9 @@ import {
   Globe,
   HelpCircle,
   Check,
-  CheckCheck
+  CheckCheck,
+  Users,
+  X
 } from 'lucide-react';
 import { BirthData } from '../../types';
 import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoCheckoutModal';
@@ -109,6 +111,31 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [lightboxPhoto, setLightboxPhoto] = useState<{ url: string; alt: string } | null>(null);
+
+  // Fotos oficiais dos Encontros Presenciais da Patota Astral
+  const presencialEncounterPhotos = [
+    {
+      id: 'encontro-patota-1',
+      url: 'https://static.wixstatic.com/media/02c8e0_abb743585bc24aa2bedfbb7c761f1aa0~mv2.jpg',
+      alt: 'Encontro Presencial da Patota Astral — Conexões e trocas ao vivo'
+    },
+    {
+      id: 'encontro-patota-2',
+      url: 'https://static.wixstatic.com/media/02c8e0_d333060edce84acd92279127e81158cb~mv2.jpg',
+      alt: 'Encontro Presencial da Patota Astral — Comunidade reunida com Bianca Tofoli'
+    },
+    {
+      id: 'encontro-patota-3',
+      url: 'https://static.wixstatic.com/media/02c8e0_83df575b00f144218f357cbc1d3dd33c~mv2.jpg',
+      alt: 'Encontro Presencial da Patota Astral — Momentos de acolhimento e partilha'
+    },
+    {
+      id: 'encontro-patota-4',
+      url: 'https://static.wixstatic.com/media/02c8e0_1c9f2f72a9244e19920f81df709bfc10~mv2.jpg',
+      alt: 'Encontro Presencial da Patota Astral — Amizades que nascem além da tela'
+    }
+  ];
 
   // Planos oficiais da Patota: Anual (em destaque), Semestral e Trimestral
   const plans = [
@@ -445,6 +472,104 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
             <div className="flex sm:hidden items-center justify-center gap-1.5 text-[11px] font-semibold text-[#8C987F] -mt-2">
               <span>Deslize para ver todos os benefícios</span>
               <ArrowRight className="h-3 w-3" />
+            </div>
+          </div>
+        </RevealOnScroll>
+
+        {/* =========================================================================
+            3.5. ENCONTROS PRESENCIAIS DA PATOTA ASTRAL (CONEXÃO ALÉM DO WHATSAPP)
+            ========================================================================= */}
+        <RevealOnScroll delayMs={150}>
+          <div className="bg-white/95 backdrop-blur-xs rounded-[28px] sm:rounded-3xl border border-[#EADBCC]/80 p-6 sm:p-10 lg:p-11 shadow-[0_16px_44px_rgba(43,37,102,0.05)] space-y-8 relative overflow-hidden">
+            {/* Detalhe luminoso sutil no fundo */}
+            <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[#F0B55E]/10 blur-3xl pointer-events-none" />
+
+            {/* Cabeçalho + Texto Editorial Acolhedor */}
+            <div className="relative z-10 max-w-3xl mx-auto text-center space-y-4">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FAF6EE] border border-[#E7DEC9] text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C987F]">
+                <Users className="h-3.5 w-3.5 text-[#F0B55E]" />
+                <span>CONEXÃO ALÉM DA TELA • ENCONTROS PRESENCIAIS</span>
+              </div>
+
+              <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-bold text-[#2B2566] tracking-tight">
+                A Patota também se encontra fora do WhatsApp
+              </h2>
+
+              <div className="flex items-center justify-center gap-3 py-0.5">
+                <span className="w-10 h-px bg-[#2B2566]/15" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F0B55E]" />
+                <span className="w-10 h-px bg-[#2B2566]/15" />
+              </div>
+
+              <div className="space-y-3 text-xs sm:text-sm md:text-[15px] text-[#423C7B] leading-relaxed font-normal">
+                <p>
+                  Mais do que um grupo de mensagens diárias no WhatsApp, a <strong>Patota Astral</strong> é uma comunidade viva de pessoas que caminham juntas. Além da rotina de áudios e encontros online, promovemos <strong>encontros presenciais</strong> pensados para que quem participa da Patota possa se conhecer olho no olho, compartilhar histórias e fortalecer os laços criados no dia a dia.
+                </p>
+                <p>
+                  São momentos cheios de leveza, abraços sinceros, risadas e trocas genuínas — onde a astrologia vira ponto de encontro para novas amizades e conversas que aquecem o coração.
+                </p>
+              </div>
+
+              {/* Destaques Sutis */}
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {[
+                  'Trocas olho no olho',
+                  'Novas amizades e acolhimento',
+                  'Momentos exclusivos da comunidade'
+                ].map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#EADBCC]/80 text-[11px] font-semibold text-[#2B2566]"
+                  >
+                    <Sparkles className="h-3 w-3 text-[#F0B55E]" />
+                    <span>{tag}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Galeria Fotográfica Editorial (4 Fotos dos Encontros Presenciais) */}
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              {presencialEncounterPhotos.map((photo, index) => (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() => setLightboxPhoto({ url: photo.url, alt: photo.alt })}
+                  className="group relative aspect-[4/3] w-full rounded-2xl overflow-hidden border border-[#EADBCC]/90 bg-[#FAF6EE] shadow-[0_8px_24px_rgba(43,37,102,0.06)] hover:shadow-[0_18px_40px_rgba(43,37,102,0.14)] hover:border-[#F0B55E]/80 transition-all duration-400 cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-[#F0B55E]"
+                  aria-label={`Ampliar foto ${index + 1} do Encontro Presencial da Patota Astral`}
+                >
+                  <img
+                    src={photo.url}
+                    alt={photo.alt}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  {/* Sombra sutil inferior para dar acabamento fotográfico */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#2B2566]/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between p-4">
+                    <span className="text-[11px] font-semibold text-white tracking-wide">
+                      Encontro Patota Astral
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/90 text-[#2B2566]">
+                      Ampliar
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {/* Rodapé da Galeria com Chamada Acolhedora */}
+            <div className="relative z-10 pt-2 border-t border-[#EADBCC]/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+              <p className="text-xs sm:text-sm text-[#423C7B]">
+                Quer viver essa troca tanto no WhatsApp quanto nos próximos encontros presenciais?
+              </p>
+              <button
+                type="button"
+                onClick={scrollToCheckout}
+                className="shrink-0 px-5 py-2.5 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+              >
+                <span>Fazer parte da Patota</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
         </RevealOnScroll>
@@ -934,6 +1059,36 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
         </RevealOnScroll>
 
       </div>
+
+      {/* Modal Lightbox para Ampliar Fotos dos Encontros Presenciais */}
+      {lightboxPhoto && (
+        <div
+          className="fixed inset-0 z-50 bg-[#1B1740]/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          onClick={() => setLightboxPhoto(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Foto ampliada do Encontro Patota Astral"
+        >
+          <div
+            className="relative max-w-4xl w-full flex flex-col items-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxPhoto(null)}
+              aria-label="Fechar foto"
+              className="absolute -top-12 right-0 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <img
+              src={lightboxPhoto.url}
+              alt={lightboxPhoto.alt}
+              className="max-h-[82vh] w-auto rounded-2xl shadow-2xl border border-white/15 object-contain"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Modal de Checkout Mercado Pago */}
       <MercadoPagoCheckoutModal
