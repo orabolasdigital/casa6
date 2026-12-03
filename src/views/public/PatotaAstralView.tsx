@@ -33,7 +33,8 @@ import {
   Heart,
   Globe,
   HelpCircle,
-  Check
+  Check,
+  CheckCheck
 } from 'lucide-react';
 import { BirthData } from '../../types';
 import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoCheckoutModal';
@@ -176,34 +177,68 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
     }
   ];
 
-  // Depoimentos de membros da Patota Astral (estrutura pronta para inserção das imagens/prints reais)
-  const patotaTestimonials: Array<{
+  // Depoimentos reais exclusivos da Patota Astral (transcrição literal dos prints, sem nomes)
+  const patotaWhatsappTestimonials: Array<{
     id: string;
-    name: string;
-    tenure: string;
-    quote: string;
-    imageUrl?: string;
+    text: string;
+    time: string;
+    reaction?: string;
+    reply?: {
+      text: string;
+      time: string;
+    };
   }> = [
     {
-      id: 'dep-patota-1',
-      name: 'Membro da Patota Astral',
-      tenure: 'Assinante da Patota',
-      quote: 'Os áudios diários da Bianca transformaram a forma como eu começo o meu dia. É um acolhimento leve e direto para organizar a rotina.',
-      imageUrl: ''
+      id: 'wa-patota-1',
+      text: 'A patota astral já faz parte das minhas manhãs. As vezes só consigo ler, outras somente escutar, e de vez em quando leio e escuto a previsão do dia. Mas d uma forma ou outra fico sabendo por lá sobre a da energia do dia e isso dá uma boa consciência do q pode acontecer pra gente já ficar atento e até aproveitar melhor os momentos. Suas explicações tb são muito claras! Amo! 🤍',
+      time: '08:42',
+      reaction: '❤️'
     },
     {
-      id: 'dep-patota-2',
-      name: 'Membro da Patota Astral',
-      tenure: 'Assinante da Patota',
-      quote: 'Os encontros mensais ao vivo são o meu momento favorito do mês. A gente troca, aprende e entende o céu sem complicação.',
-      imageUrl: ''
+      id: 'wa-patota-2',
+      text: 'A patota astral faz toda a diferença na minha vida! Geralmente ouço/leio a noite ou bem de manhãzinha. As previsões me ajudam a entender melhor os desafios e oportunidades que surgem. É como ter um guia sempre à mão para navegar pelas mudanças e decisões. Obrigada, Bi ❤️',
+      time: '12:03',
+      reaction: '❤️'
     },
     {
-      id: 'dep-patota-3',
-      name: 'Membro da Patota Astral',
-      tenure: 'Assinante da Patota',
-      quote: 'Estar na Patota é ter uma bússola emocional no WhatsApp todos os dias. Me sinto muito mais lúcida nas minhas escolhas.',
-      imageUrl: ''
+      id: 'wa-patota-3',
+      text: 'Mensagem sobre o prazer de participar da Patota diariamente...\n\nNa maior parte dos dias é o primeiro Bom dia que escuto e que só de ouvir já me acolho e me sinto acolhida.\nHoje faz.parte da minha rotina até pra conseguir me organizar e me preparar para o dia ou todo o resto.\nObrigada Patota por existir 💚',
+      time: '09:14',
+      reaction: '❤️'
+    },
+    {
+      id: 'wa-patota-4',
+      text: 'Bianca! Escrevendo aqui pela primeira vez. Faço parte da patota e quero te parabenizar pelo 1 ano e também te agradecer pelo conteúdo maravilhoso e as previsões diárias que tem sido tão importantes p mim. Por um mundo com mais pessoas como vc ❤️✨ obrigada!! Beijos',
+      time: '09:56',
+      reaction: '❤️',
+      reply: {
+        text: 'Ahhhhh mto obrigada 🙏',
+        time: '09:58'
+      }
+    },
+    {
+      id: 'wa-patota-5',
+      text: 'É um privilégio fazer parte da sua Patota Astral!\n\nTenho certeza, que não só para mim, mas para todos que fazem parte dessa sua Rede, se sentem acolhidos e ancorados pelos Astros através de suas previsões sempre repleta de verdade, amor e também de acolhimento!',
+      time: '10:28',
+      reaction: '💛'
+    },
+    {
+      id: 'wa-patota-6',
+      text: 'Oii\nSó queria passar pra te agradecer pelos áudios da patota astral!\nFaz muito diferença no dia a dia!!\nAinda mais que fiz a revolução solar com você, então sempre que você comenta algo, corro lá no pdf pra ler mais sobre\n\nE é incrível a conexão né?',
+      time: '11:19',
+      reaction: '❤️'
+    },
+    {
+      id: 'wa-patota-7',
+      text: 'Sua patota é um cristal Biiii! Amo fazer parte dela 🩷💎',
+      time: '14:07',
+      reaction: '❤️'
+    },
+    {
+      id: 'wa-patota-8',
+      text: 'Durante as etapas do processo eu me apegava muito a suas dicas, ouvi seus áudios lá na patota astral, sempre me lembrava das suas recomendações pra seguir vibrando alto, pra ter mais compaixão com meus sentimentos em determinados períodos e enfim',
+      time: '18:45',
+      reaction: '🤍'
     }
   ];
 
@@ -454,7 +489,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
         </RevealOnScroll>
 
         {/* =========================================================================
-            4.5. DEPOIMENTOS DA PATOTA ASTRAL (ESTRUTURA PRONTA PARA PRINTS/IMAGENS)
+            4.5. DEPOIMENTOS DA PATOTA ASTRAL (MENSAGENS ESTILO WHATSAPP)
             ========================================================================= */}
         <RevealOnScroll delayMs={170}>
           <div id="secao-depoimentos-patota" className="space-y-6">
@@ -466,55 +501,152 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
                 Depoimentos de quem vive a Patota Astral
               </h2>
               <p className="text-xs sm:text-sm text-[#423C7B] max-w-xl mx-auto">
-                Relatos reais de quem acompanha os áudios diários, os encontros ao vivo e a troca acolhedora no nosso grupo VIP.
+                Mensagens reais recebidas de quem acompanha os áudios diários, os encontros ao vivo e a troca acolhedora da nossa comunidade.
               </p>
             </div>
 
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 -mx-4 px-4 scrollbar-none md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 md:gap-5 items-stretch">
-              {patotaTestimonials.map((dep) => (
-                <div
-                  key={dep.id}
-                  className="w-[82vw] md:w-auto shrink-0 snap-center md:shrink bg-white/95 backdrop-blur-xs rounded-3xl border border-[#EADBCC]/80 p-5 shadow-[0_10px_28px_rgba(43,37,102,0.04)] hover:shadow-[0_16px_36px_rgba(43,37,102,0.08)] transition-all flex flex-col justify-between space-y-4"
-                >
-                  {dep.imageUrl ? (
-                    <div className="w-full rounded-2xl overflow-hidden border border-[#EADBCC]/60 bg-[#FAF8F5]">
+            {/* Moldura Autêntica de Conversa WhatsApp */}
+            <div className="rounded-[28px] overflow-hidden border border-[#DCD3C4] shadow-[0_20px_50px_rgba(43,37,102,0.09)] bg-[#EFEAE2]">
+              {/* Barra Superior Estilo WhatsApp */}
+              <div className="bg-[#075E54] text-white px-5 py-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="relative shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-[#128C7E] border border-white/25 overflow-hidden flex items-center justify-center p-1">
                       <img
-                        src={dep.imageUrl}
-                        alt={`Depoimento de ${dep.name} sobre a Patota Astral`}
-                        className="w-full h-auto object-cover"
-                        loading="lazy"
+                        src="https://static.wixstatic.com/media/02c8e0_e5132493b4a14c0498c5df95ee68c593~mv2.png"
+                        alt="Patota Astral"
+                        className="w-full h-full object-contain"
+                        draggable={false}
                       />
                     </div>
-                  ) : (
-                    <div className="space-y-3 flex-1 flex flex-col justify-between">
-                      <div className="flex items-center gap-1 text-[#F0B55E]">
-                        {[...Array(5)].map((_, sIdx) => (
-                          <Star key={sIdx} className="h-3.5 w-3.5 fill-[#F0B55E] text-[#F0B55E]" />
-                        ))}
-                      </div>
-                      <p className="text-xs sm:text-[13px] text-[#423C7B] leading-relaxed italic">
-                        &ldquo;{dep.quote}&rdquo;
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="pt-3 border-t border-[#EADBCC]/50 flex items-center justify-between gap-2">
-                    <div>
-                      <strong className="text-xs font-bold text-[#2B2566] block">{dep.name}</strong>
-                      <span className="text-[10px] text-[#8C987F] font-semibold">{dep.tenure}</span>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#25D366] bg-[#25D366]/10 px-2 py-0.5 rounded-full">
-                      <MessageCircle className="h-3 w-3" />
-                      <span>Grupo VIP</span>
-                    </span>
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#25D366] ring-2 ring-[#075E54]" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold leading-tight truncate">
+                      Patota Astral ✨
+                    </p>
+                    <p className="text-[11px] text-white/80 truncate">
+                      mensagens reais da comunidade no WhatsApp
+                    </p>
                   </div>
                 </div>
-              ))}
-            </div>
 
-            <div className="flex md:hidden items-center justify-center gap-1.5 text-[11px] font-semibold text-[#8C987F] -mt-2">
-              <span>Deslize para ler os depoimentos</span>
-              <ArrowRight className="h-3 w-3" />
+                <span className="shrink-0 inline-flex items-center gap-1.5 text-[10px] font-semibold bg-white/15 border border-white/20 text-white px-2.5 py-1 rounded-full">
+                  <MessageCircle className="h-3 w-3 text-[#25D366]" />
+                  <span>WhatsApp</span>
+                </span>
+              </div>
+
+              {/* Área do Chat com Textura Clássica Sutil de Papel de Parede do WhatsApp */}
+              <div
+                className="relative p-4 sm:p-6 lg:p-7"
+                style={{
+                  backgroundColor: '#EFEAE2',
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23C8BEB0' stroke-width='1' stroke-opacity='0.35'%3E%3Ccircle cx='22' cy='24' r='7'/%3E%3Cpath d='M22 13v2M22 33v2M11 24h2M31 24h2'/%3E%3Cpath d='M84 18c-5 2-7 8-4 13 3 4 9 5 13 2-5 0-9-4-9-9 0-2 0-4 0-6z'/%3E%3Cpath d='M58 58l2 5 5 2-5 2-2 5-2-5-5-2 5-2z'/%3E%3Crect x='14' y='78' width='22' height='14' rx='5'/%3E%3Cpath d='M18 92l-3 5 6-5'/%3E%3Ccircle cx='92' cy='86' r='9' stroke-dasharray='2 2'/%3E%3Ccircle cx='92' cy='86' r='3'/%3E%3Cpath d='M56 16c2-3 6-3 7 0 2-3 6-3 7 0 1 3-2 6-7 10-5-4-8-7-7-10z'/%3E%3C/g%3E%3C/svg%3E")`
+                }}
+              >
+                {/* Etiqueta de Data Estilo WhatsApp */}
+                <div className="flex justify-center mb-5">
+                  <span className="inline-flex items-center gap-1.5 bg-white/95 text-[#54656F] text-[11px] font-medium px-3.5 py-1 rounded-lg shadow-[0_1px_2px_rgba(11,20,26,0.1)]">
+                    <Lock className="h-3 w-3 text-[#8696A0]" />
+                    <span>Relatos reais • identidade preservada</span>
+                  </span>
+                </div>
+
+                {/* Mural Orgânico em 2 Colunas no Desktop e Pilha Fluida no Mobile */}
+                <div className="columns-1 md:columns-2 gap-4 sm:gap-5 space-y-5">
+                  {patotaWhatsappTestimonials.map((msg) => (
+                    <div key={msg.id} className="break-inside-avoid pb-1">
+                      <div className="flex flex-col gap-2">
+                        {/* Balão de Mensagem Recebida (Estilo WhatsApp) */}
+                        <div className={`relative pl-2.5 ${msg.reaction ? 'mb-2.5' : ''}`}>
+                          {/* Rabinho (Tail) Superior Esquerdo do Balão WhatsApp */}
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 8 13"
+                            width="8"
+                            height="13"
+                            className="absolute left-[2px] top-0 text-white drop-shadow-[-1px_1px_0.5px_rgba(11,20,26,0.06)]"
+                          >
+                            <path
+                              fill="currentColor"
+                              d="M1.533 3.568L8 12.193V1H2.812C1.042 1 .474 2.156 1.533 3.568z"
+                            />
+                          </svg>
+
+                          <div className="relative bg-white text-[#111B21] rounded-xl rounded-tl-none px-3.5 pt-2.5 pb-2 shadow-[0_1px_2px_rgba(11,20,26,0.13)] border border-black/[0.03]">
+                            <p className="text-[13.5px] sm:text-[14px] leading-[1.48] whitespace-pre-line font-normal text-[#111B21] pr-2">
+                              {msg.text}
+                            </p>
+
+                            {/* Horário Estilo WhatsApp no Canto Inferior Direito */}
+                            <div className="flex items-center justify-end gap-1 mt-1 -mb-0.5 select-none">
+                              <span className="text-[10.5px] text-[#667781] tabular-nums">
+                                {msg.time}
+                              </span>
+                            </div>
+
+                            {/* Pílula de Reação Flutuante (Emoji) Estilo WhatsApp */}
+                            {msg.reaction && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute -bottom-3 left-3 inline-flex items-center justify-center bg-white border border-black/[0.07] rounded-full px-2 py-0.5 text-[12px] leading-none shadow-[0_1.5px_4px_rgba(11,20,26,0.14)] select-none"
+                              >
+                                {msg.reaction}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Resposta Opcional da Bianca (Balão Verde WhatsApp com ✓✓ Azul) */}
+                        {msg.reply && (
+                          <div className="flex justify-end pr-2.5 mt-1">
+                            <div className="relative max-w-[85%]">
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 8 13"
+                                width="8"
+                                height="13"
+                                className="absolute -right-[7px] top-0 text-[#D9FDD3]"
+                              >
+                                <path
+                                  fill="currentColor"
+                                  d="M5.188 1H0v11.193l6.467-8.625C7.526 2.156 6.958 1 5.188 1z"
+                                />
+                              </svg>
+                              <div className="bg-[#D9FDD3] text-[#111B21] rounded-xl rounded-tr-none px-3.5 pt-2 pb-1.5 shadow-[0_1px_1.5px_rgba(11,20,26,0.12)] flex items-end gap-2.5">
+                                <span className="text-[13px] leading-snug">
+                                  {msg.reply.text}
+                                </span>
+                                <span className="inline-flex items-center gap-0.5 text-[10px] text-[#667781] tabular-nums shrink-0 -mb-0.5 select-none">
+                                  <span>{msg.reply.time}</span>
+                                  <CheckCheck className="h-3.5 w-3.5 text-[#53BDEB]" />
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Barra Inferior Estilo Campo de Mensagem do WhatsApp com CTA */}
+                <div className="mt-6 pt-3 border-t border-[#D8CFC0]/60 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="w-full sm:flex-1 bg-white/95 rounded-full px-4 py-2.5 text-xs text-[#667781] shadow-[0_1px_2px_rgba(11,20,26,0.08)] flex items-center gap-2">
+                    <span className="text-sm">✨</span>
+                    <span>Receba áudios diários e faça parte dessa troca no WhatsApp...</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={scrollToCheckout}
+                    className="w-full sm:w-auto shrink-0 px-5 py-2.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs uppercase tracking-wider shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Quero entrar na Patota</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </RevealOnScroll>
