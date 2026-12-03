@@ -43,15 +43,18 @@ import {
   Check,
   Share2,
   ShoppingBag,
-  CreditCard
+  CreditCard,
+  UserMinus
 } from 'lucide-react';
 import {
   CRMContactDetail,
   getCRMContactsList,
+  subscribeCRMContacts,
   saveCRMContactDetail,
   deleteCRMContactDetail,
   syncAllContactsToFirestore,
   calculatePatotaTenure,
+  calculatePatotaSubscriptionState,
   PatotaMilestone
 } from '../../../services/crmService';
 import { getOrdersByService } from '../../../services/mercadopago';
@@ -159,6 +162,11 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
 
   useEffect(() => {
     loadContacts();
+    const unsub = subscribeCRMContacts((liveContacts) => {
+      setContacts(liveContacts);
+      setIsLoading(false);
+    });
+    return () => unsub();
   }, []);
 
   useEffect(() => {
@@ -214,13 +222,13 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
     const patotaTotal = contacts.filter((c) => c.patotaStatus === 'Ativo' || c.patotaStatus === 'Inativo').length;
     const patotaAtivos = contacts.filter((c) => c.patotaStatus === 'Ativo').length;
     const patotaInativos = contacts.filter((c) => c.patotaStatus === 'Inativo').length;
-    const patotaPendentesLink = contacts.filter(
-      (c) => c.patotaStatus === 'Ativo' && c.patotaWhatsAppStatus === 'Pendente'
-    ).length;
+    const patotaPendentesLink = contacts.filter((c) => {
+      if (c.patotaStatus !== 'Ativo' && c.patotaStatus !== 'Inativo') return false;
+      return calculatePatotaSubscriptionState(c).groupAccessState === 'ingressar';
+    }).length;
     const patotaAlertas = contacts.filter((c) => {
       if (c.patotaStatus !== 'Ativo') return false;
-      const tenure = calculatePatotaTenure(c.clienteDesde, c.apelido || c.nome);
-      return Boolean(tenure.milestone);
+      return Boolean(calculatePatotaSubscriptionState(c).tenureTag);
     }).length;
 
     // Critério oficial da Bússola: Assinante Bússola OU (Patota Ativo + > 1 ano de cadastro + data, horário, cidade e UF completos)
@@ -261,22 +269,28 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
         const isPatota = contact.patotaStatus === 'Ativo' || contact.patotaStatus === 'Inativo';
         if (!isPatota) return false;
 
-        if (patotaFilter !== 'all' && contact.patotaStatus !== patotaFilter) {
-          return false;
+        const subState = calculatePatotaSubscriptionState(contact);
+
+        if (patotaFilter !== 'all') {
+          if (patotaFilter === 'Ativo') {
+            if (contact.patotaStatus !== 'Ativo') return false;
+          } else if (patotaFilter === 'Inativo') {
+            if (contact.patotaStatus !== 'Inativo') return false;
+          } else if (subState.statusCode !== patotaFilter) {
+            return false;
+          }
         }
 
         if (patotaMilestoneFilter !== 'all') {
-          const tenure = calculatePatotaTenure(contact.clienteDesde, contact.apelido || contact.nome);
           if (patotaMilestoneFilter === 'com_marcos') {
-            if (!tenure.milestone) return false;
-          } else if (tenure.milestone?.type !== patotaMilestoneFilter) {
+            if (!subState.tenureTag) return false;
+          } else if (subState.tenureTag?.type !== patotaMilestoneFilter) {
             return false;
           }
         }
 
         if (patotaWhatsAppFilter !== 'all') {
-          const currentStatus = contact.patotaWhatsAppStatus || (contact.patotaStatus === 'Ativo' ? 'Habilitado' : 'Pendente');
-          if (currentStatus !== patotaWhatsAppFilter) return false;
+          if (subState.groupAccessState !== patotaWhatsAppFilter) return false;
         }
       }
 
@@ -399,10 +413,39 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
     }
   };
 
-  // Alterna o status de Acesso ao WhatsApp na Patota (Pendente / Habilitado)
+  // Ação ao clicar no selo da coluna Acesso Grupo VIP (Ingressar / No Grupo / Renovar)
   const handleToggleWhatsAppAccess = async (contact: CRMContactDetail) => {
-    const current = contact.patotaWhatsAppStatus || (contact.patotaStatus === 'Ativo' ? 'Habilitado' : 'Pendente');
-    const newStatus = current === 'Habilitado' ? 'Pendente' : 'Habilitado';
+    const subState = calculatePatotaSubscriptionState(contact);
+
+    if (subState.groupAccessState === 'renovar') {
+      const confirmed = window.confirm(
+        `Registrar a renovação do plano (${subState.planLabel}) de "${contact.fullName}" a partir de hoje?`
+      );
+      if (!confirmed) return;
+
+      const todayStr = new Date().toLocaleDateString('pt-BR');
+      const nextWaStatus: 'Pendente' | 'Habilitado' = subState.wasRemovedFromGroup ? 'Pendente' : 'Habilitado';
+      try {
+        const updated: CRMContactDetail = {
+          ...contact,
+          patotaStatus: 'Ativo',
+          clienteDesde: todayStr,
+          patotaWhatsAppStatus: nextWaStatus
+        };
+        await saveCRMContactDetail(updated);
+        setContacts((prev) => prev.map((c) => (c.id === contact.id ? updated : c)));
+        setNotification({
+          type: 'success',
+          text: `Plano de "${contact.nome}" renovado a partir de ${todayStr} (${nextWaStatus === 'Pendente' ? 'pronto para Ingressar' : 'No Grupo'}).`
+        });
+      } catch {
+        setNotification({ type: 'error', text: 'Erro ao registrar renovação da assinatura.' });
+      }
+      return;
+    }
+
+    const newStatus: 'Pendente' | 'Habilitado' =
+      subState.groupAccessState === 'no_grupo' ? 'Pendente' : 'Habilitado';
 
     try {
       const updated: CRMContactDetail = {
@@ -413,10 +456,34 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
       setContacts((prev) => prev.map((c) => (c.id === contact.id ? { ...c, patotaWhatsAppStatus: newStatus } : c)));
       setNotification({
         type: 'success',
-        text: `Status do WhatsApp de "${contact.nome}" alterado para "${newStatus}".`
+        text: `Acesso ao grupo VIP de "${contact.nome}" alterado para "${newStatus === 'Habilitado' ? 'No Grupo' : 'Ingressar'}".`
       });
     } catch {
-      setNotification({ type: 'error', text: 'Erro ao atualizar status de WhatsApp.' });
+      setNotification({ type: 'error', text: 'Erro ao atualizar status de acesso ao grupo.' });
+    }
+  };
+
+  // Ação do botão "Remover do Grupo" quando o plano está vencido/cancelado (status Renovar)
+  const handleRemoveFromPatotaGroup = async (contact: CRMContactDetail) => {
+    const confirmed = window.confirm(
+      `Confirmar remoção de "${contact.fullName}" do grupo VIP da Patota Astral?\n\nO cadastro ficará marcado como cancelado/removido até a renovação.`
+    );
+    if (!confirmed) return;
+
+    try {
+      const updated: CRMContactDetail = {
+        ...contact,
+        patotaStatus: 'Inativo',
+        patotaWhatsAppStatus: 'Removido'
+      };
+      await saveCRMContactDetail(updated);
+      setContacts((prev) => prev.map((c) => (c.id === contact.id ? updated : c)));
+      setNotification({
+        type: 'success',
+        text: `"${contact.nome}" marcada(o) como removida(o) do Grupo VIP da Patota.`
+      });
+    } catch {
+      setNotification({ type: 'error', text: 'Erro ao registrar remoção do grupo.' });
     }
   };
 
@@ -463,13 +530,20 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
         'E-mail',
         'Data de Nascimento',
         'Status',
-        'Entrada',
-        'Tempo no Grupo',
-        'Alerta de Marco',
-        'Acesso WhatsApp'
+        'Compra',
+        'Plano',
+        'Contagem',
+        'Tag Tempo no Grupo',
+        'Acesso Grupo VIP'
       ];
       rows = sortedContacts.map((c) => {
-        const tenure = calculatePatotaTenure(c.clienteDesde, c.apelido || c.nome);
+        const sub = calculatePatotaSubscriptionState(c);
+        const accessLabel =
+          sub.groupAccessState === 'renovar'
+            ? 'Renovar'
+            : sub.groupAccessState === 'ingressar'
+            ? 'Ingressar'
+            : 'No Grupo';
         return [
           c.cadastro,
           c.nome,
@@ -479,11 +553,12 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
           c.whatsapp,
           c.email,
           c.dataNascimento,
-          c.patotaStatus,
-          c.clienteDesde,
-          tenure.formattedText,
-          tenure.milestone?.label || '—',
-          c.patotaWhatsAppStatus || (c.patotaStatus === 'Ativo' ? 'Habilitado' : 'Pendente')
+          sub.statusLabel,
+          sub.purchaseDateStr,
+          sub.planLabel,
+          sub.countdownText,
+          sub.tenureTag?.label || '—',
+          accessLabel
         ];
       });
     } else if (activeSubTab === 'bussola' || activeSubTab === 'mapas') {
@@ -731,7 +806,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
               <>Visualização limpa com coluna inicial <strong>Cadastro</strong> e pontos essenciais: <strong>Sol ☉, Lua ☽ e Ascendente</strong>.</>
             )}
             {activeSubTab === 'patota' && (
-              <>Gestão de membros do grupo VIP, data de <strong>Entrada</strong>, alertas de tempo e envio do <strong>Link oficial do WhatsApp</strong>.</>
+              <>Gestão de membros do grupo VIP, data de <strong>Compra</strong>, <strong>Contagem</strong> regressiva do plano e controle de acesso ao grupo.</>
             )}
             {activeSubTab === 'patota_compras' && (
               <>Acompanhamento de compras e assinaturas da <strong>Patota Astral</strong> (Trimestral, Semestral e Anual) com disparo rápido no WhatsApp.</>
@@ -1214,38 +1289,41 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                     onChange={(e) => setPatotaFilter(e.target.value)}
                     className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 text-[#22205A] text-xs focus:outline-none"
                   >
-                    <option value="all">Todos (Ativos + Inativos)</option>
-                    <option value="Ativo">Apenas Ativos</option>
-                    <option value="Inativo">Apenas Inativos</option>
+                    <option value="all">Todos os Status</option>
+                    <option value="comprado">Comprou (Vigente)</option>
+                    <option value="a_vencer">A Vencer (≤ 15 dias)</option>
+                    <option value="vencido">Vencido</option>
+                    <option value="cancelado">Cancelado</option>
                   </select>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[#D99426] font-bold text-[11px]">Marcos:</span>
+                  <span className="text-[#D99426] font-bold text-[11px]">Tempo no Grupo:</span>
                   <select
                     value={patotaMilestoneFilter}
                     onChange={(e) => setPatotaMilestoneFilter(e.target.value)}
                     className="bg-[#FAF6EE] border border-[#E2D8C7] rounded-lg px-2.5 py-1.5 text-[#22205A] text-xs font-semibold focus:outline-none"
                   >
                     <option value="all">Todos os Membros</option>
-                    <option value="com_marcos">🎉 Com Alertas Ativos</option>
+                    <option value="com_marcos">Com Tag (1m+)</option>
                     <option value="1_month">🎉 1 Mês</option>
                     <option value="3_months">⭐ 3 Meses</option>
                     <option value="6_months">🌟 6 Meses</option>
-                    <option value="12_months">👑 12 Meses (1 Ano)</option>
+                    <option value="12_months">👑 12 Meses+</option>
                   </select>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="text-emerald-700 font-bold text-[11px]">Link WhatsApp:</span>
+                  <span className="text-emerald-700 font-bold text-[11px]">Acesso Grupo:</span>
                   <select
                     value={patotaWhatsAppFilter}
                     onChange={(e) => setPatotaWhatsAppFilter(e.target.value)}
                     className="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 text-emerald-900 text-xs font-semibold focus:outline-none"
                   >
                     <option value="all">Todos</option>
-                    <option value="Pendente">📲 Pendente Enviar Link</option>
-                    <option value="Habilitado">✅ Link Enviado / Habilitado</option>
+                    <option value="ingressar">Ingressar</option>
+                    <option value="no_grupo">No Grupo</option>
+                    <option value="renovar">Renovar</option>
                   </select>
                 </div>
               </>
@@ -1504,10 +1582,10 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                       </div>
                     </th>
 
-                    {/* Status da Patota */}
+                    {/* Status da Patota (Comprou / A Vencer / Vencido / Cancelado) */}
                     <th
                       onClick={() => toggleSort('patotaStatus')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[110px]"
+                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[120px]"
                     >
                       <div className="flex items-center justify-between">
                         <span>Status</span>
@@ -1515,27 +1593,27 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                       </div>
                     </th>
 
-                    {/* Entrada */}
+                    {/* Compra (Data de cadastro da compra + Plano) */}
                     <th
                       onClick={() => toggleSort('clienteDesde')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[130px]"
+                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[135px]"
                     >
                       <div className="flex items-center justify-between">
-                        <span>Entrada (Grupo)</span>
+                        <span>Compra</span>
                         {sortColumn === 'clienteDesde' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
-                    {/* Tempo no Grupo & Alertas */}
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-amber-50/70 whitespace-nowrap min-w-[200px]">
+                    {/* Contagem Regressiva do Plano + Tag de Tempo no Grupo */}
+                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-amber-50/70 whitespace-nowrap min-w-[230px]">
                       <div className="flex items-center gap-1.5 text-[#22205A]">
                         <Clock className="h-3.5 w-3.5 text-[#D99426]" />
-                        <span>Tempo no Grupo & Alertas</span>
+                        <span>Contagem</span>
                       </div>
                     </th>
 
-                    {/* Acesso ao WhatsApp (Pendente / Habilitado) */}
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-emerald-50/70 whitespace-nowrap min-w-[160px] text-center">
+                    {/* Acesso ao Grupo VIP (Ingressar / No Grupo / Renovar) */}
+                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-emerald-50/70 whitespace-nowrap min-w-[145px] text-center">
                       <div className="flex items-center justify-center gap-1.5 text-emerald-900">
                         <Send className="h-3.5 w-3.5 text-emerald-700" />
                         <span>Acesso Grupo VIP</span>
@@ -1664,8 +1742,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
             {/* Linhas de Dados */}
             <tbody className="divide-y divide-[#EAE5DC]">
               {paginatedContacts.map((contact) => {
-                const patotaTenure = calculatePatotaTenure(contact.clienteDesde, contact.apelido || contact.nome);
-                const whatsAppAccess = contact.patotaWhatsAppStatus || (contact.patotaStatus === 'Ativo' ? 'Habilitado' : 'Pendente');
+                const patotaSub = calculatePatotaSubscriptionState(contact);
 
                 return (
                   <tr
@@ -1819,63 +1896,106 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                           {contact.dataNascimento || '—'}
                         </td>
 
-                        {/* Status */}
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC]">
+                        {/* Status: Comprou / A Vencer / Vencido / Cancelado */}
+                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] whitespace-nowrap">
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              contact.patotaStatus === 'Ativo'
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                : 'bg-gray-100 text-gray-700 border border-gray-300'
-                            }`}
+                            className={`inline-flex items-center text-[10px] font-bold px-2.5 py-0.5 rounded-full ${patotaSub.statusBadgeClass}`}
                           >
-                            {contact.patotaStatus}
+                            {patotaSub.statusLabel}
                           </span>
                         </td>
 
-                        {/* Entrada */}
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] font-mono font-medium text-[#22205A]">
-                          {contact.clienteDesde || contact.dataCadastro || '—'}
+                        {/* Compra (Data de cadastro da compra + Plano escolhido) */}
+                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] whitespace-nowrap">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-mono font-semibold text-[#22205A]">
+                              {patotaSub.purchaseDateStr}
+                            </span>
+                            <span className="text-[10px] font-semibold text-[#8C87A3]">
+                              Plano {patotaSub.planLabel}
+                            </span>
+                          </div>
                         </td>
 
-                        {/* Tempo no Grupo & Alertas */}
+                        {/* Contagem (Regressiva do plano + Tag de permanência: 1m, 3m, 6m, 12m) */}
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC] bg-amber-50/30">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-xs text-[#22205A] whitespace-nowrap">
-                              {patotaTenure.formattedText}
-                            </span>
-                            {patotaTenure.milestone && (
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex flex-col">
                               <span
-                                className={`text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap ${patotaTenure.milestone.badgeClass}`}
+                                title={
+                                  patotaSub.expiresAtFormatted
+                                    ? `Vencimento previsto: ${patotaSub.expiresAtFormatted} | No grupo há ${patotaSub.elapsedText}`
+                                    : `No grupo há ${patotaSub.elapsedText}`
+                                }
+                                className={`text-xs whitespace-nowrap ${patotaSub.countdownClass}`}
                               >
-                                {patotaTenure.milestone.label}
+                                {patotaSub.countdownText}
                               </span>
+                              {patotaSub.expiresAtFormatted && patotaSub.statusCode !== 'cancelado' && (
+                                <span className="text-[10px] text-[#8C87A3] whitespace-nowrap">
+                                  Até {patotaSub.expiresAtFormatted}
+                                </span>
+                              )}
+                            </div>
+
+                            {patotaSub.tenureTag && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenWhatsApp(
+                                    contact.whatsapp,
+                                    contact.apelido || contact.nome,
+                                    patotaSub.tenureTag?.greetingMessage
+                                  );
+                                }}
+                                title={`No grupo há ${patotaSub.elapsedText}. Clique para parabenizar no WhatsApp!`}
+                                className={`text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap cursor-pointer hover:brightness-95 transition-all ${patotaSub.tenureTag.badgeClass}`}
+                              >
+                                {patotaSub.tenureTag.label}
+                              </button>
                             )}
                           </div>
                         </td>
 
-                        {/* Acesso ao WhatsApp (Badge clicável com toggle) */}
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] text-center bg-emerald-50/20">
+                        {/* Acesso ao Grupo VIP: Renovar | Ingressar | No Grupo */}
+                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] text-center bg-emerald-50/20 whitespace-nowrap">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
                               handleToggleWhatsAppAccess(contact);
                             }}
-                            title="Clique para alternar status de acesso ao grupo VIP"
+                            title={
+                              patotaSub.groupAccessState === 'renovar'
+                                ? 'Plano vencido ou cancelado. Clique para registrar renovação'
+                                : patotaSub.groupAccessState === 'ingressar'
+                                ? 'Comprou e ainda não entrou no grupo. Clique para marcar como No Grupo'
+                                : 'Membro já está no grupo VIP. Clique para alterar para Ingressar'
+                            }
                             className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer transition-all border ${
-                              whatsAppAccess === 'Habilitado'
+                              patotaSub.groupAccessState === 'no_grupo'
                                 ? 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200'
-                                : 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200 animate-pulse'
+                                : patotaSub.groupAccessState === 'ingressar'
+                                ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200 animate-pulse'
+                                : 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200'
                             }`}
                           >
-                            {whatsAppAccess === 'Habilitado' ? (
+                            {patotaSub.groupAccessState === 'no_grupo' && (
                               <>
                                 <Check className="h-3 w-3 text-emerald-700" />
-                                <span>No Grupo VIP</span>
+                                <span>No Grupo</span>
                               </>
-                            ) : (
+                            )}
+                            {patotaSub.groupAccessState === 'ingressar' && (
                               <>
                                 <AlertCircle className="h-3 w-3 text-amber-700" />
-                                <span>Pendente Enviar Link</span>
+                                <span>Ingressar</span>
+                              </>
+                            )}
+                            {patotaSub.groupAccessState === 'renovar' && (
+                              <>
+                                <RefreshCw className="h-3 w-3 text-rose-700" />
+                                <span>Renovar</span>
                               </>
                             )}
                           </button>
@@ -1949,16 +2069,41 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                     {/* Coluna Fixa: Ações */}
                     <td className="py-2.5 px-3 text-right sticky right-0 bg-[#FAF8F5] group-hover:bg-[#F5F2EB] z-10 shadow-xs">
                       <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                        {/* Se estiver na Patota: Botão destacado de envio do Link VIP do WhatsApp */}
+                        {/* Se estiver na Patota: Botão ativo só se Acesso = Ingressar (Enviar Link VIP) ou Renovar (Remover do Grupo) */}
                         {activeSubTab === 'patota' && (
-                          <button
-                            onClick={() => handleSendPatotaGroupLink(contact)}
-                            title="Enviar Link de Convite do Grupo VIP no WhatsApp"
-                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
-                          >
-                            <Send className="h-3 w-3" />
-                            <span>Enviar Link VIP</span>
-                          </button>
+                          patotaSub.groupAccessState === 'renovar' ? (
+                            <button
+                              onClick={() => handleRemoveFromPatotaGroup(contact)}
+                              title={
+                                patotaSub.wasRemovedFromGroup
+                                  ? 'Já marcado como removido do grupo VIP (clique para confirmar novamente)'
+                                  : 'Plano vencido/cancelado: remover membro do Grupo VIP'
+                              }
+                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all bg-rose-600 hover:bg-rose-700 text-white shadow-xs whitespace-nowrap"
+                            >
+                              <UserMinus className="h-3 w-3" />
+                              <span>Remover do Grupo</span>
+                            </button>
+                          ) : patotaSub.groupAccessState === 'ingressar' ? (
+                            <button
+                              onClick={() => handleSendPatotaGroupLink(contact)}
+                              title="Enviar Link de Convite do Grupo VIP no WhatsApp"
+                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs whitespace-nowrap"
+                            >
+                              <Send className="h-3 w-3" />
+                              <span>Enviar Link VIP</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled
+                              title="Membro já está no grupo VIP com plano vigente"
+                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed whitespace-nowrap"
+                            >
+                              <Send className="h-3 w-3" />
+                              <span>Enviar Link VIP</span>
+                            </button>
+                          )
                         )}
 
                         {/* Se estiver em Mapas Astrais ou Bússola: Botão para abrir Mandala Astrológica oficial */}
@@ -2614,8 +2759,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                     onChange={(e) => setEditingContact({ ...editingContact, patotaStatus: e.target.value as any })}
                     className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg text-xs text-[#22205A] focus:outline-none focus:border-[#F0B55E]"
                   >
-                    <option value="Ativo">Ativo</option>
-                    <option value="Inativo">Inativo</option>
+                    <option value="Ativo">Ativo (Comprou)</option>
+                    <option value="Inativo">Cancelado / Inativo</option>
                     <option value="Não Assinante">Não Assinante</option>
                   </select>
                 </div>
@@ -2628,6 +2773,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                     className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg text-xs text-[#22205A] focus:outline-none focus:border-[#F0B55E]"
                   >
                     <option value="—">—</option>
+                    <option value="Mensal">Mensal</option>
                     <option value="Trimestral">Trimestral</option>
                     <option value="Semestral">Semestral</option>
                     <option value="Anual">Anual</option>
@@ -2636,7 +2782,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#22205A]">Entrada (Cliente Desde)</label>
+                  <label className="text-xs font-bold text-[#22205A]">Data da Compra</label>
                   <input
                     type="text"
                     value={editingContact.clienteDesde || ''}
