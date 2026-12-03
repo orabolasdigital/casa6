@@ -118,160 +118,6 @@ interface ExperienceCase {
   formType: 'Publicidade' | 'Permuta' | 'Divulgação' | 'Personalizado';
 }
 
-// 4 Cases de Publicidade com Métricas Reais e Conversão Comprovada
-const PUBLI_CASES: PubliCase[] = [
-  {
-    id: 'publi-nappo',
-    tag: 'LANÇAMENTO DE COLEÇÃO • MODA & ASTROLOGIA',
-    brand: 'Nappô (por Bia Napolitano)',
-    handle: '@nappo | Bia Napolitano',
-    period: 'Junho de 2026',
-    format: 'Reels',
-    followersAtTime: '9.950 seguidores',
-    description:
-      'Campanha de lançamento da coleção Zodíaco, assinada pela influenciadora Bia Napolitano (5M+ de seguidores). Em um Reels autoral de alta conexão, Bianca uniu a estética autêntica da marca ao universo astrológico — traduzindo a essência de cada signo em peças cheias de personalidade e desejo imediato de compra.',
-    resultBadge: '43 peças vendidas • R$ 10 mil em retorno direto',
-    executiveNote:
-      'Maior volume de visualizações (15,6 mil), interações (707) e retorno financeiro direto reportado no portfólio — com altíssima taxa de repetição sobre o alcance (pijamas a R$ 230).',
-    metrics: [
-      { label: 'Visualizações', value: '15,6 mil' },
-      { label: 'Alcance', value: '2,8 mil' },
-      { label: 'Engajamento', value: '707' },
-      { label: 'Conversão', value: '43 vendas' }
-    ],
-    photos: [
-      'https://static.wixstatic.com/media/02c8e0_af0a6a80ccdc4cc08f935f1664e59eaf~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_25622fe15555494581643d0f69b3c4fd~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_8dd43e3109014484a6cde496e6b73f05~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_3ca45bb227314df9a39f2831dfdcf564~mv2.jpg'
-    ],
-    formType: 'Publicidade'
-  },
-  {
-    id: 'publi-miss-pijamas',
-    tag: 'CAMPANHA TEMÁTICA • MATERNIDADE & PUERPÉRIO',
-    brand: 'Miss Pijamas',
-    handle: '@usemisspijama',
-    period: 'Julho de 2025',
-    format: 'Apenas Feed',
-    followersAtTime: '8.190 seguidores',
-    description:
-      'Campanha autoral conectada à rotina real da maternidade e do puerpério. Com sensibilidade, verdade e identificação imediata, o conteúdo celebrou o conforto, o acolhimento e a autoestima da mulher no pós-parto — mostrando como vestir-se bem em casa faz toda a diferença nos dias com o bebê.',
-    resultBadge: '24 vendas confirmadas • 24 cupons utilizados',
-    executiveNote:
-      'Entrega focada exclusivamente em Feed com visualizações e engajamento acima da média de 30 dias do formato e conversão direta 100% rastreada por cupom.',
-    metrics: [
-      { label: 'Visualizações', value: '5,4 mil' },
-      { label: 'Alcance', value: '1,7 mil' },
-      { label: 'Engajamento', value: '283' },
-      { label: 'Cupons / Vendas', value: '24 vendas' }
-    ],
-    photos: [
-      'https://static.wixstatic.com/media/02c8e0_8582de53d4c24a12a55af19fae3a915a~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_e08eebdd059642b9a439c1c66d04153b~mv2.jpeg',
-      'https://static.wixstatic.com/media/02c8e0_fc8d7cabd6674a67a8ef7d2955f4bf78~mv2.jpg'
-    ],
-    formType: 'Publicidade'
-  },
-  {
-    id: 'publi-dani-klose',
-    tag: 'CAMPANHA SAZONAL • DIA DAS MÃES (MODA & ACESSÓRIOS)',
-    brand: 'Dani Klose Boutiques',
-    handle: '@dannyclosetboutique',
-    period: 'Maio de 2024',
-    format: 'Reels',
-    followersAtTime: '5.625 seguidores',
-    description:
-      'Campanha afetiva de Dia das Mães unindo moda, estilo e astrologia. A partir da sinergia entre o signo da Bianca e o da sua mãe, cada bolsa da marca ganhou narrativa própria — revelando como a escolha do acessório traduz personalidade, presença e a essência única de cada mulher.',
-    resultBadge: '15 vendas diretas confirmadas',
-    executiveNote:
-      'Altíssima eficiência comercial: 7,2 mil visualizações e 403 interações mesmo quando a base era de 5.625 seguidores, provando força de conversão da audiência nichada.',
-    metrics: [
-      { label: 'Visualizações', value: '7,2 mil' },
-      { label: 'Alcance', value: '2,8 mil' },
-      { label: 'Engajamento', value: '403' },
-      { label: 'Conversão', value: '15 vendas' }
-    ],
-    photos: [
-      'https://static.wixstatic.com/media/02c8e0_acc0d1dc865f4828a8030a8f029a2732~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_9d68a53a385b4fbfa397fdee21e45fce~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_50636860d1974b1bb1be7afefaf9b0cc~mv2.jpg'
-    ],
-    formType: 'Publicidade'
-  },
-  {
-    id: 'publi-alkymia-lab',
-    tag: 'POSICIONAMENTO & BEM-ESTAR • PRODUTOS HOLÍSTICOS',
-    brand: 'Alkymia Lab',
-    handle: '@alkhemylab',
-    period: 'Desde Junho de 2024',
-    format: 'Reels + Feed',
-    followersAtTime: '6.020 seguidores',
-    description:
-      'Campanhas contínuas de posicionamento e divulgação para duas linhas autorais de bem-estar: a coleção Florais dos Signos, unindo astrologia e equilíbrio emocional, e os sprays terapêuticos de ambiente voltados para alegria, inspiração e espiritualidade no dia a dia.',
-    resultBadge: 'Parceria Ativa • Comissão recorrente sobre vendas',
-    executiveNote:
-      'Relação de longo prazo com consistência nos dois formatos: 3,6 mil views / 167 interações em Reels e 3,2 mil views / 83 interações no Feed.',
-    metrics: [
-      { label: 'Views Totais', value: '6,8 mil' },
-      { label: 'Alcance Reels', value: '2,1 mil' },
-      { label: 'Alcance Feed', value: '1,9 mil' },
-      { label: 'Engajamento', value: '250' }
-    ],
-    photos: [
-      'https://static.wixstatic.com/media/02c8e0_4a967bd19f174331806bdbf85ca71ddc~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_2aa0e01cf4954c0d8f285bd8fd3833e0~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_04110f3f2f2c424ba6b3798ea5d0cc78~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_aaaf5e45cb5346e3bcc3136472b9baa5~mv2.jpg'
-    ],
-    formType: 'Publicidade'
-  }
-];
-
-// 2 Cases de Parcerias de Experiência, Hospitalidade & Ativação Presencial
-const EXPERIENCE_CASES: ExperienceCase[] = [
-  {
-    id: 'parceria-pousada-mercedes',
-    tag: 'EXPERIÊNCIA & HOSPITALIDADE • TURISMO',
-    brand: 'Pousada Boutique Mercedes',
-    subtitle: 'Produção de conteúdo editorial & cobertura de hospedagem',
-    description:
-      'Cobertura autoral de experiência destacando o charme arquitetônico, o acolhimento e os detalhes exclusivos da hospedagem. Uma narrativa visual pensada para despertar desejo qualificado e atrair hóspedes que valorizam estética, descanso e vivências memoráveis.',
-    highlights: [
-      'Cobertura imersiva destacando diferenciais do espaço',
-      'Conteúdo estético alinhado a turismo de bem-estar',
-      'Aproximação direta com público qualificado de viagem'
-    ],
-    photos: [
-      'https://static.wixstatic.com/media/02c8e0_04dfa192330a4f3db2fec834f3efc0db~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_6c2729d344114439a69011eddac78fae~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_d9edfa5ac32a446f93d1bba4157e4d49~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_4bb519b724544073a6fd648f54541e46~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_abc87d34d0d0420082fedeb05d14d513~mv2.jpg'
-    ],
-    formType: 'Divulgação'
-  },
-  {
-    id: 'parceria-personal-pilates',
-    tag: 'ATIVAÇÃO PRESENCIAL • COMUNIDADE PATOTA ASTRAL',
-    brand: 'Personal Pilates',
-    subtitle: 'Experiência exclusiva de corpo & mente para 15 participantes',
-    description:
-      'Ação presencial exclusiva desenhada para a comunidade Patota Astral (15 vagas), conectando o autoconhecimento da mente ao cuidado com o corpo. A experiência integrou astrologia e movimento em uma prática guiada de pilates focada em flexibilidade, presença e consciência corporal.',
-    highlights: [
-      '15 participantes engajadas em experiência ao vivo',
-      'Associação autêntica entre bem-estar físico e emocional',
-      'Exposição orgânica da marca antes, durante e após o encontro'
-    ],
-    photos: [
-      'https://static.wixstatic.com/media/02c8e0_48c173e7702242d1860c762a1f33a626~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_bbb9567368ca49b4a02433a2bd0f00ea~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_d789c292ea3f406a8139e7ad94c6e88a~mv2.jpg'
-    ],
-    formType: 'Personalizado'
-  }
-];
-
 const AD_FORMATS = [
   {
     icon: Megaphone,
@@ -600,7 +446,7 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
 
                     <div className="rounded-2xl bg-[#F0B55E]/20 border border-[#F0B55E]/45 p-4 space-y-1">
                       <div className="flex items-center justify-between text-[#F5CA75]">
-                        <span className="text-[10px] font-bold uppercase tracking-wider">Conversão Real</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider">Taxa de Conversão</span>
                         <ShoppingBag className="h-3.5 w-3.5" />
                       </div>
                       <span className="font-heading text-2xl sm:text-3xl font-extrabold text-[#F5CA75] block">
@@ -655,7 +501,7 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
               {
                 icon: TrendingUp,
                 title: 'Conversão Acima da Média',
-                desc: 'Em perfis de nicho com confiança consolidada, cada visualização vale muito mais: nossos cases entregam de 15 a 43 vendas diretas por ação, com cupons rastreados.'
+                desc: 'Em perfis de nicho com confiança consolidada, cada visualização vale muito mais: nossos cases alcançam taxas de conversão entre 3,7% e 6,1%, com cupons rastreados e retorno real.'
               },
               {
                 icon: Sparkles,
