@@ -21,7 +21,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { CATALOG_ATENDIMENTOS, AtendimentoProduct } from '../../services/catalogService';
+import { AtendimentoProduct } from '../../services/catalogService';
+import { DEFAULT_ATENDIMENTOS_CMS, getAtendimentosCMS } from '../../services/siteServicesCMS';
 import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoCheckoutModal';
 
 interface AtendimentosViewProps {
@@ -76,7 +77,12 @@ const RevealOnScroll: React.FC<{
 };
 
 export const AtendimentosView: React.FC<AtendimentosViewProps> = () => {
+  const [cms, setCms] = useState(DEFAULT_ATENDIMENTOS_CMS);
   const [selectedProduct, setSelectedProduct] = useState<AtendimentoProduct | null>(null);
+
+  useEffect(() => {
+    getAtendimentosCMS().then(setCms);
+  }, []);
 
   // Atendimentos que oferecem parcelamento em até 3x
   const installmentsServices = ['mapa-natal', 'mapa-revolucao-solar', 'combo-mapa-roda-revolucao'];
@@ -100,10 +106,10 @@ export const AtendimentosView: React.FC<AtendimentosViewProps> = () => {
         <RevealOnScroll delayMs={50}>
           <div className="max-w-3xl mx-auto text-center space-y-3">
             <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#8C987F] block">
-              CONSULTAS & ATENDIMENTOS ASTROLÓGICOS
+              {cms.eyebrow}
             </span>
             <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-[#2B2566] tracking-tight">
-              Nossos Atendimentos
+              {cms.title}
             </h1>
             
             {/* Linha-Ponto do Brand Guide */}
@@ -114,7 +120,7 @@ export const AtendimentosView: React.FC<AtendimentosViewProps> = () => {
             </div>
 
             <p className="text-xs sm:text-sm md:text-[15px] text-[#423C7B] leading-relaxed font-normal">
-              Consultas individuais personalizadas com Bianca Tofoli. Selecione o atendimento ideal para o seu momento e conclua com pagamento seguro via Mercado Pago.
+              {cms.subtitle}
             </p>
           </div>
         </RevealOnScroll>
@@ -127,7 +133,7 @@ export const AtendimentosView: React.FC<AtendimentosViewProps> = () => {
             4º: Imagem à Esquerda
             ========================================================================= */}
         <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-6 -mx-4 px-4 scrollbar-none sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:block sm:space-y-10">
-          {CATALOG_ATENDIMENTOS.map((item, index) => {
+          {cms.items.map((item, index) => {
             // Alterna layout: se par, imagem na direita; se ímpar, imagem na esquerda
             const isImageOnRight = index % 2 === 0;
             const hasInstallments = installmentsServices.includes(item.id);

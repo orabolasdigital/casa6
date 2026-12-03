@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import { submitLeadBooking } from '../../services/leads';
 import { BRAND_ASSETS, SITE_CONFIG } from '../../config/site';
+import { DEFAULT_PARCERIAS_CMS, getParceriasCMS } from '../../services/siteServicesCMS';
 
 interface ParceriasViewProps {
   onOpenBooking: (serviceId?: string) => void;
@@ -299,6 +300,13 @@ const AD_FORMATS = [
 ];
 
 export const ParceriasView: React.FC<ParceriasViewProps> = () => {
+  // Mídia Kit e Cases sincronizados ao vivo com o Painel (servicos_cms/parcerias)
+  const [cms, setCms] = useState(DEFAULT_PARCERIAS_CMS);
+
+  useEffect(() => {
+    getParceriasCMS().then(setCms);
+  }, []);
+
   // Lightbox para galeria dos mosaicos
   const [lightboxState, setLightboxState] = useState<{
     brand: string;
@@ -462,16 +470,16 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
               <div className="lg:col-span-6 space-y-5">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-[#F0B55E]/40 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-[#F5CA75]">
                   <Instagram className="h-3.5 w-3.5 text-[#F0B55E]" />
-                  <span>MÍDIA KIT • PUBLICIDADE &amp; PARCERIAS</span>
+                  <span>{cms.heroBadge}</span>
                 </div>
 
                 <h1 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12]">
-                  Influência de nicho que gera{' '}
-                  <span className="text-[#F0B55E]">desejo e venda real</span>
+                  {cms.heroTitlePrefix}
+                  <span className="text-[#F0B55E]">{cms.heroTitleHighlight}</span>
                 </h1>
 
                 <p className="text-sm sm:text-[15.5px] text-[#E6E1D8] leading-relaxed">
-                  O perfil <strong>@tofoli.bianca</strong> é uma vitrine extremamente bem posicionada em <strong>astrologia na rotina, bem-estar, desenvolvimento pessoal e lifestyle</strong>. Em vez de alcance genérico, sua marca conversa diretamente com uma comunidade fiel, engajada e com alto poder de decisão — que confia nas recomendações da Bianca e converte em vendas rastreáveis.
+                  {cms.heroSubtitle}
                 </p>
 
                 {/* Categorias de Nicho do Perfil */}
@@ -526,10 +534,10 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="font-heading text-base sm:text-lg font-bold text-white truncate">
-                            @tofoli.bianca
+                            {cms.instagramHandle}
                           </span>
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F0B55E] text-[#2B2566] text-[10px] font-black shrink-0">
-                            B+
+                            {cms.instagramGrade}
                           </span>
                         </div>
                         <p className="text-[11px] text-[#DAD2C4] truncate">
@@ -557,10 +565,10 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
                         <Users className="h-3.5 w-3.5" />
                       </div>
                       <span className="font-heading text-2xl sm:text-3xl font-extrabold text-white block">
-                        10.4K+
+                        {cms.followersCount}
                       </span>
                       <span className="text-[10.5px] text-[#DAD2C4] block">
-                        Base nichada • +69 em 14 dias
+                        {cms.followersNote}
                       </span>
                     </div>
 
@@ -570,10 +578,10 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
                         <Heart className="h-3.5 w-3.5" />
                       </div>
                       <span className="font-heading text-2xl sm:text-3xl font-extrabold text-white block">
-                        1,1%
+                        {cms.engagementRate}
                       </span>
                       <span className="text-[10.5px] text-[#DAD2C4] block">
-                        ~95 curtidas • ~19 coment./post
+                        {cms.engagementNote}
                       </span>
                     </div>
 
@@ -583,10 +591,10 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
                         <Award className="h-3.5 w-3.5" />
                       </div>
                       <span className="font-heading text-2xl sm:text-3xl font-extrabold text-white block">
-                        1.065
+                        {cms.postsCount}
                       </span>
                       <span className="text-[10.5px] text-[#DAD2C4] block">
-                        Posts de autoridade • Nota B+
+                        {cms.postsNote}
                       </span>
                     </div>
 
@@ -596,10 +604,10 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
                         <ShoppingBag className="h-3.5 w-3.5" />
                       </div>
                       <span className="font-heading text-2xl sm:text-3xl font-extrabold text-[#F5CA75] block">
-                        R$ 10 mil+
+                        {cms.conversionHeadline}
                       </span>
                       <span className="text-[10.5px] text-white/90 block">
-                        Em um único Reels • 82+ vendas
+                        {cms.conversionNote}
                       </span>
                     </div>
                   </div>
@@ -691,7 +699,7 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
           </RevealOnScroll>
 
           <div className="space-y-8">
-            {PUBLI_CASES.map((publi, idx) => (
+            {cms.publiCases.map((publi, idx) => (
               <RevealOnScroll key={publi.id} delayMs={idx * 70}>
                 <article className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/85 p-5 sm:p-8 shadow-[0_14px_40px_rgba(43,37,102,0.05)] hover:shadow-[0_20px_50px_rgba(43,37,102,0.09)] transition-all duration-400 space-y-6">
                   {/* Cabeçalho + Destaque de Resultado Comercial */}
@@ -798,7 +806,7 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
           </RevealOnScroll>
 
           <div className="space-y-8">
-            {EXPERIENCE_CASES.map((exp, idx) => (
+            {cms.experienceCases.map((exp, idx) => (
               <RevealOnScroll key={exp.id} delayMs={idx * 80}>
                 <article className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/85 p-5 sm:p-8 shadow-[0_14px_38px_rgba(43,37,102,0.04)] hover:shadow-[0_20px_48px_rgba(43,37,102,0.08)] transition-all duration-400 space-y-6">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#EFE8DC]">

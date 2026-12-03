@@ -37,6 +37,7 @@ import { BirthData } from '../../types';
 import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoCheckoutModal';
 import { trackAnalyticsEvent } from '../../services/analytics';
 import { lookupCRMContactByEmail } from '../../services/formValidation';
+import { DEFAULT_BUSSOLA_CMS, getBussolaCMS } from '../../services/siteServicesCMS';
 
 interface BussulaViewProps {
   onOpenBooking?: (serviceId?: string) => void;
@@ -109,67 +110,14 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [bussolaCms, setBussolaCms] = useState(DEFAULT_BUSSOLA_CMS);
 
-  // Catálogo Oficial das Bússolas da Linha
-  const bussolasCatalog = [
-    {
-      id: 'profissional' as const,
-      name: 'Bússola Profissional',
-      tag: 'CARREIRA & VOCAÇÃO',
-      price: 47.0,
-      iconEmoji: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Briefcase/3D/briefcase_3d.png',
-      subtitle: 'Descubra seus talentos, sua vocação e a maneira como você se relaciona com o trabalho.',
-      question: 'Você já se perguntou qual ambiente profissional combina com você? Quais são seus talentos naturais? Ou por que determinados comportamentos e emoções aparecem na sua vida profissional?',
-      description: 'A Bússola Profissional é um estudo astrológico personalizado que investiga sua relação com o trabalho, suas habilidades, vocações e possibilidades de desenvolvimento de carreira através do seu mapa astral.',
-      learnings: [
-        'Seus principais talentos e potenciais profissionais.',
-        'Suas aptidões, vocações e possibilidades de realização.',
-        'Como você lida emocionalmente com o trabalho e os desafios.',
-        'Seus padrões de comportamento no ambiente corporativo e profissional.',
-        'Qual estilo de rotina, organização e produtividade favorece seu desenvolvimento.',
-        'Quais caminhos profissionais estão mais alinhados à sua verdadeira natureza.'
-      ],
-      closing: 'Mais do que descobrir o que fazer profissionalmente, é entender como você funciona no trabalho e quais caminhos fazem sentido para você.'
-    },
-    {
-      id: 'amorosa' as const,
-      name: 'Bússola Amorosa',
-      tag: 'AMOR & RELACIONAMENTOS',
-      price: 47.0,
-      iconEmoji: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Red%20heart/3D/red_heart_3d.png',
-      subtitle: 'Entenda sua linguagem do amor, suas necessidades emocionais e a forma como você constrói relacionamentos.',
-      question: 'Cada pessoa tem uma maneira particular de amar, demonstrar afeto, criar vínculos e se sentir amada. Mas será que você conhece a sua?',
-      description: 'Estudo astrológico personalizado que investiga sua maneira de viver o amor, seus padrões afetivos e o tipo de parceria que favorece suas relações, analisando Vênus, Lua, Casa 7 e aspectos do seu mapa.',
-      learnings: [
-        'Como você demonstra amor, carinho e afeto.',
-        'O que faz você se sentir amada(o) e emocionalmente acolhida(o).',
-        'Quais são suas principais necessidades emocionais nos relacionamentos.',
-        'Como você se comporta diante da intimidade, entrega e vínculos afetivos.',
-        'Seus padrões, desafios e potencialidades na vida amorosa.',
-        'Quais características podem favorecer uma parceria saudável e compatível.'
-      ],
-      closing: 'Não se trata de descobrir quem é a pessoa ideal, mas de reconhecer quem você é quando ama, o que precisa em uma relação e como construir vínculos mais conscientes.'
-    },
-    {
-      id: 'pessoal' as const,
-      name: 'Bússola Pessoal',
-      tag: 'ORIENTAÇÃO MENSAL',
-      price: 47.0,
-      iconEmoji: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Spiral%20calendar/3D/spiral_calendar_3d.png',
-      subtitle: 'Uma orientação astrológica personalizada para o mês em curso.',
-      question: 'O céu está em constante movimento. Cada mês traz novos temas, oportunidades, desafios e convites ao autoconhecimento. Como você se orienta?',
-      description: 'Orientação astrológica personalizada em compra única (sem assinatura recorrente), baseada nos trânsitos astronômicos do mês em relação ao seu mapa natal.',
-      learnings: [
-        'Foco astrológico do mês: os principais temas, movimentos e assuntos em destaque.',
-        'Cuidados e pontos de atenção: comportamentos práticos para observar com calma.',
-        'Orientações práticas para o mês: lidar com desafios e aproveitar oportunidades.',
-        'Dias favoráveis: períodos que favorecem iniciativas, conversas e decisões.',
-        'Dias de atenção: momentos que pedem mais consciência, calma e paciência.',
-        'Palavra-guia do mês: uma chave para acompanhar suas escolhas no período.'
-      ],
-      closing: 'Não é sobre tentar controlar o futuro. É sobre ter mais consciência para viver o presente.'
-    }
-  ];
+  useEffect(() => {
+    getBussolaCMS().then(setBussolaCms);
+  }, []);
+
+  // Catálogo Oficial das Bússolas sincronizado com o Painel (servicos_cms/bussola)
+  const bussolasCatalog = bussolaCms.catalog;
 
   // FAQ Oficial das Bússolas Astrológicas
   const faqs = [

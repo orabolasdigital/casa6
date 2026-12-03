@@ -1,17 +1,13 @@
 /**
  * @license
  * Casa 6 — Bianca Tofoli
- * Módulo: Serviços (Atendimentos, Palestras, Parcerias, Patota, Bússola, Lojinha e Frete)
- * Tema Claro (Light Theme) com Sincronização Integral do Banco de Dados
+ * Módulo: Serviços (Atendimento, Palestras, Parcerias, Patota, Bússola e Lojinha)
+ * Sincronizado integralmente com o Firestore ('servicos_cms/*' e 'produtos_lojinha')
+ * Tudo que é editado e salvo aqui reflete imediatamente nas páginas públicas do site.
  */
 
 import React, { useState, useEffect } from 'react';
 import {
-  Sparkles,
-  Compass,
-  Presentation,
-  Handshake,
-  ShoppingBag,
   RotateCcw,
   Plus,
   Trash2,
@@ -21,30 +17,21 @@ import {
   AlertCircle,
   Truck,
   Image as ImageIcon,
-  DollarSign,
   Layers,
-  Calendar,
-  Clock,
-  ShieldCheck,
+  ShoppingBag,
   Save,
-  Check
+  Instagram,
+  Presentation,
+  MessageCircle,
+  Compass,
+  Users,
+  Sparkles
 } from 'lucide-react';
 import {
   LojinhaShippingConfig,
   getLojinhaShippingConfig,
   saveLojinhaShippingConfig
 } from '../../../services/adminConfigService';
-import {
-  getPalestrasPortfolio,
-  getParceriasPortfolio,
-  savePalestraItem,
-  deletePalestraItem,
-  saveParceriaItem,
-  deleteParceriaItem,
-  INITIAL_PALESTRAS,
-  INITIAL_PARCERIAS
-} from '../../../services/corporateService';
-import { PalestraItem, ParceriaItem } from '../../../types';
 import {
   CATALOG_LOJINHA,
   LojinhaProduct,
@@ -53,6 +40,28 @@ import {
   toggleLojinhaProductActive,
   deleteLojinhaProduct
 } from '../../../services/catalogService';
+import {
+  AtendimentosCMSData,
+  PalestrasCMSData,
+  ParceriasCMSData,
+  PatotaCMSData,
+  BussolaCMSData,
+  DEFAULT_ATENDIMENTOS_CMS,
+  DEFAULT_PALESTRAS_CMS,
+  DEFAULT_PARCERIAS_CMS,
+  DEFAULT_PATOTA_CMS,
+  DEFAULT_BUSSOLA_CMS,
+  getAtendimentosCMS,
+  saveAtendimentosCMS,
+  getPalestrasCMS,
+  savePalestrasCMS,
+  getParceriasCMS,
+  saveParceriasCMS,
+  getPatotaCMS,
+  savePatotaCMS,
+  getBussolaCMS,
+  saveBussolaCMS
+} from '../../../services/siteServicesCMS';
 
 export type ServiceSubTab =
   | 'serv_atendimentos'
@@ -66,127 +75,32 @@ interface ServicesManagerProps {
   initialSubTab?: ServiceSubTab;
 }
 
+function formatBRL(value: number): string {
+  return `R$ ${value.toFixed(2).replace('.', ',')}`;
+}
+
 export const ServicesManager: React.FC<ServicesManagerProps> = ({
   initialSubTab = 'serv_atendimentos'
 }) => {
   const [activeTab, setActiveTab] = useState<ServiceSubTab>(initialSubTab);
+  const [isSaving, setIsSaving] = useState(false);
 
-  // 1. ATENDIMENTOS
-  const [atendimentosList, setAtendimentosList] = useState([
-    {
-      id: 'atend_pronto_socorro',
-      title: 'Pronto Socorro Astrológico',
-      price: '350,00',
-      duration: '60 min',
-      description: 'Atendimento rápido e focado em decisões emergenciais, momentos de encruzilhada ou crises imediatas.',
-      features: ['Foco em 1 setor urgente da vida', 'Clareza para tomadas de decisão', 'Áudio de alinhamento'],
-      badge: 'Atendimento Emergencial'
-    },
-    {
-      id: 'atend_mapa_natal',
-      title: 'Mapa Natal Individual',
-      price: '350,00',
-      duration: '90 min',
-      description: 'A fotografia do céu no seu nascimento. Revela sua missão de vida, nós cármicos, vocação e padrões de comportamento.',
-      features: ['Dossiê em PDF incluso', 'Gravação completa da sessão', 'Mapa detalhado'],
-      badge: 'Clássico & Profundo'
-    },
-    {
-      id: 'atend_revolucao_solar',
-      title: 'Mapa Revolução Solar 2026/2027',
-      price: '350,00',
-      duration: '90 min',
-      description: 'Previsões para o seu novo ano que se inicia no seu aniversário. Tendências, lunações e planejamento estratégico.',
-      features: ['Ciclo de 12 meses', 'Datas-chave de trânsitos', 'Alinhamento de metas'],
-      badge: 'Previsões Anuais'
-    },
-    {
-      id: 'atend_combo',
-      title: 'Combo de Mapas (Natal + Roda + Revolução Solar)',
-      price: '600,00',
-      duration: '2 encontros de 90 min',
-      description: 'A jornada mais completa de autoconhecimento da Casa 6: compreenda sua essência e saiba exatamente para onde seu ano aponta.',
-      features: ['2 sessões individuais', 'Material gráfico de Roda Astrológica', 'Acompanhamento'],
-      badge: 'Mais Completo'
-    }
-  ]);
+  // 1. ATENDIMENTOS (servicos_cms/atendimentos)
+  const [atendimentosCMS, setAtendimentosCMS] = useState<AtendimentosCMSData>(DEFAULT_ATENDIMENTOS_CMS);
 
-  // 2. PALESTRAS (Sincronizado com corporateService)
-  const [palestras, setPalestras] = useState<PalestraItem[]>([]);
-  const [editingPalestra, setEditingPalestra] = useState<PalestraItem | null>(null);
-  const [isPalestraModalOpen, setIsPalestraModalOpen] = useState(false);
+  // 2. PALESTRAS (servicos_cms/palestras)
+  const [palestrasCMS, setPalestrasCMS] = useState<PalestrasCMSData>(DEFAULT_PALESTRAS_CMS);
 
-  // 3. PARCERIAS (Sincronizado com corporateService)
-  const [parcerias, setParcerias] = useState<ParceriaItem[]>([]);
-  const [editingParceria, setEditingParceria] = useState<ParceriaItem | null>(null);
-  const [isParceriaModalOpen, setIsParceriaModalOpen] = useState(false);
+  // 3. PARCERIAS (servicos_cms/parcerias)
+  const [parceriasCMS, setParceriasCMS] = useState<ParceriasCMSData>(DEFAULT_PARCERIAS_CMS);
 
-  // 4. PATOTA ASTRAL (3 PLANOS OFICIAIS: TRIMESTRAL, SEMESTRAL E ANUAL)
-  const [patotaPlans, setPatotaPlans] = useState([
-    {
-      id: 'patota_trimestral',
-      title: 'Patota Astral — Plano Trimestral',
-      price: '53,00',
-      periodLabel: 'por mês (renovação trimestral)',
-      ruleDescription: 'Assinatura com renovação automática a cada 3 meses, acesso ao grupo VIP no WhatsApp e encontros mensais ao vivo.',
-      benefits: [
-        'Áudios diários no WhatsApp de segunda a sexta',
-        'Encontros mensais ao vivo com Bianca Tofoli',
-        'Canal VIP, sorteios e acolhimento em comunidade'
-      ]
-    },
-    {
-      id: 'patota_semestral',
-      title: 'Patota Astral — Plano Semestral',
-      price: '51,00',
-      periodLabel: 'por mês (renovação semestral)',
-      ruleDescription: 'Assinatura com renovação automática a cada 6 meses e condição especial por ciclo semestral.',
-      benefits: [
-        'Acesso total contínuo por 6 meses',
-        'Bônus: Guia dos Eclipses do semestre em PDF',
-        'Prioridade em perguntas nos encontros ao vivo'
-      ]
-    },
-    {
-      id: 'patota_anual',
-      title: 'Patota Astral — Plano Anual',
-      price: '47,00',
-      periodLabel: 'por mês (renovação anual)',
-      ruleDescription: 'Melhor custo-benefício (cerca de R$ 1,50 por dia) com renovação anual automática e acesso irrestrito aos 12 meses.',
-      benefits: [
-        'Acesso irrestrito por 12 meses',
-        'Bússola Astral da Lunação inclusa gratuitamente',
-        'Acesso gravado a todos os encontros do ano'
-      ]
-    }
-  ]);
+  // 4. PATOTA ASTRAL (servicos_cms/patota)
+  const [patotaCMS, setPatotaCMS] = useState<PatotaCMSData>(DEFAULT_PATOTA_CMS);
 
-  // 5. BÚSSOLAS (R$ 47,00 COMPRA ÚNICA — SEM RECORRÊNCIA)
-  const [bussolasList, setBussolasList] = useState([
-    {
-      id: 'bus_carreira',
-      title: 'Bússola Profissional',
-      price: '47,00',
-      category: 'Compra Única • Carreira & Vocação',
-      description: 'Direcionamento cósmico para decisões em projetos, vocação e alinhamento com seus talentos. Pagamento único, sem recorrência.'
-    },
-    {
-      id: 'bus_amor',
-      title: 'Bússola Amorosa',
-      price: '47,00',
-      category: 'Compra Única • Amor & Vínculos',
-      description: 'Análise dos trânsitos de Vênus e da Casa 7 para cultivar vínculos maduros e conscientes. Pagamento único, sem recorrência.'
-    },
-    {
-      id: 'bus_pessoal',
-      title: 'Bússola Pessoal',
-      price: '47,00',
-      category: 'Compra Única • Orientação Mensal',
-      description: 'Relatório personalizado gerado com seus trânsitos do mês e entregue em PDF no WhatsApp. Pagamento único, sem assinatura recorrente.'
-    }
-  ]);
+  // 5. BÚSSOLAS (servicos_cms/bussola)
+  const [bussolaCMS, setBussolaCMS] = useState<BussolaCMSData>(DEFAULT_BUSSOLA_CMS);
 
-  // 6. LOJINHA & FRETE (Coleção Firestore: 'produtos_lojinha')
+  // 6. LOJINHA & FRETE (produtos_lojinha + admin_configs/lojinha_shipping)
   const [lojinhaProducts, setLojinhaProducts] = useState<LojinhaProduct[]>(CATALOG_LOJINHA);
   const [editingLojinhaProduct, setEditingLojinhaProduct] = useState<LojinhaProduct | null>(null);
   const [isLojinhaModalOpen, setIsLojinhaModalOpen] = useState(false);
@@ -211,15 +125,17 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     },
     freeShippingAbove: 250.0
   });
-
   const [newStateUf, setNewStateUf] = useState('');
   const [newStateRate, setNewStateRate] = useState('');
 
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
-    getPalestrasPortfolio().then(setPalestras);
-    getParceriasPortfolio().then(setParcerias);
+    getAtendimentosCMS().then(setAtendimentosCMS);
+    getPalestrasCMS().then(setPalestrasCMS);
+    getParceriasCMS().then(setParceriasCMS);
+    getPatotaCMS().then(setPatotaCMS);
+    getBussolaCMS().then(setBussolaCMS);
     getLojinhaShippingConfig().then(setShippingConfig);
     getLojinhaProductsList().then(setLojinhaProducts);
   }, []);
@@ -228,63 +144,91 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     if (initialSubTab) setActiveTab(initialSubTab);
   }, [initialSubTab]);
 
-  // Handlers Palestras
-  const handleSavePalestra = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingPalestra) return;
+  // =========================================================================
+  // SALVAMENTO UNIFICADO POR ABA (REFLETE IMEDIATAMENTE NO SITE PUBLICADO)
+  // =========================================================================
+  const handleSaveActiveTab = async () => {
+    setIsSaving(true);
+    setNotification(null);
     try {
-      const saved = await savePalestraItem(editingPalestra);
-      setNotification({ type: 'success', text: `Palestra para "${saved.empresa}" salva com sucesso!` });
-      setIsPalestraModalOpen(false);
-      setEditingPalestra(null);
-      const list = await getPalestrasPortfolio();
-      setPalestras(list);
+      if (activeTab === 'serv_atendimentos') {
+        const saved = await saveAtendimentosCMS(atendimentosCMS);
+        setAtendimentosCMS(saved);
+        setNotification({
+          type: 'success',
+          text: 'Atendimentos salvos no banco de dados! As alterações já estão refletidas em /atendimentos.'
+        });
+      } else if (activeTab === 'serv_palestras') {
+        const saved = await savePalestrasCMS(palestrasCMS);
+        setPalestrasCMS(saved);
+        setNotification({
+          type: 'success',
+          text: 'Página de Palestras salva no banco de dados! Eventos, formatos, KPIs e NR-1 atualizados em /palestras.'
+        });
+      } else if (activeTab === 'serv_parcerias') {
+        const saved = await saveParceriasCMS(parceriasCMS);
+        setParceriasCMS(saved);
+        setNotification({
+          type: 'success',
+          text: 'Mídia Kit & Parcerias salvos no banco de dados! Métricas e cases atualizados em /parcerias.'
+        });
+      } else if (activeTab === 'serv_patota') {
+        const saved = await savePatotaCMS(patotaCMS);
+        setPatotaCMS(saved);
+        setNotification({
+          type: 'success',
+          text: 'Patota Astral salva no banco de dados! Planos, encontros presenciais e depoimentos atualizados em /patota.'
+        });
+      } else if (activeTab === 'serv_bussola') {
+        const saved = await saveBussolaCMS(bussolaCMS);
+        setBussolaCMS(saved);
+        setNotification({
+          type: 'success',
+          text: 'Catálogo da Linha Bússola salvo no banco de dados! Alterações refletidas em /bussola.'
+        });
+      } else if (activeTab === 'serv_lojinha') {
+        await saveLojinhaShippingConfig(shippingConfig);
+        setNotification({
+          type: 'success',
+          text: 'Política de frete e coleção produtos_lojinha sincronizadas com sucesso!'
+        });
+      }
     } catch {
-      setNotification({ type: 'error', text: 'Erro ao salvar palestra.' });
+      setNotification({ type: 'error', text: 'Não foi possível salvar agora. Tente novamente.' });
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const handleDeletePalestra = async (id: string, empresa: string) => {
-    if (!window.confirm(`Deseja realmente remover a palestra da empresa "${empresa}"?`)) return;
+  const handleRestoreDefault = async (tab: ServiceSubTab) => {
+    if (!window.confirm('Deseja restaurar esta aba para o conteúdo oficial publicado atualmente no site?')) return;
+    setIsSaving(true);
     try {
-      await deletePalestraItem(id);
-      setNotification({ type: 'success', text: 'Palestra removida do portfólio.' });
-      const list = await getPalestrasPortfolio();
-      setPalestras(list);
-    } catch {
-      setNotification({ type: 'error', text: 'Erro ao remover palestra.' });
+      if (tab === 'serv_atendimentos') {
+        const saved = await saveAtendimentosCMS(DEFAULT_ATENDIMENTOS_CMS);
+        setAtendimentosCMS(saved);
+      } else if (tab === 'serv_palestras') {
+        const saved = await savePalestrasCMS(DEFAULT_PALESTRAS_CMS);
+        setPalestrasCMS(saved);
+      } else if (tab === 'serv_parcerias') {
+        const saved = await saveParceriasCMS(DEFAULT_PARCERIAS_CMS);
+        setParceriasCMS(saved);
+      } else if (tab === 'serv_patota') {
+        const saved = await savePatotaCMS(DEFAULT_PATOTA_CMS);
+        setPatotaCMS(saved);
+      } else if (tab === 'serv_bussola') {
+        const saved = await saveBussolaCMS(DEFAULT_BUSSOLA_CMS);
+        setBussolaCMS(saved);
+      }
+      setNotification({ type: 'success', text: 'Conteúdo oficial restaurado e sincronizado no banco de dados!' });
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  // Handlers Parcerias
-  const handleSaveParceria = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingParceria) return;
-    try {
-      const saved = await saveParceriaItem(editingParceria);
-      setNotification({ type: 'success', text: `Parceria com "${saved.empresa}" salva com sucesso!` });
-      setIsParceriaModalOpen(false);
-      setEditingParceria(null);
-      const list = await getParceriasPortfolio();
-      setParcerias(list);
-    } catch {
-      setNotification({ type: 'error', text: 'Erro ao salvar parceria.' });
-    }
-  };
-
-  const handleDeleteParceria = async (id: string, empresa: string) => {
-    if (!window.confirm(`Deseja realmente remover a parceria com "${empresa}"?`)) return;
-    try {
-      await deleteParceriaItem(id);
-      setNotification({ type: 'success', text: 'Parceria removida do portfólio.' });
-      const list = await getParceriasPortfolio();
-      setParcerias(list);
-    } catch {
-      setNotification({ type: 'error', text: 'Erro ao remover parceria.' });
-    }
-  };
-
-  // Handlers Lojinha (CRUD completo sincronizado com Firestore 'produtos_lojinha')
+  // =========================================================================
+  // HANDLERS LOJINHA (CRUD produtos_lojinha + frete)
+  // =========================================================================
   const handleOpenNewLojinhaProduct = (presetCollection = 'COLEÇÃO PIJAMAS', defaultInactive = false) => {
     setEditingLojinhaProduct({
       id: '',
@@ -342,16 +286,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     setNotification({ type: 'success', text: `Produto "${product.title}" removido do banco de dados.` });
   };
 
-  // Salvar Frete
-  const handleSaveShipping = async () => {
-    try {
-      await saveLojinhaShippingConfig(shippingConfig);
-      setNotification({ type: 'success', text: 'Configurações de frete atualizadas no banco de dados!' });
-    } catch {
-      setNotification({ type: 'error', text: 'Erro ao salvar frete.' });
-    }
-  };
-
   const handleAddStateRate = () => {
     const uf = newStateUf.toUpperCase().trim();
     const rate = parseFloat(newStateRate);
@@ -361,10 +295,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     }
     setShippingConfig({
       ...shippingConfig,
-      stateRates: {
-        ...shippingConfig.stateRates,
-        [uf]: rate
-      }
+      stateRates: { ...shippingConfig.stateRates, [uf]: rate }
     });
     setNewStateUf('');
     setNewStateRate('');
@@ -376,177 +307,290 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     setShippingConfig({ ...shippingConfig, stateRates: copy });
   };
 
-  const handleRestoreDefault = (tab: ServiceSubTab) => {
-    if (!window.confirm('Deseja restaurar as configurações padrão desta aba?')) return;
-    if (tab === 'serv_palestras') {
-      setPalestras(INITIAL_PALESTRAS);
-      setNotification({ type: 'success', text: 'Palestras restauradas para os dados originais.' });
-    } else if (tab === 'serv_parcerias') {
-      setParcerias(INITIAL_PARCERIAS);
-      setNotification({ type: 'success', text: 'Parcerias restauradas para os dados originais.' });
-    } else {
-      setNotification({ type: 'success', text: 'Itens restaurados com sucesso.' });
-    }
-  };
-
   return (
     <div className="space-y-6 animate-fadeIn text-[#22205A]">
-      {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E5E0D8] pb-4">
+      {/* CABEÇALHO GLOBAL + AÇÕES DE SINCRONIZAÇÃO */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#E5E0D8] pb-4">
         <div>
           <div className="flex items-center gap-2 text-[#D99426] text-xs font-bold uppercase tracking-widest">
             <Layers className="h-4 w-4" />
-            <span>Serviços &bull; Gestão de Coleções</span>
+            <span>Serviços &bull; Espelho em Tempo Real com o Site Publicado</span>
           </div>
-          <h2 className="text-2xl font-heading font-black text-[#22205A] mt-1 capitalize">
+          <h2 className="text-2xl font-heading font-black text-[#22205A] mt-1">
             {activeTab === 'serv_atendimentos' && 'Atendimentos Individuais'}
-            {activeTab === 'serv_palestras' && 'Palestras Corporativas (NR-1)'}
-            {activeTab === 'serv_parcerias' && 'Parcerias & Permutas'}
-            {activeTab === 'serv_patota' && 'Patota Astral (Planos & Recorrência)'}
-            {activeTab === 'serv_bussola' && 'Bússolas Astrológicas'}
-            {activeTab === 'serv_lojinha' && 'Lojinha e Frete'}
+            {activeTab === 'serv_palestras' && 'Palestras & Eventos Corporativos (NR-1)'}
+            {activeTab === 'serv_parcerias' && 'Parcerias & Mídia Kit de Publicidade'}
+            {activeTab === 'serv_patota' && 'Patota Astral (Planos, Encontros & Depoimentos)'}
+            {activeTab === 'serv_bussola' && 'Linha Bússola (Compra Única)'}
+            {activeTab === 'serv_lojinha' && 'Lojinha & Política de Frete'}
           </h2>
           <p className="text-xs sm:text-sm text-[#68638C]">
-            Edite todos os textos, imagens, valores e regras exibidos publicamente no site e no banco de dados.
+            Todos os itens abaixo espelham exatamente o que está publicado no site. Ao salvar, o site público é atualizado na hora.
           </p>
         </div>
 
-        <button
-          onClick={() => handleRestoreDefault(activeTab)}
-          className="py-2 px-3.5 rounded-xl border border-[#DCD6CC] bg-white hover:bg-[#FAF8F5] text-[#22205A] font-bold text-xs uppercase flex items-center gap-1.5 transition-all self-start sm:self-auto shadow-2xs"
-        >
-          <RotateCcw className="h-3.5 w-3.5 text-[#D99426]" />
-          <span>Restaurar Padrão</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+          <button
+            type="button"
+            onClick={() => handleRestoreDefault(activeTab)}
+            disabled={isSaving}
+            className="py-2.5 px-3.5 rounded-xl border border-[#DCD6CC] bg-white hover:bg-[#FAF8F5] text-[#22205A] font-bold text-xs uppercase flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5 text-[#D99426]" />
+            <span>Restaurar Padrão</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSaveActiveTab}
+            disabled={isSaving}
+            className="py-2.5 px-5 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-extrabold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+          >
+            <Save className="h-4 w-4" />
+            <span>{isSaving ? 'Salvando...' : 'Salvar Alterações no Site'}</span>
+          </button>
+        </div>
       </div>
 
       {notification && (
         <div
-          className={`p-4 rounded-xl flex items-center gap-3 text-xs sm:text-sm font-semibold transition-all ${
+          className={`p-4 rounded-xl flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold transition-all ${
             notification.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-red-50 text-red-800 border border-red-200'
           }`}
         >
-          {notification.type === 'success' ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" /> : <AlertCircle className="h-5 w-5 shrink-0 text-red-600" />}
-          <span>{notification.text}</span>
+          <div className="flex items-center gap-2.5">
+            {notification.type === 'success' ? (
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+            ) : (
+              <AlertCircle className="h-5 w-5 shrink-0 text-red-600" />
+            )}
+            <span>{notification.text}</span>
+          </div>
+          <button onClick={() => setNotification(null)} className="text-[#68638C] hover:text-[#22205A] cursor-pointer">
+            ✕
+          </button>
         </div>
       )}
 
       {/* =========================================================================
-          ABA 1: ATENDIMENTOS
+          ABA 1: ATENDIMENTOS (servicos_cms/atendimentos <-> /atendimentos)
           ========================================================================= */}
       {activeTab === 'serv_atendimentos' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
+          {/* Cabeçalho da Página */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
+            <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A]">
+              Cabeçalho da Página /atendimentos
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Tag Superior</label>
+                <input
+                  type="text"
+                  value={atendimentosCMS.eyebrow}
+                  onChange={(e) => setAtendimentosCMS({ ...atendimentosCMS, eyebrow: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-[#22205A]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Título Principal</label>
+                <input
+                  type="text"
+                  value={atendimentosCMS.title}
+                  onChange={(e) => setAtendimentosCMS({ ...atendimentosCMS, title: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-[#22205A] font-bold"
+                />
+              </div>
+            </div>
+            <div className="space-y-1 text-xs">
+              <label className="font-bold text-[#68638C]">Subtítulo</label>
+              <textarea
+                rows={2}
+                value={atendimentosCMS.subtitle}
+                onChange={(e) => setAtendimentosCMS({ ...atendimentosCMS, subtitle: e.target.value })}
+                className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-2.5 text-[#554F70]"
+              />
+            </div>
+          </div>
+
+          {/* Lista de Atendimentos */}
           <div className="flex items-center justify-between">
             <h3 className="font-heading text-base font-bold text-[#22205A]">
-              Serviços Oficiais de Atendimento ({atendimentosList.length})
+              Atendimentos Publicados ({atendimentosCMS.items.length})
             </h3>
             <button
+              type="button"
               onClick={() => {
-                setAtendimentosList([
-                  ...atendimentosList,
-                  {
-                    id: `atend_${Date.now()}`,
-                    title: 'Novo Atendimento',
-                    price: '350,00',
-                    duration: '90 min',
-                    description: 'Descrição do novo atendimento.',
-                    features: ['Tópico 1', 'Tópico 2'],
-                    badge: 'Novo'
-                  }
-                ]);
+                setAtendimentosCMS({
+                  ...atendimentosCMS,
+                  items: [
+                    ...atendimentosCMS.items,
+                    {
+                      id: `atendimento-${Date.now()}`,
+                      title: 'Novo Atendimento',
+                      image: 'https://static.wixstatic.com/media/02c8e0_6f75e1ba77e0487b87f65a9c03f759a8~mv2.png',
+                      description: 'Descrição completa do atendimento.',
+                      features: ['Tópico 1', 'Tópico 2'],
+                      price: 350,
+                      priceFormatted: 'R$ 350,00',
+                      category: 'atendimentos',
+                      ctaType: 'mercadopago'
+                    }
+                  ]
+                });
               }}
-              className="py-2 px-3 rounded-lg bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase flex items-center gap-1.5"
+              className="py-2 px-3.5 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" /> Adicionar Atendimento
+              <Plus className="h-3.5 w-3.5" />
+              <span>Adicionar Atendimento</span>
             </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {atendimentosList.map((item, idx) => (
-              <div key={item.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#FAF8F5] text-[#22205A] border border-[#DCD6CC]">
-                    {item.badge}
-                  </span>
-                  <div className="flex items-center gap-1">
+            {atendimentosCMS.items.map((item, idx) => (
+              <div key={item.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs text-xs">
+                <div className="flex items-center justify-between gap-2 border-b border-[#F0EBE1] pb-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {item.image && (
+                      <img src={item.image} alt={item.title} className="w-10 h-10 object-contain shrink-0" />
+                    )}
+                    <strong className="text-sm font-heading text-[#22205A] truncate">{item.title}</strong>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
+                      type="button"
                       onClick={() => {
-                        const copy = [...atendimentosList];
-                        copy.splice(idx + 1, 0, { ...item, id: `atend_${Date.now()}`, title: `${item.title} (Cópia)` });
-                        setAtendimentosList(copy);
+                        const next = [...atendimentosCMS.items];
+                        next.splice(idx + 1, 0, {
+                          ...item,
+                          id: `atendimento-${Date.now()}`,
+                          title: `${item.title} (Cópia)`
+                        });
+                        setAtendimentosCMS({ ...atendimentosCMS, items: next });
                       }}
                       title="Duplicar"
-                      className="p-1.5 text-[#554F70] hover:text-[#22205A]"
+                      className="p-1.5 text-[#554F70] hover:text-[#22205A] cursor-pointer"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                     <button
-                      onClick={() => setAtendimentosList(atendimentosList.filter((x) => x.id !== item.id))}
+                      type="button"
+                      onClick={() =>
+                        setAtendimentosCMS({
+                          ...atendimentosCMS,
+                          items: atendimentosCMS.items.filter((x) => x.id !== item.id)
+                        })
+                      }
                       title="Excluir"
-                      className="p-1.5 text-red-500 hover:text-red-700"
+                      className="p-1.5 text-red-500 hover:text-red-700 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-[#22205A]">Título</label>
-                  <input
-                    type="text"
-                    value={item.title}
-                    onChange={(e) => {
-                      const next = [...atendimentosList];
-                      next[idx].title = e.target.value;
-                      setAtendimentosList(next);
-                    }}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 text-[#22205A] font-bold text-sm"
-                  />
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <div>
-                      <label className="text-[10px] font-bold text-[#68638C]">Valor (R$)</label>
-                      <input
-                        type="text"
-                        value={item.price}
-                        onChange={(e) => {
-                          const next = [...atendimentosList];
-                          next[idx].price = e.target.value;
-                          setAtendimentosList(next);
-                        }}
-                        className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2 py-1 text-xs text-[#D99426] font-bold"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-[#68638C]">Duração</label>
-                      <input
-                        type="text"
-                        value={item.duration}
-                        onChange={(e) => {
-                          const next = [...atendimentosList];
-                          next[idx].duration = e.target.value;
-                          setAtendimentosList(next);
-                        }}
-                        className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2 py-1 text-xs text-[#22205A]"
-                      />
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="sm:col-span-2 space-y-1">
+                    <label className="font-bold text-[#68638C]">Título</label>
+                    <input
+                      type="text"
+                      value={item.title}
+                      onChange={(e) => {
+                        const next = [...atendimentosCMS.items];
+                        next[idx] = { ...item, title: e.target.value };
+                        setAtendimentosCMS({ ...atendimentosCMS, items: next });
+                      }}
+                      className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 text-[#22205A] font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Valor (R$)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={item.price}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        const next = [...atendimentosCMS.items];
+                        next[idx] = { ...item, price: val, priceFormatted: formatBRL(val) };
+                        setAtendimentosCMS({ ...atendimentosCMS, items: next });
+                      }}
+                      className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 text-[#D99426] font-bold"
+                    />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-[#22205A]">Descrição Completa</label>
+                  <label className="font-bold text-[#68638C]">URL da Imagem 3D</label>
+                  <input
+                    type="url"
+                    value={item.image}
+                    onChange={(e) => {
+                      const next = [...atendimentosCMS.items];
+                      next[idx] = { ...item, image: e.target.value };
+                      setAtendimentosCMS({ ...atendimentosCMS, items: next });
+                    }}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 font-mono text-[11px]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-[#68638C]">Descrição</label>
                   <textarea
                     rows={3}
                     value={item.description}
                     onChange={(e) => {
-                      const next = [...atendimentosList];
-                      next[idx].description = e.target.value;
-                      setAtendimentosList(next);
+                      const next = [...atendimentosCMS.items];
+                      next[idx] = { ...item, description: e.target.value };
+                      setAtendimentosCMS({ ...atendimentosCMS, items: next });
                     }}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-xs text-[#554F70]"
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
                   />
                 </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-[#68638C]">Destaques / Benefícios (1 por linha)</label>
+                  <textarea
+                    rows={3}
+                    value={(item.features || []).join('\n')}
+                    onChange={(e) => {
+                      const next = [...atendimentosCMS.items];
+                      next[idx] = {
+                        ...item,
+                        features: e.target.value
+                          .split('\n')
+                          .map((l) => l.trim())
+                          .filter(Boolean)
+                      };
+                      setAtendimentosCMS({ ...atendimentosCMS, items: next });
+                    }}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                  />
+                </div>
+
+                {item.options && item.options.length > 0 && (
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Opções de Escolha (1 por linha)</label>
+                    <textarea
+                      rows={2}
+                      value={item.options.join('\n')}
+                      onChange={(e) => {
+                        const next = [...atendimentosCMS.items];
+                        next[idx] = {
+                          ...item,
+                          options: e.target.value
+                            .split('\n')
+                            .map((l) => l.trim())
+                            .filter(Boolean)
+                        };
+                        setAtendimentosCMS({ ...atendimentosCMS, items: next });
+                      }}
+                      className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                    />
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -554,299 +598,1345 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       )}
 
       {/* =========================================================================
-          ABA 2: PALESTRAS (COM TEXTO COMPLETO DO BANCO DE DADOS)
+          ABA 2: PALESTRAS (servicos_cms/palestras <-> /palestras)
           ========================================================================= */}
       {activeTab === 'serv_palestras' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-heading text-base font-bold text-[#22205A]">
-                Palestras Corporativas Realizadas ({palestras.length})
-              </h3>
-              <p className="text-xs text-[#68638C]">
-                Coleção 'palestras_portfolio' conectada diretamente à página /palestras com conformidade NR-1.
-              </p>
+        <div className="space-y-6 text-xs">
+          {/* 2.1 Banner Hero NR-1 & Bio */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4 shadow-xs">
+            <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A] flex items-center gap-2">
+              <Presentation className="h-4 w-4 text-[#D99426]" />
+              <span>1. Banner Principal (NR-1), Texto NR-1 &amp; Bio da Bianca</span>
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Badge do Hero</label>
+                <input
+                  type="text"
+                  value={palestrasCMS.heroBadge}
+                  onChange={(e) => setPalestrasCMS({ ...palestrasCMS, heroBadge: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Trecho Dourado do Título</label>
+                <input
+                  type="text"
+                  value={palestrasCMS.heroTitleHighlight}
+                  onChange={(e) => setPalestrasCMS({ ...palestrasCMS, heroTitleHighlight: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 font-bold text-[#D99426]"
+                />
+              </div>
             </div>
-            <button
-              onClick={() => {
-                setEditingPalestra({
-                  id: `palestra_${Date.now()}`,
-                  empresa: '',
-                  logoUrl: 'https://static.wixstatic.com/media/02c8e0_9faeeab290534345a6aaa65fddb10d0f~mv2.png',
-                  fotos: ['https://static.wixstatic.com/media/02c8e0_fe08bedd21184bf390fb985cae10f64f~mv2.jpeg'],
-                  duracao: '1h30',
-                  descricao: '',
-                  conteudo: ['Tópico 1', 'Tópico 2'],
-                  tags: ['Saúde Mental', 'NR-1'],
-                  destaque: true,
-                  createdAt: new Date().toISOString()
-                });
-                setIsPalestraModalOpen(true);
-              }}
-              className="py-2 px-3 rounded-lg bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase flex items-center gap-1.5"
-            >
-              <Plus className="h-3.5 w-3.5" /> Adicionar Palestra
-            </button>
+
+            <div className="space-y-1">
+              <label className="font-bold text-[#68638C]">Subtítulo do Banner Principal</label>
+              <textarea
+                rows={2}
+                value={palestrasCMS.heroSubtitle}
+                onChange={(e) => setPalestrasCMS({ ...palestrasCMS, heroSubtitle: e.target.value })}
+                className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-2.5 text-[#554F70]"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#F0EBE1]">
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Título do Bloco NR-1</label>
+                <input
+                  type="text"
+                  value={palestrasCMS.nr1Title}
+                  onChange={(e) => setPalestrasCMS({ ...palestrasCMS, nr1Title: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 font-bold"
+                />
+                <label className="font-bold text-[#68638C] block pt-1">Descrição NR-1</label>
+                <textarea
+                  rows={3}
+                  value={palestrasCMS.nr1Description}
+                  onChange={(e) => setPalestrasCMS({ ...palestrasCMS, nr1Description: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-2.5 text-[#554F70]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Frase Assinatura da Bianca</label>
+                <input
+                  type="text"
+                  value={palestrasCMS.bioQuote}
+                  onChange={(e) => setPalestrasCMS({ ...palestrasCMS, bioQuote: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 italic"
+                />
+                <label className="font-bold text-[#68638C] block pt-1">Credenciais da Bianca (1 por linha)</label>
+                <textarea
+                  rows={3}
+                  value={palestrasCMS.bioCredentials.join('\n')}
+                  onChange={(e) =>
+                    setPalestrasCMS({
+                      ...palestrasCMS,
+                      bioCredentials: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean)
+                    })
+                  }
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-2.5 text-[#554F70]"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {palestras.map((p) => (
-              <div key={p.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <img src={p.logoUrl} alt={p.empresa} className="h-7 w-auto object-contain max-w-[100px]" />
-                    <div>
-                      <h4 className="font-bold text-[#22205A] text-sm">{p.empresa}</h4>
-                      <span className="text-[10px] text-[#68638C]">Duração: {p.duracao}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1">
+          {/* 2.2 Principais Palestras e Eventos Realizados (Fotos + Nome) */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0EBE1] pb-3">
+              <div>
+                <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A]">
+                  2. Principais Palestras &amp; Eventos Realizados ({palestrasCMS.events.length})
+                </h3>
+                <p className="text-[11px] text-[#68638C]">
+                  Espelhado exatamente com a galeria de eventos publicada em /palestras.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setPalestrasCMS({
+                    ...palestrasCMS,
+                    events: [
+                      ...palestrasCMS.events,
+                      {
+                        id: `evento-${Date.now()}`,
+                        category: 'PALESTRA CORPORATIVA',
+                        title: 'Novo Evento / Empresa',
+                        iconType: 'corporate',
+                        photos: []
+                      }
+                    ]
+                  })
+                }
+                className="py-2 px-3.5 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold uppercase flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Adicionar Evento</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {palestrasCMS.events.map((ev, idx) => (
+                <div key={ev.id} className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase text-[#D99426]">
+                      Evento #{idx + 1} • {ev.photos.length} fotos
+                    </span>
                     <button
-                      onClick={() => {
-                        setEditingPalestra(p);
-                        setIsPalestraModalOpen(true);
-                      }}
-                      className="p-1.5 text-[#554F70] hover:text-[#22205A]"
-                    >
-                      <Edit2 className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDeletePalestra(p.id, p.empresa)}
-                      className="p-1.5 text-red-500 hover:text-red-700"
+                      type="button"
+                      onClick={() =>
+                        setPalestrasCMS({
+                          ...palestrasCMS,
+                          events: palestrasCMS.events.filter((x) => x.id !== ev.id)
+                        })
+                      }
+                      className="p-1 text-red-500 hover:text-red-700 cursor-pointer"
+                      title="Remover evento"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                </div>
 
-                <p className="text-xs text-[#554F70] leading-relaxed">
-                  {p.descricao}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="font-bold text-[#68638C]">Nome do Evento / Empresa</label>
+                      <input
+                        type="text"
+                        value={ev.title}
+                        onChange={(e) => {
+                          const next = [...palestrasCMS.events];
+                          next[idx] = { ...ev, title: e.target.value };
+                          setPalestrasCMS({ ...palestrasCMS, events: next });
+                        }}
+                        className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 font-bold"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-[#68638C]">Categoria / Selo</label>
+                      <input
+                        type="text"
+                        value={ev.category}
+                        onChange={(e) => {
+                          const next = [...palestrasCMS.events];
+                          next[idx] = { ...ev, category: e.target.value };
+                          setPalestrasCMS({ ...palestrasCMS, events: next });
+                        }}
+                        className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Ícone do Card</label>
+                    <select
+                      value={ev.iconType}
+                      onChange={(e) => {
+                        const next = [...palestrasCMS.events];
+                        next[idx] = { ...ev, iconType: e.target.value as any };
+                        setPalestrasCMS({ ...palestrasCMS, events: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5"
+                    >
+                      <option value="public">Setor Público / Institucional (Prédio)</option>
+                      <option value="corporate">Corporativo / Empresa (Maleta)</option>
+                      <option value="experience">Vivência / Sob Medida (Brilho)</option>
+                    </select>
+                  </div>
+
+                  {/* Miniaturas das Fotos */}
+                  {ev.photos.length > 0 && (
+                    <div className="flex gap-1.5 overflow-x-auto pb-1">
+                      {ev.photos.map((url, pIdx) => (
+                        <img
+                          key={pIdx}
+                          src={url}
+                          alt={`${ev.title} ${pIdx + 1}`}
+                          className="w-14 h-11 rounded-lg object-cover border border-[#DCD6CC] shrink-0"
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">URLs das Fotos (1 link por linha)</label>
+                    <textarea
+                      rows={4}
+                      value={ev.photos.join('\n')}
+                      onChange={(e) => {
+                        const next = [...palestrasCMS.events];
+                        next[idx] = {
+                          ...ev,
+                          photos: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean)
+                        };
+                        setPalestrasCMS({ ...palestrasCMS, events: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg p-2 font-mono text-[10.5px]"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 2.3 Os 3 Formatos Pré-Moldados */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0EBE1] pb-3">
+              <div>
+                <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A]">
+                  3. Palestras &amp; Workshops Pré-Moldados ({palestrasCMS.readyFormats.length})
+                </h3>
+                <p className="text-[11px] text-[#68638C]">
+                  Os 3 formatos prontos exibidos na seção de catálogo de /palestras.
                 </p>
-
-                {/* Tópicos Abordados (O que foi hablado) */}
-                <div className="bg-[#FAF8F5] p-3 rounded-xl border border-[#EAE5DC] space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase text-[#22205A]">
-                    O que foi abordado na palestra:
-                  </span>
-                  <ul className="text-[11px] text-[#554F70] space-y-1 list-disc list-inside">
-                    {p.conteudo?.map((c, i) => (
-                      <li key={i}>{c}</li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Tags de Temas */}
-                <div className="flex flex-wrap gap-1">
-                  {p.tags?.map((t) => (
-                    <span key={t} className="text-[10px] px-2 py-0.5 rounded-full bg-[#FAF8F5] text-[#22205A] border border-[#DCD6CC]">
-                      {t}
-                    </span>
-                  ))}
-                </div>
               </div>
-            ))}
+              <button
+                type="button"
+                onClick={() =>
+                  setPalestrasCMS({
+                    ...palestrasCMS,
+                    readyFormats: [
+                      ...palestrasCMS.readyFormats,
+                      {
+                        id: `formato-${Date.now()}`,
+                        badge: 'PALESTRA CORPORATIVA',
+                        title: 'Novo Formato de Palestra',
+                        iconUrl: 'https://static.wixstatic.com/media/02c8e0_b033d99920454a7e90dd46c0059ac290~mv2.png',
+                        duration: 'Até 02 Horas',
+                        summary: 'Resumo objetivo do formato.',
+                        highlights: ['Tópico 1', 'Tópico 2'],
+                        formTheme: 'Novo Formato de Palestra'
+                      }
+                    ]
+                  })
+                }
+                className="py-2 px-3.5 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold uppercase flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Adicionar Formato</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {palestrasCMS.readyFormats.map((fmt, idx) => (
+                <div key={fmt.id} className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      {fmt.iconUrl && <img src={fmt.iconUrl} alt={fmt.title} className="w-8 h-8 object-contain" />}
+                      <span className="text-[10px] font-bold uppercase text-[#D99426]">{fmt.duration}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPalestrasCMS({
+                          ...palestrasCMS,
+                          readyFormats: palestrasCMS.readyFormats.filter((x) => x.id !== fmt.id)
+                        })
+                      }
+                      className="p-1 text-red-500 hover:text-red-700 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Título</label>
+                    <input
+                      type="text"
+                      value={fmt.title}
+                      onChange={(e) => {
+                        const next = [...palestrasCMS.readyFormats];
+                        next[idx] = { ...fmt, title: e.target.value, formTheme: e.target.value };
+                        setPalestrasCMS({ ...palestrasCMS, readyFormats: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 font-bold"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="font-bold text-[#68638C]">Selo</label>
+                      <input
+                        type="text"
+                        value={fmt.badge}
+                        onChange={(e) => {
+                          const next = [...palestrasCMS.readyFormats];
+                          next[idx] = { ...fmt, badge: e.target.value };
+                          setPalestrasCMS({ ...palestrasCMS, readyFormats: next });
+                        }}
+                        className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-[#68638C]">Duração</label>
+                      <input
+                        type="text"
+                        value={fmt.duration}
+                        onChange={(e) => {
+                          const next = [...palestrasCMS.readyFormats];
+                          next[idx] = { ...fmt, duration: e.target.value };
+                          setPalestrasCMS({ ...palestrasCMS, readyFormats: next });
+                        }}
+                        className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Resumo</label>
+                    <textarea
+                      rows={3}
+                      value={fmt.summary}
+                      onChange={(e) => {
+                        const next = [...palestrasCMS.readyFormats];
+                        next[idx] = { ...fmt, summary: e.target.value };
+                        setPalestrasCMS({ ...palestrasCMS, readyFormats: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Pontos Abordados (1 por linha)</label>
+                    <textarea
+                      rows={4}
+                      value={fmt.highlights.join('\n')}
+                      onChange={(e) => {
+                        const next = [...palestrasCMS.readyFormats];
+                        next[idx] = {
+                          ...fmt,
+                          highlights: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean)
+                        };
+                        setPalestrasCMS({ ...palestrasCMS, readyFormats: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 2.4 Temas Complementares & KPIs */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
+              <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A]">
+                4. Temas Complementares Sob Medida ({palestrasCMS.additionalThemes.length})
+              </h3>
+              <div className="space-y-2.5">
+                {palestrasCMS.additionalThemes.map((topic, idx) => (
+                  <div key={idx} className="rounded-xl bg-[#FAF8F5] border border-[#E5E0D8] p-3 space-y-1.5">
+                    <input
+                      type="text"
+                      value={topic.title}
+                      onChange={(e) => {
+                        const next = [...palestrasCMS.additionalThemes];
+                        next[idx] = { ...topic, title: e.target.value };
+                        setPalestrasCMS({ ...palestrasCMS, additionalThemes: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1 font-bold"
+                    />
+                    <input
+                      type="text"
+                      value={topic.desc}
+                      onChange={(e) => {
+                        const next = [...palestrasCMS.additionalThemes];
+                        next[idx] = { ...topic, desc: e.target.value };
+                        setPalestrasCMS({ ...palestrasCMS, additionalThemes: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1 text-[#554F70]"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
+              <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A]">
+                5. Indicadores / KPIs Comprovados ({palestrasCMS.kpis.length})
+              </h3>
+              <div className="space-y-2.5">
+                {palestrasCMS.kpis.map((kpi, idx) => (
+                  <div key={idx} className="rounded-xl bg-[#FAF8F5] border border-[#E5E0D8] p-3 space-y-1.5">
+                    <div className="grid grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        value={kpi.stat}
+                        onChange={(e) => {
+                          const next = [...palestrasCMS.kpis];
+                          next[idx] = { ...kpi, stat: e.target.value };
+                          setPalestrasCMS({ ...palestrasCMS, kpis: next });
+                        }}
+                        className="bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 font-black text-[#D99426]"
+                      />
+                      <input
+                        type="text"
+                        value={kpi.label}
+                        onChange={(e) => {
+                          const next = [...palestrasCMS.kpis];
+                          next[idx] = { ...kpi, label: e.target.value };
+                          setPalestrasCMS({ ...palestrasCMS, kpis: next });
+                        }}
+                        className="bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 font-bold"
+                      />
+                      <input
+                        type="text"
+                        value={kpi.source}
+                        onChange={(e) => {
+                          const next = [...palestrasCMS.kpis];
+                          next[idx] = { ...kpi, source: e.target.value };
+                          setPalestrasCMS({ ...palestrasCMS, kpis: next });
+                        }}
+                        className="bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 text-[#68638C]"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      value={kpi.desc}
+                      onChange={(e) => {
+                        const next = [...palestrasCMS.kpis];
+                        next[idx] = { ...kpi, desc: e.target.value };
+                        setPalestrasCMS({ ...palestrasCMS, kpis: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1 text-[#554F70]"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}
 
       {/* =========================================================================
-          ABA 3: PARCERIAS (COM BOTÃO ADICIONAR E COLEÇÃO INTEGRADA)
+          ABA 3: PARCERIAS & MÍDIA KIT (servicos_cms/parcerias <-> /parcerias)
           ========================================================================= */}
       {activeTab === 'serv_parcerias' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-heading text-base font-bold text-[#22205A]">
-                Parcerias Comerciais & Permutas ({parcerias.length})
-              </h3>
-              <p className="text-xs text-[#68638C]">
-                Coleção 'parcerias_portfolio' exibida publicamente na página /parcerias.
-              </p>
+        <div className="space-y-6 text-xs">
+          {/* 3.1 Mídia Kit & Métricas do Instagram */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4 shadow-xs">
+            <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A] flex items-center gap-2">
+              <Instagram className="h-4 w-4 text-[#D99426]" />
+              <span>1. Mídia Kit &amp; Métricas do Instagram ({parceriasCMS.instagramHandle})</span>
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Título Destaque (Dourado)</label>
+                <input
+                  type="text"
+                  value={parceriasCMS.heroTitleHighlight}
+                  onChange={(e) => setParceriasCMS({ ...parceriasCMS, heroTitleHighlight: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 font-bold text-[#D99426]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-bold text-[#68638C]">@ Instagram</label>
+                  <input
+                    type="text"
+                    value={parceriasCMS.instagramHandle}
+                    onChange={(e) => setParceriasCMS({ ...parceriasCMS, instagramHandle: e.target.value })}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 font-bold"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-[#68638C]">Nota Social Blade</label>
+                  <input
+                    type="text"
+                    value={parceriasCMS.instagramGrade}
+                    onChange={(e) => setParceriasCMS({ ...parceriasCMS, instagramGrade: e.target.value })}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 font-black"
+                  />
+                </div>
+              </div>
             </div>
-            <button
-              onClick={() => {
-                setEditingParceria({
-                  id: `parceria_${Date.now()}`,
-                  empresa: '',
-                  logoUrl: 'https://static.wixstatic.com/media/02c8e0_8af738fb419e424887681c32ca6a68a4~mv2.png',
-                  fotos: ['https://static.wixstatic.com/media/02c8e0_ba9bbb820abf45ceaf08609f65cdd001~mv2.jpeg'],
-                  tipo: 'Permuta',
-                  descricao: '',
-                  oQueOferece: '',
-                  destaque: true,
-                  createdAt: new Date().toISOString()
-                });
-                setIsParceriaModalOpen(true);
-              }}
-              className="py-2 px-3 rounded-lg bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase flex items-center gap-1.5"
-            >
-              <Plus className="h-3.5 w-3.5" /> Adicionar Parceria
-            </button>
+
+            <div className="space-y-1">
+              <label className="font-bold text-[#68638C]">Texto de Posicionamento de Nicho</label>
+              <textarea
+                rows={2}
+                value={parceriasCMS.heroSubtitle}
+                onChange={(e) => setParceriasCMS({ ...parceriasCMS, heroSubtitle: e.target.value })}
+                className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-2.5 text-[#554F70]"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-[#F0EBE1]">
+              <div className="rounded-xl bg-[#FAF8F5] border border-[#E5E0D8] p-3 space-y-1.5">
+                <label className="text-[10px] font-bold uppercase text-[#68638C]">Seguidores</label>
+                <input
+                  type="text"
+                  value={parceriasCMS.followersCount}
+                  onChange={(e) => setParceriasCMS({ ...parceriasCMS, followersCount: e.target.value })}
+                  className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 font-black text-sm"
+                />
+                <input
+                  type="text"
+                  value={parceriasCMS.followersNote}
+                  onChange={(e) => setParceriasCMS({ ...parceriasCMS, followersNote: e.target.value })}
+                  className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 text-[11px]"
+                />
+              </div>
+
+              <div className="rounded-xl bg-[#FAF8F5] border border-[#E5E0D8] p-3 space-y-1.5">
+                <label className="text-[10px] font-bold uppercase text-[#68638C]">Engajamento</label>
+                <input
+                  type="text"
+                  value={parceriasCMS.engagementRate}
+                  onChange={(e) => setParceriasCMS({ ...parceriasCMS, engagementRate: e.target.value })}
+                  className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 font-black text-sm"
+                />
+                <input
+                  type="text"
+                  value={parceriasCMS.engagementNote}
+                  onChange={(e) => setParceriasCMS({ ...parceriasCMS, engagementNote: e.target.value })}
+                  className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 text-[11px]"
+                />
+              </div>
+
+              <div className="rounded-xl bg-[#FAF8F5] border border-[#E5E0D8] p-3 space-y-1.5">
+                <label className="text-[10px] font-bold uppercase text-[#68638C]">Publicações</label>
+                <input
+                  type="text"
+                  value={parceriasCMS.postsCount}
+                  onChange={(e) => setParceriasCMS({ ...parceriasCMS, postsCount: e.target.value })}
+                  className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 font-black text-sm"
+                />
+                <input
+                  type="text"
+                  value={parceriasCMS.postsNote}
+                  onChange={(e) => setParceriasCMS({ ...parceriasCMS, postsNote: e.target.value })}
+                  className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 text-[11px]"
+                />
+              </div>
+
+              <div className="rounded-xl bg-[#FEF7E8] border border-[#F0B55E]/60 p-3 space-y-1.5">
+                <label className="text-[10px] font-bold uppercase text-[#B87314]">Conversão Destaque</label>
+                <input
+                  type="text"
+                  value={parceriasCMS.conversionHeadline}
+                  onChange={(e) => setParceriasCMS({ ...parceriasCMS, conversionHeadline: e.target.value })}
+                  className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 font-black text-sm text-[#B87314]"
+                />
+                <input
+                  type="text"
+                  value={parceriasCMS.conversionNote}
+                  onChange={(e) => setParceriasCMS({ ...parceriasCMS, conversionNote: e.target.value })}
+                  className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 text-[11px]"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {parcerias.map((p) => (
-              <div key={p.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <img src={p.logoUrl} alt={p.empresa} className="h-7 w-auto object-contain max-w-[100px]" />
-                    <div>
-                      <h4 className="font-bold text-[#22205A] text-sm">{p.empresa}</h4>
-                      <span className="text-[10px] font-bold text-[#D99426] uppercase">Modalidade: {p.tipo}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1">
+          {/* 3.2 Cases de Publicidade com Métricas */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0EBE1] pb-3">
+              <div>
+                <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A]">
+                  2. Cases de Publicidade &amp; Conversão ({parceriasCMS.publiCases.length})
+                </h3>
+                <p className="text-[11px] text-[#68638C]">
+                  Nappô, Miss Pijamas, Dani Klose Boutiques, Alkymia Lab e novas publis que você adicionar.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setParceriasCMS({
+                    ...parceriasCMS,
+                    publiCases: [
+                      ...parceriasCMS.publiCases,
+                      {
+                        id: `publi-${Date.now()}`,
+                        tag: 'PUBLICIDADE • INSTAGRAM',
+                        brand: 'Nova Marca Parceira',
+                        handle: '@marca',
+                        period: '2026',
+                        format: 'Reels',
+                        followersAtTime: parceriasCMS.followersCount,
+                        description: 'Descrição editorial da campanha.',
+                        resultBadge: 'Conversão comprovada',
+                        executiveNote: 'Resumo executivo dos resultados.',
+                        metrics: [
+                          { label: 'Visualizações', value: '0' },
+                          { label: 'Alcance', value: '0' },
+                          { label: 'Engajamento', value: '0' },
+                          { label: 'Conversão', value: '0' }
+                        ],
+                        photos: [],
+                        formType: 'Publicidade'
+                      }
+                    ]
+                  })
+                }
+                className="py-2 px-3.5 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold uppercase flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Adicionar Publi</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {parceriasCMS.publiCases.map((publi, idx) => (
+                <div key={publi.id} className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-sm font-heading text-[#22205A]">{publi.brand}</strong>
                     <button
-                      onClick={() => {
-                        setEditingParceria(p);
-                        setIsParceriaModalOpen(true);
-                      }}
-                      className="p-1.5 text-[#554F70] hover:text-[#22205A]"
-                    >
-                      <Edit2 className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteParceria(p.id, p.empresa)}
-                      className="p-1.5 text-red-500 hover:text-red-700"
+                      type="button"
+                      onClick={() =>
+                        setParceriasCMS({
+                          ...parceriasCMS,
+                          publiCases: parceriasCMS.publiCases.filter((x) => x.id !== publi.id)
+                        })
+                      }
+                      className="p-1 text-red-500 hover:text-red-700 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                </div>
 
-                <p className="text-xs text-[#554F70] leading-relaxed">
-                  {p.descricao}
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={publi.brand}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.publiCases];
+                        next[idx] = { ...publi, brand: e.target.value };
+                        setParceriasCMS({ ...parceriasCMS, publiCases: next });
+                      }}
+                      placeholder="Nome da marca"
+                      className="bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 font-bold"
+                    />
+                    <input
+                      type="text"
+                      value={publi.handle}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.publiCases];
+                        next[idx] = { ...publi, handle: e.target.value };
+                        setParceriasCMS({ ...parceriasCMS, publiCases: next });
+                      }}
+                      placeholder="@arroba"
+                      className="bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={publi.format}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.publiCases];
+                        next[idx] = { ...publi, format: e.target.value };
+                        setParceriasCMS({ ...parceriasCMS, publiCases: next });
+                      }}
+                      placeholder="Formato"
+                      className="bg-white border border-[#DCD6CC] rounded-lg px-2 py-1"
+                    />
+                    <input
+                      type="text"
+                      value={publi.period}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.publiCases];
+                        next[idx] = { ...publi, period: e.target.value };
+                        setParceriasCMS({ ...parceriasCMS, publiCases: next });
+                      }}
+                      placeholder="Período"
+                      className="bg-white border border-[#DCD6CC] rounded-lg px-2 py-1"
+                    />
+                    <input
+                      type="text"
+                      value={publi.followersAtTime}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.publiCases];
+                        next[idx] = { ...publi, followersAtTime: e.target.value };
+                        setParceriasCMS({ ...parceriasCMS, publiCases: next });
+                      }}
+                      placeholder="Base na época"
+                      className="bg-white border border-[#DCD6CC] rounded-lg px-2 py-1"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#B87314]">Selo de Resultado Comercial</label>
+                    <input
+                      type="text"
+                      value={publi.resultBadge}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.publiCases];
+                        next[idx] = { ...publi, resultBadge: e.target.value };
+                        setParceriasCMS({ ...parceriasCMS, publiCases: next });
+                      }}
+                      className="w-full bg-white border border-[#F0B55E] rounded-lg px-2.5 py-1.5 font-bold"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {publi.metrics.map((m, mIdx) => (
+                      <div key={mIdx} className="bg-white border border-[#DCD6CC] rounded-lg p-1.5 space-y-1">
+                        <input
+                          type="text"
+                          value={m.label}
+                          onChange={(e) => {
+                            const nextCases = [...parceriasCMS.publiCases];
+                            const nextMetrics = [...publi.metrics];
+                            nextMetrics[mIdx] = { ...m, label: e.target.value };
+                            nextCases[idx] = { ...publi, metrics: nextMetrics };
+                            setParceriasCMS({ ...parceriasCMS, publiCases: nextCases });
+                          }}
+                          className="w-full text-[9.5px] font-bold uppercase text-[#68638C] bg-transparent focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={m.value}
+                          onChange={(e) => {
+                            const nextCases = [...parceriasCMS.publiCases];
+                            const nextMetrics = [...publi.metrics];
+                            nextMetrics[mIdx] = { ...m, value: e.target.value };
+                            nextCases[idx] = { ...publi, metrics: nextMetrics };
+                            setParceriasCMS({ ...parceriasCMS, publiCases: nextCases });
+                          }}
+                          className="w-full text-xs font-black text-[#22205A] bg-transparent focus:outline-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Descrição da Campanha</label>
+                    <textarea
+                      rows={3}
+                      value={publi.description}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.publiCases];
+                        next[idx] = { ...publi, description: e.target.value };
+                        setParceriasCMS({ ...parceriasCMS, publiCases: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Leitura Executiva</label>
+                    <textarea
+                      rows={2}
+                      value={publi.executiveNote}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.publiCases];
+                        next[idx] = { ...publi, executiveNote: e.target.value };
+                        setParceriasCMS({ ...parceriasCMS, publiCases: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                    />
+                  </div>
+
+                  {publi.photos.length > 0 && (
+                    <div className="flex gap-1.5 overflow-x-auto pb-1">
+                      {publi.photos.map((url, pIdx) => (
+                        <img
+                          key={pIdx}
+                          src={url}
+                          alt={`${publi.brand} ${pIdx + 1}`}
+                          className="w-12 h-10 rounded-lg object-cover border border-[#DCD6CC] shrink-0"
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">URLs das Fotos (1 por linha)</label>
+                    <textarea
+                      rows={3}
+                      value={publi.photos.join('\n')}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.publiCases];
+                        next[idx] = {
+                          ...publi,
+                          photos: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean)
+                        };
+                        setParceriasCMS({ ...parceriasCMS, publiCases: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg p-2 font-mono text-[10px]"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 3.3 Parcerias de Experiência & Ativações */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0EBE1] pb-3">
+              <div>
+                <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A]">
+                  3. Parcerias de Experiência, Turismo &amp; Ativações ({parceriasCMS.experienceCases.length})
+                </h3>
+                <p className="text-[11px] text-[#68638C]">
+                  Pousada Boutique Mercedes, Personal Pilates e novas experiências presenciais.
                 </p>
-
-                <div className="bg-[#FAF8F5] p-3 rounded-xl border border-[#EAE5DC] space-y-1">
-                  <span className="text-[10px] font-bold uppercase text-[#22205A]">O que a parceria oferece:</span>
-                  <p className="text-[11px] text-[#554F70]">{p.oQueOferece}</p>
-                </div>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+              <button
+                type="button"
+                onClick={() =>
+                  setParceriasCMS({
+                    ...parceriasCMS,
+                    experienceCases: [
+                      ...parceriasCMS.experienceCases,
+                      {
+                        id: `exp-${Date.now()}`,
+                        tag: 'EXPERIÊNCIA & PARCERIA',
+                        brand: 'Novo Parceiro de Experiência',
+                        subtitle: 'Descrição curta da entrega',
+                        description: 'Conteúdo sobre a experiência.',
+                        highlights: ['Destaque 1', 'Destaque 2'],
+                        photos: [],
+                        formType: 'Divulgação'
+                      }
+                    ]
+                  })
+                }
+                className="py-2 px-3.5 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold uppercase flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Adicionar Experiência</span>
+              </button>
+            </div>
 
-      {/* =========================================================================
-          ABA 4: PATOTA ASTRAL (3 PLANOS OFICIAIS: TRIMESTRAL, SEMESTRAL E ANUAL)
-          ========================================================================= */}
-      {activeTab === 'serv_patota' && (
-        <div className="space-y-4">
-          <div>
-            <h3 className="font-heading text-base font-bold text-[#22205A]">
-              Planos de Assinatura da Patota Astral (Trimestral, Semestral e Anual)
-            </h3>
-            <p className="text-xs text-[#68638C]">
-              Configuração das 3 modalidades oficiais de assinatura sincronizadas com o Mercado Pago (sem plano mensal).
-            </p>
-          </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {parceriasCMS.experienceCases.map((exp, idx) => (
+                <div key={exp.id} className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-sm font-heading text-[#22205A]">{exp.brand}</strong>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setParceriasCMS({
+                          ...parceriasCMS,
+                          experienceCases: parceriasCMS.experienceCases.filter((x) => x.id !== exp.id)
+                        })
+                      }
+                      className="p-1 text-red-500 hover:text-red-700 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {patotaPlans.map((plan, idx) => (
-              <div key={plan.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
-                <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-2">
-                  <h4 className="font-bold text-[#22205A] text-sm">{plan.title}</h4>
-                  <span className="text-xs font-mono font-bold text-[#D99426]">
-                    R$ {plan.price} {plan.periodLabel}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-[#68638C]">Valor do Plano (R$)</label>
+                  <div className="grid grid-cols-2 gap-2">
                     <input
                       type="text"
-                      value={plan.price}
+                      value={exp.brand}
                       onChange={(e) => {
-                        const copy = [...patotaPlans];
-                        copy[idx].price = e.target.value;
-                        setPatotaPlans(copy);
+                        const next = [...parceriasCMS.experienceCases];
+                        next[idx] = { ...exp, brand: e.target.value };
+                        setParceriasCMS({ ...parceriasCMS, experienceCases: next });
                       }}
-                      className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1 text-xs text-[#22205A] font-bold"
+                      className="bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 font-bold"
                     />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-[#68638C]">Frequência</label>
                     <input
                       type="text"
-                      value={plan.periodLabel}
+                      value={exp.tag}
                       onChange={(e) => {
-                        const copy = [...patotaPlans];
-                        copy[idx].periodLabel = e.target.value;
-                        setPatotaPlans(copy);
+                        const next = [...parceriasCMS.experienceCases];
+                        next[idx] = { ...exp, tag: e.target.value };
+                        setParceriasCMS({ ...parceriasCMS, experienceCases: next });
                       }}
-                      className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1 text-xs text-[#22205A]"
+                      className="bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5"
                     />
                   </div>
-                </div>
 
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#68638C]">Regra de Cobrança e Renovação</label>
-                  <textarea
-                    rows={2}
-                    value={plan.ruleDescription}
-                    onChange={(e) => {
-                      const copy = [...patotaPlans];
-                      copy[idx].ruleDescription = e.target.value;
-                      setPatotaPlans(copy);
-                    }}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-xs text-[#554F70]"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          ABA 5: BÚSSOLAS (R$ 47,00 — COMPRA ÚNICA SEM RECORRÊNCIA)
-          ========================================================================= */}
-      {activeTab === 'serv_bussola' && (
-        <div className="space-y-4">
-          <div>
-            <h3 className="font-heading text-base font-bold text-[#22205A]">
-              Catálogo de Bússolas Astrológicas (Compra Única)
-            </h3>
-            <p className="text-xs text-[#68638C]">
-              Todas as bússolas padronizadas em R$ 47,00 em compra única (sem assinatura recorrente) em PDF via WhatsApp.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {bussolasList.map((bus, idx) => (
-              <div key={bus.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
-                <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-2">
-                  <span className="text-[10px] text-[#D99426] font-bold uppercase">{bus.category}</span>
-                  <span className="text-xs font-mono font-bold text-[#22205A]">R$ {bus.price}</span>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#68638C]">Título da Bússola</label>
                   <input
                     type="text"
-                    value={bus.title}
+                    value={exp.subtitle}
                     onChange={(e) => {
-                      const copy = [...bussolasList];
-                      copy[idx].title = e.target.value;
-                      setBussolasList(copy);
+                      const next = [...parceriasCMS.experienceCases];
+                      next[idx] = { ...exp, subtitle: e.target.value };
+                      setParceriasCMS({ ...parceriasCMS, experienceCases: next });
                     }}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 text-xs text-[#22205A] font-bold"
+                    className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1.5"
+                  />
+
+                  <textarea
+                    rows={3}
+                    value={exp.description}
+                    onChange={(e) => {
+                      const next = [...parceriasCMS.experienceCases];
+                      next[idx] = { ...exp, description: e.target.value };
+                      setParceriasCMS({ ...parceriasCMS, experienceCases: next });
+                    }}
+                    className="w-full bg-white border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                  />
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Destaques (1 por linha)</label>
+                    <textarea
+                      rows={3}
+                      value={exp.highlights.join('\n')}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.experienceCases];
+                        next[idx] = {
+                          ...exp,
+                          highlights: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean)
+                        };
+                        setParceriasCMS({ ...parceriasCMS, experienceCases: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">URLs das Fotos (1 por linha)</label>
+                    <textarea
+                      rows={3}
+                      value={exp.photos.join('\n')}
+                      onChange={(e) => {
+                        const next = [...parceriasCMS.experienceCases];
+                        next[idx] = {
+                          ...exp,
+                          photos: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean)
+                        };
+                        setParceriasCMS({ ...parceriasCMS, experienceCases: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg p-2 font-mono text-[10px]"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          ABA 4: PATOTA ASTRAL (servicos_cms/patota <-> /patota)
+          ========================================================================= */}
+      {activeTab === 'serv_patota' && (
+        <div className="space-y-6 text-xs">
+          {/* 4.1 Planos de Assinatura (Trimestral, Semestral, Anual) */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4 shadow-xs">
+            <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A] flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#D99426]" />
+              <span>1. Planos Oficiais da Patota Astral (Anual, Semestral e Trimestral)</span>
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {patotaCMS.plans.map((plan, idx) => (
+                <div key={plan.id} className="rounded-2xl border border-[#E5E0D8] bg-[#FAF8F5] p-4 space-y-2.5">
+                  <div className="flex items-center justify-between border-b border-[#EAE5DC] pb-2">
+                    <strong className="text-sm text-[#22205A]">{plan.name}</strong>
+                    <span className="font-mono font-bold text-[#D99426]">{plan.priceFormatted}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="font-bold text-[#68638C]">Valor (R$)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={plan.price}
+                        onChange={(e) => {
+                          const val = parseFloat(e.target.value) || 0;
+                          const next = [...patotaCMS.plans];
+                          next[idx] = { ...plan, price: val, priceFormatted: formatBRL(val) };
+                          setPatotaCMS({ ...patotaCMS, plans: next });
+                        }}
+                        className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1 font-bold"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-bold text-[#68638C]">Selo / Destaque</label>
+                      <input
+                        type="text"
+                        value={plan.badge}
+                        onChange={(e) => {
+                          const next = [...patotaCMS.plans];
+                          next[idx] = { ...plan, badge: e.target.value };
+                          setPatotaCMS({ ...patotaCMS, plans: next });
+                        }}
+                        className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2 py-1"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Texto de Periodicidade</label>
+                    <input
+                      type="text"
+                      value={plan.periodText}
+                      onChange={(e) => {
+                        const next = [...patotaCMS.plans];
+                        next[idx] = { ...plan, periodText: e.target.value };
+                        setPatotaCMS({ ...patotaCMS, plans: next });
+                      }}
+                      className="w-full bg-white border border-[#DCD6CC] rounded-lg px-2.5 py-1"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 4.2 Textos Principais & Encontros Presenciais */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
+              <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A]">
+                2. Apresentação &amp; Banner Principal
+              </h3>
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Título Hero</label>
+                <input
+                  type="text"
+                  value={patotaCMS.heroTitle}
+                  onChange={(e) => setPatotaCMS({ ...patotaCMS, heroTitle: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 font-bold"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Frase de Impacto</label>
+                <textarea
+                  rows={2}
+                  value={patotaCMS.heroQuote}
+                  onChange={(e) => setPatotaCMS({ ...patotaCMS, heroQuote: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">O que é a Patota (parágrafos separados por linha em branco)</label>
+                <textarea
+                  rows={5}
+                  value={patotaCMS.aboutParagraphs.join('\n\n')}
+                  onChange={(e) =>
+                    setPatotaCMS({
+                      ...patotaCMS,
+                      aboutParagraphs: e.target.value.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+                    })
+                  }
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="font-bold text-[#68638C]">Banner Destaque</label>
+                  <input
+                    type="text"
+                    value={patotaCMS.bannerHeadline}
+                    onChange={(e) => setPatotaCMS({ ...patotaCMS, bannerHeadline: e.target.value })}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 font-bold text-[#D99426]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-[#68638C]">Subtítulo do Banner</label>
+                  <input
+                    type="text"
+                    value={patotaCMS.bannerSubtitle}
+                    onChange={(e) => setPatotaCMS({ ...patotaCMS, bannerSubtitle: e.target.value })}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
+              <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A] flex items-center gap-2">
+                <Users className="h-4 w-4 text-[#D99426]" />
+                <span>3. Encontros Presenciais ({patotaCMS.encounterPhotos.length} fotos)</span>
+              </h3>
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Título da Seção</label>
+                <input
+                  type="text"
+                  value={patotaCMS.encountersTitle}
+                  onChange={(e) => setPatotaCMS({ ...patotaCMS, encountersTitle: e.target.value })}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 font-bold"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">Textos sobre Encontros Presenciais (separe parágrafos com linha em branco)</label>
+                <textarea
+                  rows={4}
+                  value={patotaCMS.encountersParagraphs.join('\n\n')}
+                  onChange={(e) =>
+                    setPatotaCMS({
+                      ...patotaCMS,
+                      encountersParagraphs: e.target.value.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+                    })
+                  }
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                />
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {patotaCMS.encounterPhotos.map((ph) => (
+                  <img
+                    key={ph.id}
+                    src={ph.url}
+                    alt={ph.alt}
+                    className="w-16 h-12 rounded-lg object-cover border border-[#DCD6CC] shrink-0"
+                  />
+                ))}
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-[#68638C]">URLs das Fotos dos Encontros (1 por linha)</label>
+                <textarea
+                  rows={4}
+                  value={patotaCMS.encounterPhotos.map((p) => p.url).join('\n')}
+                  onChange={(e) => {
+                    const urls = e.target.value.split('\n').map((l) => l.trim()).filter(Boolean);
+                    setPatotaCMS({
+                      ...patotaCMS,
+                      encounterPhotos: urls.map((url, i) => ({
+                        id: `encontro-patota-${i + 1}`,
+                        url,
+                        alt: `Encontro Presencial da Patota Astral — Foto ${i + 1}`
+                      }))
+                    });
+                  }}
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 font-mono text-[10.5px]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 4.3 Depoimentos Estilo WhatsApp */}
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0EBE1] pb-3">
+              <div>
+                <h3 className="font-heading text-sm font-black uppercase tracking-wider text-[#22205A] flex items-center gap-2">
+                  <MessageCircle className="h-4 w-4 text-emerald-600" />
+                  <span>4. Depoimentos Estilo WhatsApp ({patotaCMS.whatsappTestimonials.length})</span>
+                </h3>
+                <p className="text-[11px] text-[#68638C]">
+                  Mensagens exibidas exclusivamente na página /patota em formato de balões do WhatsApp.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setPatotaCMS({
+                    ...patotaCMS,
+                    whatsappTestimonials: [
+                      ...patotaCMS.whatsappTestimonials,
+                      {
+                        id: `wa-patota-${Date.now()}`,
+                        text: 'Novo depoimento da Patota Astral...',
+                        time: '10:00',
+                        reaction: '❤️'
+                      }
+                    ]
+                  })
+                }
+                className="py-2 px-3.5 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold uppercase flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Adicionar Depoimento</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {patotaCMS.whatsappTestimonials.map((msg, idx) => (
+                <div key={msg.id} className="rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold uppercase text-emerald-700">Balão #{idx + 1}</span>
+                      <input
+                        type="text"
+                        value={msg.time}
+                        onChange={(e) => {
+                          const next = [...patotaCMS.whatsappTestimonials];
+                          next[idx] = { ...msg, time: e.target.value };
+                          setPatotaCMS({ ...patotaCMS, whatsappTestimonials: next });
+                        }}
+                        className="w-16 bg-white border border-[#DCD6CC] rounded px-1.5 py-0.5 text-[11px] text-center"
+                        title="Horário"
+                      />
+                      <input
+                        type="text"
+                        value={msg.reaction || ''}
+                        onChange={(e) => {
+                          const next = [...patotaCMS.whatsappTestimonials];
+                          next[idx] = { ...msg, reaction: e.target.value };
+                          setPatotaCMS({ ...patotaCMS, whatsappTestimonials: next });
+                        }}
+                        placeholder="Emoji"
+                        className="w-12 bg-white border border-[#DCD6CC] rounded px-1.5 py-0.5 text-[11px] text-center"
+                        title="Emoji de reação"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPatotaCMS({
+                          ...patotaCMS,
+                          whatsappTestimonials: patotaCMS.whatsappTestimonials.filter((x) => x.id !== msg.id)
+                        })
+                      }
+                      className="p-1 text-red-500 hover:text-red-700 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={msg.text}
+                    onChange={(e) => {
+                      const next = [...patotaCMS.whatsappTestimonials];
+                      next[idx] = { ...msg, text: e.target.value };
+                      setPatotaCMS({ ...patotaCMS, whatsappTestimonials: next });
+                    }}
+                    className="w-full bg-white border border-[#DCD6CC] rounded-lg p-2 text-[#22205A]"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          ABA 5: BÚSSOLAS (servicos_cms/bussola <-> /bussola)
+          ========================================================================= */}
+      {activeTab === 'serv_bussola' && (
+        <div className="space-y-4 text-xs">
+          <div>
+            <h3 className="font-heading text-base font-bold text-[#22205A] flex items-center gap-2">
+              <Compass className="h-4 w-4 text-[#D99426]" />
+              <span>Catálogo Oficial da Linha Bússola ({bussolaCMS.catalog.length} produtos — Compra Única)</span>
+            </h3>
+            <p className="text-xs text-[#68638C]">
+              Todas as alterações feitas aqui (preços, subtítulos, descrições e listas de aprendizados) refletem imediatamente na página /bussola.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {bussolaCMS.catalog.map((bus, idx) => (
+              <div key={bus.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs">
+                <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-2">
+                  <span className="text-[10px] text-[#D99426] font-bold uppercase">{bus.tag}</span>
+                  <span className="font-mono font-bold text-[#22205A]">{formatBRL(bus.price)}</span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="col-span-2 space-y-1">
+                    <label className="font-bold text-[#68638C]">Nome da Bússola</label>
+                    <input
+                      type="text"
+                      value={bus.name}
+                      onChange={(e) => {
+                        const next = [...bussolaCMS.catalog];
+                        next[idx] = { ...bus, name: e.target.value };
+                        setBussolaCMS({ ...bussolaCMS, catalog: next });
+                      }}
+                      className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-[#68638C]">Valor (R$)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={bus.price}
+                      onChange={(e) => {
+                        const next = [...bussolaCMS.catalog];
+                        next[idx] = { ...bus, price: parseFloat(e.target.value) || 0 };
+                        setBussolaCMS({ ...bussolaCMS, catalog: next });
+                      }}
+                      className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2 py-1.5 font-bold text-[#D99426]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-[#68638C]">Subtítulo</label>
+                  <textarea
+                    rows={2}
+                    value={bus.subtitle}
+                    onChange={(e) => {
+                      const next = [...bussolaCMS.catalog];
+                      next[idx] = { ...bus, subtitle: e.target.value };
+                      setBussolaCMS({ ...bussolaCMS, catalog: next });
+                    }}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-[#68638C]">Descrição</label>
+                  <label className="font-bold text-[#68638C]">Descrição Principal</label>
                   <textarea
-                    rows={2}
+                    rows={3}
                     value={bus.description}
                     onChange={(e) => {
-                      const copy = [...bussolasList];
-                      copy[idx].description = e.target.value;
-                      setBussolasList(copy);
+                      const next = [...bussolaCMS.catalog];
+                      next[idx] = { ...bus, description: e.target.value };
+                      setBussolaCMS({ ...bussolaCMS, catalog: next });
                     }}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-xs text-[#554F70]"
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-[#68638C]">O que a pessoa descobre (1 por linha)</label>
+                  <textarea
+                    rows={5}
+                    value={bus.learnings.join('\n')}
+                    onChange={(e) => {
+                      const next = [...bussolaCMS.catalog];
+                      next[idx] = {
+                        ...bus,
+                        learnings: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean)
+                      };
+                      setBussolaCMS({ ...bussolaCMS, catalog: next });
+                    }}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 text-[#554F70]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-[#68638C]">Frase de Fechamento</label>
+                  <textarea
+                    rows={2}
+                    value={bus.closing}
+                    onChange={(e) => {
+                      const next = [...bussolaCMS.catalog];
+                      next[idx] = { ...bus, closing: e.target.value };
+                      setBussolaCMS({ ...bussolaCMS, catalog: next });
+                    }}
+                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg p-2 italic text-[#554F70]"
                   />
                 </div>
               </div>
@@ -856,11 +1946,11 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       )}
 
       {/* =========================================================================
-          ABA 6: LOJINHA E FRETE (COM SELETOR EXCLUSIVO DE MODALIDADE E TABELA DE UF)
+          ABA 6: LOJINHA E FRETE (produtos_lojinha <-> /lojinha)
           ========================================================================= */}
       {activeTab === 'serv_lojinha' && (
         <div className="space-y-6">
-          {/* CONFIGURAÇÃO EXCLUSIVA DE FRETE */}
+          {/* Política de Frete */}
           <div className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-5">
             <div className="flex items-center gap-2 border-b border-[#F0EBE1] pb-3">
               <Truck className="h-5 w-5 text-[#D99426]" />
@@ -874,9 +1964,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
               </div>
             </div>
 
-            {/* SELETOR EXCLUSIVO: FIXO x KM x ESTADO */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Opção 1: Frete Fixo */}
               <div
                 onClick={() => setShippingConfig({ ...shippingConfig, shippingType: 'fixo' })}
                 className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
@@ -907,7 +1995,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                 </div>
               </div>
 
-              {/* Opção 2: Frete por Distância */}
               <div
                 onClick={() => setShippingConfig({ ...shippingConfig, shippingType: 'km' })}
                 className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
@@ -939,7 +2026,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                 </div>
               </div>
 
-              {/* Opção 3: Frete por Estado */}
               <div
                 onClick={() => setShippingConfig({ ...shippingConfig, shippingType: 'estado' })}
                 className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
@@ -967,10 +2053,9 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
               </div>
             </div>
 
-            {/* TABELA DINÂMICA DE ESTADOS (QUANDO ESTADO ESTÁ ATIVO) */}
             {shippingConfig.shippingType === 'estado' && (
               <div className="bg-[#FAF8F5] p-4 rounded-xl border border-[#EAE5DC] space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="font-bold text-xs text-[#22205A] uppercase tracking-wider">
                     Tabela Individual de Frete por Estado (UF)
                   </h4>
@@ -993,7 +2078,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                     <button
                       type="button"
                       onClick={handleAddStateRate}
-                      className="py-1 px-3 bg-[#22205A] text-[#F0B55E] rounded-lg text-xs font-bold uppercase"
+                      className="py-1 px-3 bg-[#22205A] text-[#F0B55E] rounded-lg text-xs font-bold uppercase cursor-pointer"
                     >
                       + Adicionar
                     </button>
@@ -1010,7 +2095,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                       <button
                         type="button"
                         onClick={() => handleRemoveStateRate(uf)}
-                        className="text-red-400 hover:text-red-600 text-xs"
+                        className="text-red-400 hover:text-red-600 text-xs cursor-pointer"
                       >
                         ✕
                       </button>
@@ -1020,29 +2105,22 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
               </div>
             )}
 
-            {/* Isenção de Frete & Botão Salvar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-[#F0EBE1]">
               <div className="flex items-center gap-2 text-xs text-[#554F70]">
                 <span>Frete Grátis em compras acima de: R$</span>
                 <input
                   type="number"
                   value={shippingConfig.freeShippingAbove}
-                  onChange={(e) => setShippingConfig({ ...shippingConfig, freeShippingAbove: parseFloat(e.target.value) || 0 })}
+                  onChange={(e) =>
+                    setShippingConfig({ ...shippingConfig, freeShippingAbove: parseFloat(e.target.value) || 0 })
+                  }
                   className="w-24 bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2 py-1 text-[#22205A] font-bold text-xs"
                 />
               </div>
-
-              <button
-                type="button"
-                onClick={handleSaveShipping}
-                className="py-2.5 px-6 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase tracking-wider shadow-xs hover:bg-[#1B1948] transition-all cursor-pointer"
-              >
-                Salvar Política de Frete
-              </button>
             </div>
           </div>
 
-          {/* PRODUTOS & COLEÇÕES DA LOJINHA (BANCO DE DADOS: produtos_lojinha) */}
+          {/* Produtos & Coleções da Lojinha */}
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
               <div>
@@ -1051,7 +2129,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                   <span>Produtos &amp; Coleções na Lojinha ({lojinhaProducts.length})</span>
                 </h4>
                 <p className="text-xs text-[#68638C]">
-                  Coleção Firestore: <code className="bg-[#FAF8F5] px-1.5 py-0.5 rounded text-[#22205A] font-mono">produtos_lojinha</code> &bull; Cadastre produtos ativos ou arquivados/inativos (ex: Coleção de Pijamas).
+                  Coleção Firestore: <code className="bg-[#FAF8F5] px-1.5 py-0.5 rounded font-mono">produtos_lojinha</code> &bull; Cadastre produtos ativos ou arquivados/inativos (ex: Coleção de Pijamas).
                 </p>
               </div>
 
@@ -1075,7 +2153,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
               </div>
             </div>
 
-            {/* Filtros por Coleção e Status */}
             {(() => {
               const collections = Array.from(
                 new Set(lojinhaProducts.map((p) => p.collectionName).filter(Boolean))
@@ -1144,9 +2221,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                                 <span className="text-[10px] text-[#D99426] font-bold uppercase">{p.collectionName || 'SEM COLEÇÃO'}</span>
                                 <span
                                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                    isActive
-                                      ? 'bg-emerald-100 text-emerald-800'
-                                      : 'bg-slate-200 text-slate-700'
+                                    isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
                                   }`}
                                 >
                                   {isActive ? p.statusBadge || 'Ativo' : 'Inativo / Encerrado'}
@@ -1160,17 +2235,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                           <p className="text-xs text-[#554F70] leading-relaxed line-clamp-3">
                             {p.description || 'Sem descrição cadastrada.'}
                           </p>
-
-                          {p.boxItems && p.boxItems.length > 0 && (
-                            <div className="bg-[#FAF8F5] p-3 rounded-xl border border-[#EAE5DC] space-y-1">
-                              <span className="text-[10px] font-bold uppercase text-[#22205A]">Detalhes / Itens inclusos:</span>
-                              <ul className="text-[11px] text-[#554F70] space-y-0.5 list-disc list-inside">
-                                {p.boxItems.slice(0, 4).map((item, idx) => (
-                                  <li key={idx}>{item}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
 
                           <div className="pt-3 border-t border-[#F0EBE1] flex items-center justify-between gap-2">
                             <button
@@ -1218,7 +2282,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         </div>
       )}
 
-      {/* MODAL: CRIAR / EDITAR PRODUTO DA LOJINHA (FIRESTORE: produtos_lojinha) */}
+      {/* MODAL: CRIAR / EDITAR PRODUTO DA LOJINHA */}
       {isLojinhaModalOpen && editingLojinhaProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
           <div className="bg-white border border-[#E5E0D8] rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -1276,7 +2340,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                       setEditingLojinhaProduct({
                         ...editingLojinhaProduct,
                         price: val,
-                        priceFormatted: `R$ ${val.toFixed(2).replace('.', ',')}`
+                        priceFormatted: formatBRL(val)
                       });
                     }}
                     className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 font-bold"
@@ -1330,7 +2394,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                 <label className="font-bold text-[#22205A]">Descrição do Produto</label>
                 <textarea
                   rows={3}
-                  placeholder="Descreva o produto, tecido, proposta ou história da parceria..."
                   value={editingLojinhaProduct.description}
                   onChange={(e) => setEditingLojinhaProduct({ ...editingLojinhaProduct, description: e.target.value })}
                   className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-3"
@@ -1341,7 +2404,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                 <label className="font-bold text-[#22205A]">Itens / Especificações (1 por linha)</label>
                 <textarea
                   rows={3}
-                  placeholder="Ex: 100% algodão egípcio&#10;Estampa exclusiva Casa 6&#10;Edição limitada"
                   value={(editingLojinhaProduct.boxItems || []).join('\n')}
                   onChange={(e) =>
                     setEditingLojinhaProduct({
@@ -1366,176 +2428,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                   className="px-5 py-2.5 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase tracking-wider cursor-pointer"
                 >
                   Salvar na Lojinha
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: CRIAR / EDITAR PALESTRA */}
-      {isPalestraModalOpen && editingPalestra && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white border border-[#E5E0D8] rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-3">
-              <h3 className="font-heading text-base font-bold text-[#22205A]">
-                {editingPalestra.id.startsWith('palestra_') ? 'Nova Palestra' : 'Editar Palestra'}
-              </h3>
-              <button onClick={() => setIsPalestraModalOpen(false)} className="text-[#68638C]">✕</button>
-            </div>
-
-            <form onSubmit={handleSavePalestra} className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22205A]">Nome da Empresa *</label>
-                <input
-                  type="text"
-                  required
-                  value={editingPalestra.empresa}
-                  onChange={(e) => setEditingPalestra({ ...editingPalestra, empresa: e.target.value })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#22205A]">Duração</label>
-                  <input
-                    type="text"
-                    value={editingPalestra.duracao}
-                    onChange={(e) => setEditingPalestra({ ...editingPalestra, duracao: e.target.value })}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#22205A]">Logo URL</label>
-                  <input
-                    type="url"
-                    value={editingPalestra.logoUrl}
-                    onChange={(e) => setEditingPalestra({ ...editingPalestra, logoUrl: e.target.value })}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22205A]">Breve Descrição *</label>
-                <textarea
-                  rows={3}
-                  required
-                  value={editingPalestra.descricao}
-                  onChange={(e) => setEditingPalestra({ ...editingPalestra, descricao: e.target.value })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-3 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22205A]">Tópicos Abordados (separados por ponto e vírgula)</label>
-                <input
-                  type="text"
-                  value={editingPalestra.conteudo?.join('; ') || ''}
-                  onChange={(e) => setEditingPalestra({ ...editingPalestra, conteudo: e.target.value.split(';').map(x => x.trim()).filter(Boolean) })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22205A]">Tags de Tema (separadas por vírgula)</label>
-                <input
-                  type="text"
-                  value={editingPalestra.tags?.join(', ') || ''}
-                  onChange={(e) => setEditingPalestra({ ...editingPalestra, tags: e.target.value.split(',').map(x => x.trim()).filter(Boolean) })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#F0EBE1]">
-                <button type="button" onClick={() => setIsPalestraModalOpen(false)} className="px-4 py-2 text-xs text-[#68638C]">
-                  Cancelar
-                </button>
-                <button type="submit" className="px-5 py-2 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase">
-                  Salvar Palestra
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: CRIAR / EDITAR PARCERIA */}
-      {isParceriaModalOpen && editingParceria && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white border border-[#E5E0D8] rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-3">
-              <h3 className="font-heading text-base font-bold text-[#22205A]">
-                {editingParceria.id.startsWith('parceria_') ? 'Nova Parceria' : 'Editar Parceria'}
-              </h3>
-              <button onClick={() => setIsParceriaModalOpen(false)} className="text-[#68638C]">✕</button>
-            </div>
-
-            <form onSubmit={handleSaveParceria} className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22205A]">Nome da Empresa / Parceiro *</label>
-                <input
-                  type="text"
-                  required
-                  value={editingParceria.empresa}
-                  onChange={(e) => setEditingParceria({ ...editingParceria, empresa: e.target.value })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#22205A]">Tipo de Parceria</label>
-                  <select
-                    value={editingParceria.tipo}
-                    onChange={(e) => setEditingParceria({ ...editingParceria, tipo: e.target.value as any })}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs"
-                  >
-                    <option value="Permuta">Permuta</option>
-                    <option value="Publicidade">Publicidade</option>
-                    <option value="Divulgação">Divulgação</option>
-                    <option value="Personalizado">Personalizado</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#22205A]">Logo URL</label>
-                  <input
-                    type="url"
-                    value={editingParceria.logoUrl}
-                    onChange={(e) => setEditingParceria({ ...editingParceria, logoUrl: e.target.value })}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22205A]">Descrição da Parceria *</label>
-                <textarea
-                  rows={3}
-                  required
-                  value={editingParceria.descricao}
-                  onChange={(e) => setEditingParceria({ ...editingParceria, descricao: e.target.value })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-3 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#22205A]">O que a parceria oferece:</label>
-                <textarea
-                  rows={2}
-                  value={editingParceria.oQueOferece}
-                  onChange={(e) => setEditingParceria({ ...editingParceria, oQueOferece: e.target.value })}
-                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl p-3 text-xs"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#F0EBE1]">
-                <button type="button" onClick={() => setIsParceriaModalOpen(false)} className="px-4 py-2 text-xs text-[#68638C]">
-                  Cancelar
-                </button>
-                <button type="submit" className="px-5 py-2 rounded-xl bg-[#22205A] text-[#F0B55E] font-bold text-xs uppercase">
-                  Salvar Parceria
                 </button>
               </div>
             </form>

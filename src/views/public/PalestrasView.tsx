@@ -39,6 +39,11 @@ import {
 } from 'lucide-react';
 import { submitLeadBooking } from '../../services/leads';
 import { BRAND_ASSETS, SITE_CONFIG } from '../../config/site';
+import {
+  DEFAULT_PALESTRAS_CMS,
+  getPalestrasCMS,
+  PalestraEventCaseCMS
+} from '../../services/siteServicesCMS';
 
 interface PalestrasViewProps {
   onOpenBooking: (serviceId?: string) => void;
@@ -321,6 +326,13 @@ const METHODOLOGY_PILLARS = [
 ];
 
 export const PalestrasView: React.FC<PalestrasViewProps> = () => {
+  // Conteúdo sincronizado com o Painel de Controle (servicos_cms/palestras)
+  const [cms, setCms] = useState(DEFAULT_PALESTRAS_CMS);
+
+  useEffect(() => {
+    getPalestrasCMS().then(setCms);
+  }, []);
+
   // Lightbox para as fotos dos mosaicos
   const [lightboxState, setLightboxState] = useState<{
     eventTitle: string;
@@ -384,7 +396,7 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
   };
 
   // Renderizador de Galeria Uniforme (mesma proporção em todas as fotos, zero espaços em branco)
-  const renderEventGallery = (eventCase: EventMosaicCase) => {
+  const renderEventGallery = (eventCase: PalestraEventCaseCMS) => {
     const count = eventCase.photos.length;
 
     const openAt = (photoIndex: number) => {
@@ -454,17 +466,17 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
               <div className="relative z-10 max-w-3xl space-y-5">
                 <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-[#F0B55E]/40 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-[#F5CA75]">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#F0B55E] shrink-0" />
-                  <span>NR-1 &amp; SAÚDE MENTAL • DESENVOLVIMENTO HUMANO NAS EMPRESAS</span>
+                  <span>{cms.heroBadge}</span>
                 </div>
 
                 <h1 className="font-heading text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.12]">
-                  Soluções em{' '}
-                  <span className="text-[#F0B55E]">Desenvolvimento Humano</span>{' '}
-                  para empresas
+                  {cms.heroTitlePrefix}
+                  <span className="text-[#F0B55E]">{cms.heroTitleHighlight}</span>
+                  {cms.heroTitleSuffix}
                 </h1>
 
                 <p className="text-sm sm:text-base lg:text-[17px] text-[#E6E1D8] leading-relaxed font-normal max-w-2xl">
-                  Palestras, vivências e workshops conduzidos por <strong>Bianca Tofoli</strong> para alinhar pessoas, clareza emocional e resultados na vida real — apoiando sua organização na <strong>gestão de riscos psicossociais (NR-1)</strong> com leveza, profundidade e aplicação imediata.
+                  {cms.heroSubtitle}
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
@@ -553,7 +565,7 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
           </RevealOnScroll>
 
           <div className="space-y-7 sm:space-y-9">
-            {RECENT_EVENT_MOSAICS.map((eventCase, eventIdx) => (
+            {cms.events.map((eventCase, eventIdx) => (
               <RevealOnScroll key={eventCase.id} delayMs={eventIdx * 70}>
                 <article className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/80 p-5 sm:p-7 shadow-[0_12px_36px_rgba(43,37,102,0.04)] hover:shadow-[0_18px_46px_rgba(43,37,102,0.08)] transition-all duration-400 space-y-5">
                   {/* Cabeçalho Uniforme do Evento (com Ícone Padronizado) */}
@@ -617,7 +629,7 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
 
           {/* Os 3 Formatos Principais Pré-Moldados */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {READY_FORMATS.map((item, idx) => (
+            {cms.readyFormats.map((item, idx) => (
               <RevealOnScroll key={item.id} delayMs={idx * 80}>
                 <article className="bg-white/95 backdrop-blur-xs rounded-[26px] border border-[#EADBCC]/85 p-6 shadow-[0_12px_32px_rgba(43,37,102,0.05)] hover:shadow-[0_18px_44px_rgba(43,37,102,0.09)] hover:border-[#F0B55E]/70 transition-all duration-300 h-full flex flex-col justify-between space-y-5">
                   <div className="space-y-4">
@@ -719,7 +731,7 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                {ADDITIONAL_THEMES.map((topic) => (
+                {cms.additionalThemes.map((topic) => (
                   <div
                     key={topic.title}
                     className="rounded-2xl bg-[#FAF8F5] border border-[#EADBCC]/75 p-4 space-y-1 hover:border-[#F0B55E]/70 transition-colors"
@@ -753,7 +765,7 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
 
           {/* 6 KPIs Comprovados (Yale, Deloitte, APA, TalentSmart, Gallup, McKinsey) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {PROVEN_KPIS.map((kpi, idx) => (
+            {cms.kpis.map((kpi, idx) => (
               <RevealOnScroll key={kpi.label} delayMs={idx * 50}>
                 <div
                   className={`bg-white/95 rounded-2xl border border-[#EADBCC]/80 border-l-4 ${kpi.accent} p-5 sm:p-6 shadow-[0_8px_24px_rgba(43,37,102,0.04)] h-full flex flex-col justify-between space-y-3`}
@@ -788,10 +800,10 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
                     <span>CONFORMIDADE NR-1</span>
                   </div>
                   <h3 className="font-heading text-2xl font-bold text-white leading-snug">
-                    Gestão de Riscos Psicossociais na prática
+                    {cms.nr1Title}
                   </h3>
                   <p className="text-xs sm:text-[13.5px] text-[#E3DDD2] leading-relaxed">
-                    A atualização da <strong>Norma Regulamentadora NR-1</strong> tornou obrigatório o cuidado ativo com a saúde mental e a prevenção de riscos psicossociais no ambiente de trabalho. Nossas palestras e workshops entregam ações concretas de prevenção ao estresse, autorregulação emocional e segurança psicológica para fortalecer o PGR e o clima organizacional.
+                    {cms.nr1Description}
                   </p>
                 </div>
 
@@ -818,7 +830,7 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {WHEN_TO_OFFER.map((occasion, idx) => (
+                  {cms.whenToOffer.map((occasion, idx) => (
                     <div
                       key={occasion}
                       className={`rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/75 border-l-[3px] px-3.5 py-3 text-xs font-semibold text-[#2B2566] flex items-center ${
@@ -909,25 +921,21 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
                     Bianca Tofoli
                   </h2>
                   <p className="font-heading italic text-sm sm:text-base text-[#423C7B]">
-                    “Posso servir e cuidar através de processos de autoconhecimento.”
+                    “{cms.bioQuote}”
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
-                  {[
-                    { icon: GraduationCap, text: 'Enfermeira — Formada pela UNESP (2012)' },
-                    { icon: Award, text: 'MBA em Gestão de Negócios — FIA' },
-                    { icon: Users, text: '10 Anos atuando em Gestão de Pessoas' },
-                    { icon: Compass, text: 'Astróloga & Facilitadora de Autoconhecimento' }
-                  ].map((cred) => {
-                    const Icon = cred.icon;
+                  {cms.bioCredentials.map((credText, cIdx) => {
+                    const icons = [GraduationCap, Award, Users, Compass];
+                    const Icon = icons[cIdx % icons.length];
                     return (
                       <div
-                        key={cred.text}
+                        key={credText}
                         className="flex items-center gap-2.5 rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/75 px-3.5 py-2.5 text-xs font-semibold text-[#2B2566]"
                       >
                         <Icon className="h-4 w-4 text-[#D99126] shrink-0" />
-                        <span>{cred.text}</span>
+                        <span>{credText}</span>
                       </div>
                     );
                   })}

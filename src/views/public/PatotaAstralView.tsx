@@ -42,6 +42,7 @@ import { BirthData } from '../../types';
 import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoCheckoutModal';
 import { trackAnalyticsEvent } from '../../services/analytics';
 import { lookupCRMContactByEmail } from '../../services/formValidation';
+import { DEFAULT_PATOTA_CMS, getPatotaCMS } from '../../services/siteServicesCMS';
 
 interface PatotaAstralViewProps {
   onOpenBooking?: (serviceId?: string) => void;
@@ -112,162 +113,18 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [lightboxPhoto, setLightboxPhoto] = useState<{ url: string; alt: string } | null>(null);
+  const [cms, setCms] = useState(DEFAULT_PATOTA_CMS);
 
-  // Fotos oficiais dos Encontros Presenciais da Patota Astral
-  const presencialEncounterPhotos = [
-    {
-      id: 'encontro-patota-1',
-      url: 'https://static.wixstatic.com/media/02c8e0_abb743585bc24aa2bedfbb7c761f1aa0~mv2.jpg',
-      alt: 'Encontro Presencial da Patota Astral — Conexões e trocas ao vivo'
-    },
-    {
-      id: 'encontro-patota-2',
-      url: 'https://static.wixstatic.com/media/02c8e0_d333060edce84acd92279127e81158cb~mv2.jpg',
-      alt: 'Encontro Presencial da Patota Astral — Comunidade reunida com Bianca Tofoli'
-    },
-    {
-      id: 'encontro-patota-3',
-      url: 'https://static.wixstatic.com/media/02c8e0_83df575b00f144218f357cbc1d3dd33c~mv2.jpg',
-      alt: 'Encontro Presencial da Patota Astral — Momentos de acolhimento e partilha'
-    },
-    {
-      id: 'encontro-patota-4',
-      url: 'https://static.wixstatic.com/media/02c8e0_1c9f2f72a9244e19920f81df709bfc10~mv2.jpg',
-      alt: 'Encontro Presencial da Patota Astral — Amizades que nascem além da tela'
-    }
-  ];
+  useEffect(() => {
+    getPatotaCMS().then(setCms);
+  }, []);
 
-  // Planos oficiais da Patota: Anual (em destaque), Semestral e Trimestral
-  const plans = [
-    {
-      id: 'anual',
-      name: 'Plano Anual',
-      price: 47.0,
-      priceFormatted: 'R$ 47,00',
-      periodText: 'por mês (renovação anual)',
-      badge: 'R$ 1,50 por dia • Melhor Valor',
-      highlight: true
-    },
-    {
-      id: 'semestral',
-      name: 'Plano Semestral',
-      price: 51.0,
-      priceFormatted: 'R$ 51,00',
-      periodText: 'por mês (renovação semestral)',
-      badge: 'Mais Popular',
-      highlight: false
-    },
-    {
-      id: 'trimestral',
-      name: 'Plano Trimestral',
-      price: 53.0,
-      priceFormatted: 'R$ 53,00',
-      periodText: 'por mês (renovação trimestral)',
-      badge: 'Mais Flexível',
-      highlight: false
-    }
-  ] as const;
-
+  // Dados oficiais sincronizados ao vivo com o Painel (servicos_cms/patota)
+  const presencialEncounterPhotos = cms.encounterPhotos;
+  const plans = cms.plans;
   const currentPlan = plans.find((p) => p.id === selectedPlan) || plans[0];
-
-  // Benefícios exclusivos da Patota com ícones 3D (estilo emoji) e fundo transparente
-  const benefits = [
-    {
-      icon3d: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Crystal%20ball/3D/crystal_ball_3d.png',
-      title: 'Previsões Diárias no WhatsApp',
-      desc: 'Áudios matinais com os trânsitos da Lua, aspectos do céu e orientações práticas para seu dia.'
-    },
-    {
-      icon3d: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Tear-off%20calendar/3D/tear-off_calendar_3d.png',
-      title: 'Encontros Online Mensais',
-      desc: 'Sessões ao vivo no Google Meet com a Bianca para discutir os ciclos do mês, com gravações salvas.'
-    },
-    {
-      icon3d: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Page%20facing%20up/3D/page_facing_up_3d.png',
-      title: 'Materiais Exclusivos em PDF',
-      desc: 'Rituais de lunação, guias astrológicos e tabelas práticas disponíveis para download.'
-    },
-    {
-      icon3d: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Speech%20balloon/3D/speech_balloon_3d.png',
-      title: 'Espaço para Perguntas',
-      desc: 'Tire suas dúvidas diretamente nos encontros e entenda como as energias celestes se manifestam.'
-    },
-    {
-      icon3d: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Wrapped%20gift/3D/wrapped_gift_3d.png',
-      title: 'Sorteios & Descontos',
-      desc: 'Condições especiais em consultas individuais, na Lojinha e em futuros workshops da Casa 6.'
-    },
-    {
-      icon3d: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Sparkling%20heart/3D/sparkling_heart_3d.png',
-      title: 'Comunidade Acolhedora VIP',
-      desc: 'Um ambiente seguro, sem julgamentos, com pessoas que compartilham da mesma busca por evolução.'
-    }
-  ];
-
-  // Depoimentos reais exclusivos da Patota Astral (transcrição literal dos prints, sem nomes)
-  const patotaWhatsappTestimonials: Array<{
-    id: string;
-    text: string;
-    time: string;
-    reaction?: string;
-    reply?: {
-      text: string;
-      time: string;
-    };
-  }> = [
-    {
-      id: 'wa-patota-1',
-      text: 'A patota astral já faz parte das minhas manhãs. As vezes só consigo ler, outras somente escutar, e de vez em quando leio e escuto a previsão do dia. Mas d uma forma ou outra fico sabendo por lá sobre a da energia do dia e isso dá uma boa consciência do q pode acontecer pra gente já ficar atento e até aproveitar melhor os momentos. Suas explicações tb são muito claras! Amo! 🤍',
-      time: '08:42',
-      reaction: '❤️'
-    },
-    {
-      id: 'wa-patota-2',
-      text: 'A patota astral faz toda a diferença na minha vida! Geralmente ouço/leio a noite ou bem de manhãzinha. As previsões me ajudam a entender melhor os desafios e oportunidades que surgem. É como ter um guia sempre à mão para navegar pelas mudanças e decisões. Obrigada, Bi ❤️',
-      time: '12:03',
-      reaction: '❤️'
-    },
-    {
-      id: 'wa-patota-3',
-      text: 'Mensagem sobre o prazer de participar da Patota diariamente...\n\nNa maior parte dos dias é o primeiro Bom dia que escuto e que só de ouvir já me acolho e me sinto acolhida.\nHoje faz.parte da minha rotina até pra conseguir me organizar e me preparar para o dia ou todo o resto.\nObrigada Patota por existir 💚',
-      time: '09:14',
-      reaction: '❤️'
-    },
-    {
-      id: 'wa-patota-4',
-      text: 'Bianca! Escrevendo aqui pela primeira vez. Faço parte da patota e quero te parabenizar pelo 1 ano e também te agradecer pelo conteúdo maravilhoso e as previsões diárias que tem sido tão importantes p mim. Por um mundo com mais pessoas como vc ❤️✨ obrigada!! Beijos',
-      time: '09:56',
-      reaction: '❤️',
-      reply: {
-        text: 'Ahhhhh mto obrigada 🙏',
-        time: '09:58'
-      }
-    },
-    {
-      id: 'wa-patota-5',
-      text: 'É um privilégio fazer parte da sua Patota Astral!\n\nTenho certeza, que não só para mim, mas para todos que fazem parte dessa sua Rede, se sentem acolhidos e ancorados pelos Astros através de suas previsões sempre repleta de verdade, amor e também de acolhimento!',
-      time: '10:28',
-      reaction: '💛'
-    },
-    {
-      id: 'wa-patota-6',
-      text: 'Oii\nSó queria passar pra te agradecer pelos áudios da patota astral!\nFaz muito diferença no dia a dia!!\nAinda mais que fiz a revolução solar com você, então sempre que você comenta algo, corro lá no pdf pra ler mais sobre\n\nE é incrível a conexão né?',
-      time: '11:19',
-      reaction: '❤️'
-    },
-    {
-      id: 'wa-patota-7',
-      text: 'Sua patota é um cristal Biiii! Amo fazer parte dela 🩷💎',
-      time: '14:07',
-      reaction: '❤️'
-    },
-    {
-      id: 'wa-patota-8',
-      text: 'Durante as etapas do processo eu me apegava muito a suas dicas, ouvi seus áudios lá na patota astral, sempre me lembrava das suas recomendações pra seguir vibrando alto, pra ter mais compaixão com meus sentimentos em determinados períodos e enfim',
-      time: '18:45',
-      reaction: '🤍'
-    }
-  ];
+  const benefits = cms.benefits;
+  const patotaWhatsappTestimonials = cms.whatsappTestimonials;
 
   // 8 Perguntas e Respostas do Site Antigo
   const faqs = [
@@ -369,7 +226,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
 
             <div className="space-y-2">
               <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-[#2B2566] tracking-tight">
-                Astrologia Diária por Assinatura
+                {cms.heroTitle}
               </h1>
 
               {/* Linha-Ponto do Brand Guide */}
@@ -381,7 +238,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
 
               {/* Texto em fonte secundária (font-sans) e tamanho menor e suave */}
               <p className="font-sans text-xs sm:text-sm md:text-[15px] text-[#423C7B] max-w-2xl mx-auto font-normal leading-relaxed">
-                "Conecte-se com as energias do céu e viva sua rotina com mais consciência, clareza e harmonia. Seja parte da nossa Patota Astral!"
+                {cms.heroQuote}
               </p>
             </div>
           </div>
@@ -397,20 +254,14 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
                 CONHEÇA A COMUNIDADE
               </span>
               <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#2B2566]">
-                O que é a Patota Astral?
+                {cms.aboutTitle}
               </h2>
             </div>
 
             <div className="space-y-3.5 text-xs sm:text-sm md:text-[15px] text-[#423C7B] leading-relaxed font-normal">
-              <p>
-                A <strong>Patota Astral</strong> é um grupo VIP no WhatsApp, criado por mim, <strong>Bianca Tofoli</strong>, para pessoas que desejam navegar pela vida com mais leveza, integrando a astrologia à sua rotina diária. Esse grupo é perfeito para quem deseja entender melhor o clima do céu, como as energias do dia influenciam nosso humor, decisões, relacionamentos, trabalho e crescimento pessoal.
-              </p>
-              <p>
-                Você receberá diariamente insights astrológicos sobre os trânsitos planetários e a lua do dia, além de orientações práticas sobre como usar essas energias a seu favor para decisões mais assertivas.
-              </p>
-              <p>
-                Além disso, a cada mês, você poderá participar de um <strong>encontro ao vivo comigo</strong>, onde exploraremos temas específicos do momento e seus significados. Teremos espaço para perguntas, orientações e conversas sinceras sobre os aprendizados trazidos pelos astros no mês específico.
-              </p>
+              {cms.aboutParagraphs.map((paragraph, pIdx) => (
+                <p key={pIdx}>{paragraph}</p>
+              ))}
             </div>
 
             <div className="pt-3 border-t border-[#EADBCC]/50 flex justify-center sm:justify-start">
@@ -488,11 +339,11 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
             <div className="relative z-10 max-w-3xl mx-auto text-center space-y-4">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FAF6EE] border border-[#E7DEC9] text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C987F]">
                 <Users className="h-3.5 w-3.5 text-[#F0B55E]" />
-                <span>CONEXÃO ALÉM DA TELA • ENCONTROS PRESENCIAIS</span>
+                <span>{cms.encountersBadge}</span>
               </div>
 
               <h2 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-bold text-[#2B2566] tracking-tight">
-                A Patota também se encontra fora do WhatsApp
+                {cms.encountersTitle}
               </h2>
 
               <div className="flex items-center justify-center gap-3 py-0.5">
@@ -502,12 +353,9 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
               </div>
 
               <div className="space-y-3 text-xs sm:text-sm md:text-[15px] text-[#423C7B] leading-relaxed font-normal">
-                <p>
-                  Mais do que um grupo de mensagens diárias no WhatsApp, a <strong>Patota Astral</strong> é uma comunidade viva de pessoas que caminham juntas. Além da rotina de áudios e encontros online, promovemos <strong>encontros presenciais</strong> pensados para que quem participa da Patota possa se conhecer olho no olho, compartilhar histórias e fortalecer os laços criados no dia a dia.
-                </p>
-                <p>
-                  São momentos cheios de leveza, abraços sinceros, risadas e trocas genuínas — onde a astrologia vira ponto de encontro para novas amizades e conversas que aquecem o coração.
-                </p>
+                {cms.encountersParagraphs.map((paragraph, pIdx) => (
+                  <p key={pIdx}>{paragraph}</p>
+                ))}
               </div>
 
               {/* Destaques Sutis */}
@@ -787,11 +635,11 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
               <div className="absolute top-0 right-1/4 w-60 h-60 bg-[#F0B55E]/10 rounded-full blur-2xl pointer-events-none" />
 
               <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F0B55E] tracking-tight">
-                Apenas R$ 1,50 por dia!
+                {cms.bannerHeadline}
               </h2>
 
               <p className="text-xs sm:text-sm text-[#DAD2C4] max-w-xl mx-auto font-normal">
-                Menos que um cafézinho para ter a orientação astrológica diária da Bianca Tofoli guiando sua rotina, suas decisões e suas relações.
+                {cms.bannerSubtitle}
               </p>
             </div>
 
