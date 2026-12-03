@@ -1,17 +1,16 @@
 /**
  * @license
  * Casa 6 — Bianca Tofoli
- * Visão Pública: /palestras (Palestras & Workshops Corporativos)
- * 
- * Atualizações de Arquitetura & Design:
- * - Destaque prioritário para a Norma Regulamentadora NR-1 e Saúde Mental Ocupacional (Portaria MTE nº 1.419/2024 e Lei nº 14.831/2024).
- * - Visual clean inspirado no estilo da Lojinha, com boxes elegantes para cada palestra realizada por Bianca Tofoli.
- * - Integração com a coleção 'palestras_portfolio' no banco de dados (Firestore).
- * - Coluna lateral fixa à esquerda com Impacto Mensurável (KPIs de Yale, Deloitte, Gallup) e Temas Especializados.
- * - Vídeos removidos conforme solicitação.
- * - Logos das empresas atendidas integrados no topo como prova social.
- * - Banner final "Vamos montar um evento para sua empresa?" conectado a um formulário corporativo completo.
- * - Direcionamento automático para o WhatsApp oficial com a proposta pré-formatada.
+ * Visão Pública: /palestras (Palestras, Vivências & Workshops Corporativos)
+ *
+ * Estrutura Comercial & Editorial B2B:
+ * 1. Banner Hero: Desenvolvimento Humano nas Empresas & Conformidade NR-1 + Logos de Clientes
+ * 2. Principais Palestras e Eventos Realizados (Mosaico Fotográfico Orgânico + Lightbox)
+ * 3. Palestras & Workshops Pré-Moldados (3 formatos principais) + Temas Personalizáveis
+ * 4. Dados Técnicos & Impacto Mensurável (KPIs Yale, Deloitte, APA, TalentSmart, Gallup, McKinsey),
+ *    NR-1, Quando Oferecer e Pilares do Estilo Bianca Tofoli
+ * 5. Apresentação Resumida de Bianca Tofoli
+ * 6. Formulário de Contratação Corporativa (CRM + WhatsApp)
  */
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -21,22 +20,25 @@ import {
   Clock,
   Sparkles,
   ArrowRight,
-  TrendingUp,
-  HeartPulse,
   Users,
-  Award,
-  Building,
-  Mail,
-  Send,
+  Building2,
   MessageCircle,
-  HelpCircle,
   Briefcase,
-  Check
+  Heart,
+  Brain,
+  Star,
+  Laptop,
+  SlidersHorizontal,
+  CalendarCheck,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  GraduationCap,
+  Award,
+  Compass
 } from 'lucide-react';
-import { PalestraItem } from '../../types';
-import { getPalestrasPortfolio } from '../../services/corporateService';
 import { submitLeadBooking } from '../../services/leads';
-import { SITE_CONFIG } from '../../config/site';
+import { BRAND_ASSETS, SITE_CONFIG } from '../../config/site';
 
 interface PalestrasViewProps {
   onOpenBooking: (serviceId?: string) => void;
@@ -60,7 +62,7 @@ const RevealOnScroll: React.FC<{
           }
         });
       },
-      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
     );
 
     const current = domRef.current;
@@ -75,10 +77,10 @@ const RevealOnScroll: React.FC<{
     <div
       ref={domRef}
       style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-1000 ease-out transform ${
+      className={`transition-all duration-900 ease-out transform ${
         isVisible
           ? 'opacity-100 translate-y-0 scale-100'
-          : 'opacity-0 translate-y-10 scale-[0.99]'
+          : 'opacity-0 translate-y-8 scale-[0.99]'
       } ${className}`}
     >
       {children}
@@ -86,36 +88,243 @@ const RevealOnScroll: React.FC<{
   );
 };
 
-// Logos de Clientes Atendidos por Bianca Tofoli
+// Logos de Marcas Parceiras e Empresas Atendidas
 const CLIENT_LOGOS = [
   { name: 'SulAmérica Saúde', url: 'https://static.wixstatic.com/media/02c8e0_9faeeab290534345a6aaa65fddb10d0f~mv2.png' },
   { name: 'Grupo Fleury', url: 'https://static.wixstatic.com/media/02c8e0_aaf906445da54658b1fa405f95a96e77~mv2.png' },
   { name: 'a+ Medicina Diagnóstica', url: 'https://static.wixstatic.com/media/02c8e0_368973d7ca9543d88d89379497662314~mv2.png' },
+  { name: 'Hermes Pardini', url: 'https://static.wixstatic.com/media/02c8e0_0b8081b7c7c14335b43abbc6a3653930~mv2.png' },
   { name: 'Florescer', url: 'https://static.wixstatic.com/media/02c8e0_8af738fb419e424887681c32ca6a68a4~mv2.png' },
   { name: 'Cravo', url: 'https://static.wixstatic.com/media/02c8e0_deeebd7d569e49648f10569a657b530c~mv2.png' },
-  { name: 'Hermes Pardini', url: 'https://static.wixstatic.com/media/02c8e0_0b8081b7c7c14335b43abbc6a3653930~mv2.png' },
   { name: 'Clínica Nossa Senhora das Graças', url: 'https://static.wixstatic.com/media/02c8e0_79bd2eb0deaf49888df17c53599c26a6~mv2.png' }
 ];
 
-// Métricas de Impacto Mensurável (Fontes Internacionais)
-const MEASURABLE_METRICS = [
-  { stat: '2x', title: 'Decisões sob Pressão', desc: 'Clareza analítica em ambientes de alta tensão.', source: 'Yale Center' },
-  { stat: '+56%', title: 'Foco & Performance', desc: 'Redução drástica de afastamentos por desgaste.', source: 'Deloitte' },
-  { stat: '-30%', title: 'Ansiedade & Estresse', desc: 'Regulação respiratória e ancoragem imediata.', source: 'APA' },
-  { stat: '-Turnover', title: 'Retenção de Talentos', desc: 'Segurança psicológica reduz desligamentos.', source: 'Gallup' }
+// Principais Palestras e Eventos Recentes (Mosaico Orgânico de Fotos Reais)
+interface EventMosaicCase {
+  id: string;
+  category: string;
+  title: string;
+  logoUrl?: string;
+  photos: string[];
+}
+
+const RECENT_EVENT_MOSAICS: EventMosaicCase[] = [
+  {
+    id: 'prefeitura-virginia-mg',
+    category: 'PALESTRA • SETOR PÚBLICO',
+    title: 'Prefeitura Virgínia — MG',
+    photos: [
+      'https://static.wixstatic.com/media/02c8e0_1f01cdecf2da4d7eac053556570eb16b~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_8fb7a13b82824283b77bec7af959f02a~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_1aee80e963844afa87ebbf79c2429e2f~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_764fa1e63260474890cb4e6f0edb7fe8~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_6ff99201c5af46dab5d4e38359271ac8~mv2.jpg'
+    ]
+  },
+  {
+    id: 'laboratorio-hermes-pardini',
+    category: 'PALESTRA CORPORATIVA',
+    title: 'Laboratório Hermes Pardini',
+    logoUrl: 'https://static.wixstatic.com/media/02c8e0_0b8081b7c7c14335b43abbc6a3653930~mv2.png',
+    photos: [
+      'https://static.wixstatic.com/media/02c8e0_33a7ffae8b2146bb8010f3736842a672~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_d3159e855e264a4890772b9990ce45cd~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_339ccf3bee154838af5f6ef818a3b4bd~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_826ba73e4bd641a0869c3967a12b5f55~mv2.jpg'
+    ]
+  },
+  {
+    id: 'laboratorio-amais',
+    category: 'PALESTRA CORPORATIVA',
+    title: 'Laboratório a+',
+    logoUrl: 'https://static.wixstatic.com/media/02c8e0_368973d7ca9543d88d89379497662314~mv2.png',
+    photos: [
+      'https://static.wixstatic.com/media/02c8e0_586eec23db054c2aab85ed1059da028d~mv2.jpeg',
+      'https://static.wixstatic.com/media/02c8e0_e5140550d36a4c47a8ffe70a9bf877d0~mv2.jpeg',
+      'https://static.wixstatic.com/media/02c8e0_18ebe8ad437f4e68ae449cddb1d99729~mv2.jpeg',
+      'https://static.wixstatic.com/media/02c8e0_a3244a40903b434199b974d66c95e56c~mv2.jpeg'
+    ]
+  },
+  {
+    id: 'vivencia-personalizada',
+    category: 'EVENTO SOB MEDIDA',
+    title: 'Vivência Personalizada',
+    photos: [
+      'https://static.wixstatic.com/media/02c8e0_52b04367cbc24a7395a276e2a45765d4~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_0d06d38508b84be984180bb28bca7e6~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_e08601306b76494286c59895a002e9da~mv2.jpg'
+    ]
+  }
 ];
 
-// Temas Especializados Adicionais
-const CORPORATE_TOPICS = [
-  { tag: 'COMUNICAÇÃO', title: 'A Imagem que Comunica', desc: 'Postura não-verbal e credibilidade nas relações de trabalho.' },
-  { tag: 'LIDERANÇA', title: 'Coragem em Si', desc: 'Vencendo a síndrome da impostora e autossabotagem em cargos de gestão.' },
-  { tag: 'PROPÓSITO', title: 'Propósito x Vocação', desc: 'Integrando talentos individuais com as metas estratégicas da empresa.' },
-  { tag: 'EQUILÍBRIO', title: 'Autorregulação em Pressão', desc: 'Ferramentas práticas de respiração para manter o centro em crises.' }
+// 3 Palestras e Workshops Pré-Moldados (Versão Resumida e Direta)
+const READY_FORMATS = [
+  {
+    id: 'waap',
+    badge: 'WORKSHOP IMERSIVO',
+    title: 'WAAP: Workshop Astrológico de Autoconhecimento Profissional',
+    iconUrl: 'https://static.wixstatic.com/media/02c8e0_427896bbb9fc41d19b341c27b8911c11~mv2.png',
+    duration: '06 Horas',
+    summary:
+      'Imersão completa no autoconhecimento aplicado ao ambiente profissional, explorando o perfil de cada colaborador para potencializar talentos, comunicação e sinergia de equipe.',
+    highlights: [
+      'Compreensão de talentos inatos e desafios individuais',
+      'Uso prático dos pontos fortes para elevar a performance',
+      'Identificação e equilíbrio de padrões comportamentais',
+      'Dinâmicas interativas que fortalecem a conexão do time'
+    ],
+    formTheme: 'WAAP: Workshop Astrológico de Autoconhecimento Profissional'
+  },
+  {
+    id: 'respirar-acalma',
+    badge: 'PALESTRA & PRÁTICA • NR-1',
+    title: 'RESPIRAR (a) CALMA',
+    iconUrl: 'https://static.wixstatic.com/media/02c8e0_1c8cc4414b974a1fa7953b603e066b2b~mv2.png',
+    duration: 'Até 02 Horas',
+    summary:
+      'Encontro prático voltado à gestão do estresse e da ansiedade no trabalho. Combina respiração consciente, relaxamento e mindfulness para gerar equilíbrio emocional em cenários de pressão.',
+    highlights: [
+      'Impacto do estresse e da ansiedade na performance diária',
+      'Estratégias de calma e clareza mental sob alta pressão',
+      'Exercícios simples de respiração para regulação imediata',
+      'Caminhos práticos para um ambiente de trabalho mais leve'
+    ],
+    formTheme: 'RESPIRAR (a) CALMA'
+  },
+  {
+    id: 'autoconhecimento-cuidado',
+    badge: 'PALESTRA CORPORATIVA • NR-1',
+    title: 'AUTOCONHECIMENTO: Uma ferramenta de cuidado para si e para o outro',
+    iconUrl: 'https://static.wixstatic.com/media/02c8e0_7e64906fe5664ee29a2dad07d76d8c7a~mv2.png',
+    duration: 'Até 02 Horas',
+    summary:
+      'Jornada reflexiva e aplicável sobre como compreender as próprias emoções eleva a qualidade das relações interpessoais, fortalece a empatia e sustenta um clima organizacional saudável.',
+    highlights: [
+      'Papel do autoconhecimento na maturidade profissional',
+      'Como a consciência emocional melhora a comunicação interna',
+      'Empatia, inteligência emocional e limites saudáveis',
+      'Exercícios práticos para fortalecer interações na equipe'
+    ],
+    formTheme: 'AUTOCONHECIMENTO: Uma ferramenta de cuidado para si e para o outro'
+  }
+];
+
+// Temas Complementares do Catálogo Institucional (Adaptáveis / Personalizáveis)
+const ADDITIONAL_THEMES = [
+  {
+    title: 'A Imagem que Comunica',
+    desc: 'Postura, presença emocional e autorregulação no cuidado com o outro.'
+  },
+  {
+    title: 'Coragem em Si',
+    desc: 'Consciência sobre ciclos com ferramentas da Teoria U e Segurança Psicológica.'
+  },
+  {
+    title: 'Propósito x Vocação',
+    desc: 'Alinhamento profissional estruturado para sair do piloto automático.'
+  },
+  {
+    title: 'Autorregulação em Alta Pressão',
+    desc: 'Fisiologia do estresse e gatilhos de pausa para evitar o esgotamento.'
+  },
+  {
+    title: 'Comunicação Assertiva sem Ruído',
+    desc: 'Negociação de expectativas e limites profissionais com clareza.'
+  },
+  {
+    title: 'Abordagem Astrológica Corporativa',
+    desc: 'Opcional e adaptável: talentos inatos e vocação como linguagem de direção.'
+  }
+];
+
+// 6 KPIs Comprovados de Impacto em Empresas (Fontes Internacionais — Relatório Casa 6)
+const PROVEN_KPIS = [
+  {
+    stat: '2x',
+    label: 'DECISÕES EFICAZES',
+    desc: 'Profissionais com inteligência emocional tomam decisões 2x mais eficazes sob pressão.',
+    source: 'Yale Center (2019)',
+    accent: 'border-l-[#F0B55E]'
+  },
+  {
+    stat: '+56%',
+    label: 'MELHORA NA PERFORMANCE',
+    desc: 'Colaboradores que sentem inclusão aumentam o desempenho e reduzem 75% dos afastamentos.',
+    source: 'Deloitte (2020)',
+    accent: 'border-l-[#8C987F]'
+  },
+  {
+    stat: '-30%',
+    label: 'REDUÇÃO DA ANSIEDADE',
+    desc: 'Programas de autoconhecimento e mindfulness reduzem o estresse e aumentam o foco.',
+    source: 'APA (2020)',
+    accent: 'border-l-[#2B2566]'
+  },
+  {
+    stat: '58%',
+    label: 'DESEMPENHO PROFISSIONAL',
+    desc: 'A inteligência emocional responde por mais da metade da performance no trabalho.',
+    source: 'TalentSmart (2019)',
+    accent: 'border-l-[#F0B55E]'
+  },
+  {
+    stat: '-Turnover',
+    label: 'RETENÇÃO DE TALENTOS',
+    desc: 'Equipes alinhadas a valores e propósito apresentam redução drástica de rotatividade.',
+    source: 'Gallup (2022)',
+    accent: 'border-l-[#8C987F]'
+  },
+  {
+    stat: '4x',
+    label: 'MAIOR ENGAJAMENTO',
+    desc: 'Funcionários com clareza de propósito são até 4 vezes mais engajados e fiéis.',
+    source: 'McKinsey (2021)',
+    accent: 'border-l-[#2B2566]'
+  }
+];
+
+// 9 Momentos Estratégicos para Contratar
+const WHEN_TO_OFFER = [
+  'Adequação à NR-1',
+  'Setembro Amarelo & Saúde Mental',
+  'Cenários de Turnover alto',
+  'Aprofundamento de Lideranças',
+  'Alinhamento de Cultura & Time',
+  'Team Building para Conexão',
+  'Mês das Mulheres',
+  'Encerramento ou Início de Ano',
+  'Presente do gestor para a equipe'
+];
+
+// 3 Pilares do Estilo Casa 6 / Bianca Tofoli
+const METHODOLOGY_PILLARS = [
+  {
+    icon: Brain,
+    title: 'Conhecimento',
+    desc: 'Fundamentação técnica e ferramentas práticas para tomadas de decisão conscientes no dia a dia corporativo.',
+    accentBg: 'bg-[#FEF7E8] text-[#C4821B]'
+  },
+  {
+    icon: Heart,
+    title: 'Pessoas',
+    desc: 'Foco no indivíduo, sustentação da rotina e autorregulação emocional em equipe com escuta genuína.',
+    accentBg: 'bg-[#EFF3EC] text-[#5B6950]'
+  },
+  {
+    icon: Star,
+    title: 'Autenticidade',
+    desc: 'Alinhamento entre essência e atuação profissional sem ruídos, excessos ou discursos distantes da vida real.',
+    accentBg: 'bg-[#EFEFF8] text-[#2B2566]'
+  }
 ];
 
 export const PalestrasView: React.FC<PalestrasViewProps> = () => {
-  const [palestras, setPalestras] = useState<PalestraItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Lightbox para as fotos dos mosaicos
+  const [lightboxState, setLightboxState] = useState<{
+    eventTitle: string;
+    photos: string[];
+    index: number;
+  } | null>(null);
 
   // Estados do Formulário Corporativo Final
   const [nome, setNome] = useState('');
@@ -128,24 +337,16 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSuccess, setFormSuccess] = useState(false);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const data = await getPalestrasPortfolio();
-        setPalestras(data);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    load();
-  }, []);
-
-  const scrollToFormWithTheme = (themeName: string) => {
-    setTemaSelecionado(themeName);
-    const element = document.getElementById('formulario-evento-corporativo');
+  const scrollToSection = (sectionId: string) => {
+    const element = document.getElementById(sectionId);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
     }
+  };
+
+  const scrollToFormWithTheme = (themeName: string) => {
+    setTemaSelecionado(themeName);
+    scrollToSection('formulario-evento-corporativo');
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -153,7 +354,6 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
     setIsSubmitting(true);
 
     try {
-      // Salva no banco de dados como Lead Corporativo
       await submitLeadBooking(
         {
           firstName: nome,
@@ -168,10 +368,9 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
 
       setFormSuccess(true);
 
-      // Prepara e abre WhatsApp com mensagem formal
-      const msg = `Olá, Bianca! Gostaria de solicitar uma proposta de palestra/evento corporativo para a empresa *${empresa}*.\n\n*Contato:* ${nome} ${sobrenome}\n*Tema Solicitado:* ${temaSelecionado}\n*E-mail:* ${email}\n*WhatsApp:* ${whatsapp}\n*Detalhes do Evento:* ${detalhesEvento || 'Gostaria de alinhar formatos e datas disponíveis.'}`;
+      const msg = `Olá, Bianca! Gostaria de solicitar uma proposta de palestra/evento corporativo para a empresa *${empresa}*.\n\n*Contato:* ${nome} ${sobrenome}\n*Tema/Formato:* ${temaSelecionado}\n*E-mail:* ${email}\n*WhatsApp:* ${whatsapp}\n*Detalhes do Evento:* ${detalhesEvento || 'Gostaria de alinhar formatos, NR-1 e datas disponíveis.'}`;
       const waUrl = `https://wa.me/${SITE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(msg)}`;
-      
+
       setTimeout(() => {
         window.open(waUrl, '_blank');
       }, 500);
@@ -182,183 +381,262 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
     }
   };
 
+  // Renderizador de Mosaico Orgânico adaptado ao número exato de fotos de cada evento (3, 4 ou 5)
+  const renderEventMosaic = (eventCase: EventMosaicCase, eventIdx: number) => {
+    const count = eventCase.photos.length;
+
+    const openAt = (photoIndex: number) => {
+      setLightboxState({
+        eventTitle: eventCase.title,
+        photos: eventCase.photos,
+        index: photoIndex
+      });
+    };
+
+    const PhotoTile = ({
+      src,
+      idx,
+      className = ''
+    }: {
+      src: string;
+      idx: number;
+      className?: string;
+    }) => (
+      <button
+        type="button"
+        onClick={() => openAt(idx)}
+        className={`group relative overflow-hidden rounded-2xl bg-[#EFE9DF] border border-[#E6DEC9]/80 focus:outline-none focus:ring-2 focus:ring-[#F0B55E] cursor-pointer ${className}`}
+        aria-label={`Ampliar foto ${idx + 1} de ${eventCase.title}`}
+      >
+        <img
+          src={src}
+          alt={`${eventCase.title} — registro ${idx + 1}`}
+          loading="lazy"
+          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+        />
+        <div className="absolute inset-0 bg-[#2B2566]/0 group-hover:bg-[#2B2566]/20 transition-colors duration-300" />
+      </button>
+    );
+
+    // Layout de 5 fotos: 1 foto hero à esquerda (2 linhas) + 4 fotos em grid 2x2 à direita
+    if (count === 5) {
+      return (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
+          <PhotoTile
+            src={eventCase.photos[0]}
+            idx={0}
+            className="col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto md:min-h-[340px]"
+          />
+          <PhotoTile src={eventCase.photos[1]} idx={1} className="aspect-[4/3]" />
+          <PhotoTile src={eventCase.photos[2]} idx={2} className="aspect-[4/3]" />
+          <PhotoTile src={eventCase.photos[3]} idx={3} className="aspect-[4/3]" />
+          <PhotoTile src={eventCase.photos[4]} idx={4} className="aspect-[4/3]" />
+        </div>
+      );
+    }
+
+    // Layout de 4 fotos: alterna direção entre eventos para ritmo orgânico de revista
+    if (count === 4) {
+      const reversed = eventIdx % 2 === 0;
+      return (
+        <div className="grid grid-cols-2 md:grid-cols-12 gap-2.5 sm:gap-3">
+          <PhotoTile
+            src={eventCase.photos[0]}
+            idx={0}
+            className={`col-span-2 md:col-span-6 aspect-[16/10] md:aspect-auto md:min-h-[300px] ${
+              reversed ? 'md:order-2' : ''
+            }`}
+          />
+          <div className={`col-span-2 md:col-span-6 grid grid-cols-2 gap-2.5 sm:gap-3 ${reversed ? 'md:order-1' : ''}`}>
+            <PhotoTile src={eventCase.photos[1]} idx={1} className="col-span-2 aspect-[16/8]" />
+            <PhotoTile src={eventCase.photos[2]} idx={2} className="aspect-[4/3]" />
+            <PhotoTile src={eventCase.photos[3]} idx={3} className="aspect-[4/3]" />
+          </div>
+        </div>
+      );
+    }
+
+    // Layout de 3 fotos: 1 foto ampla principal + 2 fotos verticais/empilhadas
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3">
+        <PhotoTile
+          src={eventCase.photos[0]}
+          idx={0}
+          className="sm:col-span-7 aspect-[16/11] sm:aspect-auto sm:min-h-[310px]"
+        />
+        <div className="sm:col-span-5 grid grid-cols-2 sm:grid-cols-1 gap-2.5 sm:gap-3">
+          <PhotoTile src={eventCase.photos[1]} idx={1} className="aspect-[4/3] sm:aspect-[16/10]" />
+          <PhotoTile src={eventCase.photos[2]} idx={2} className="aspect-[4/3] sm:aspect-[16/10]" />
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="bg-[#FAF8F5] text-[#2B2566] min-h-screen py-10 sm:py-16 px-4 sm:px-6 lg:px-8 font-sans overflow-hidden relative">
-      
-      {/* Elementos Decorativos Efémeros Celestes */}
+    <div className="bg-[#FAF8F5] text-[#2B2566] min-h-screen py-8 sm:py-14 px-4 sm:px-6 lg:px-8 font-sans overflow-hidden relative">
+      {/* Elementos Decorativos Sutis */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
-        <div className="absolute top-20 right-[-80px] w-96 h-96 rounded-full border border-[#F0B55E]/15 opacity-40 animate-celestial-orbit-slow" />
-        <div className="absolute top-1/3 left-[-120px] w-[500px] h-[500px] rounded-full border border-[#8C987F]/10 opacity-50 animate-celestial-orbit-reverse" />
-        <div className="absolute top-36 left-12 text-[#F0B55E]/40 text-xs animate-pulse">✦</div>
-        <div className="absolute bottom-48 right-1/4 text-[#8C987F]/30 text-[10px]">★</div>
+        <div className="absolute top-20 right-[-90px] w-96 h-96 rounded-full border border-[#F0B55E]/15 opacity-40 animate-celestial-orbit-slow" />
+        <div className="absolute top-1/3 left-[-120px] w-[520px] h-[520px] rounded-full border border-[#8C987F]/10 opacity-45 animate-celestial-orbit-reverse" />
       </div>
 
-      <div className="mx-auto max-w-6xl space-y-12 sm:space-y-16 relative z-10">
-
+      <div className="mx-auto max-w-6xl space-y-14 sm:space-y-20 relative z-10">
         {/* =========================================================================
-            1. CABEÇALHO PORTFÓLIO DE PALESTRAS + LOGOS DE EMPRESAS ATENDIDAS
+            1. BANNER HERO CHAMATIVO (NR-1 & DESENVOLVIMENTO HUMANO) + LOGOS
             ========================================================================= */}
-        <RevealOnScroll delayMs={50}>
-          <div className="space-y-8 text-center">
-            <div className="max-w-3xl mx-auto space-y-3">
-              <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#8C987F] block">
-                PORTFÓLIO DE PALESTRAS &amp; WORKSHOPS
-              </span>
-              <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-[#2B2566] tracking-tight">
-                Palestras
-              </h1>
+        <RevealOnScroll delayMs={40}>
+          <section className="space-y-8">
+            <div className="relative rounded-[32px] bg-gradient-to-br from-[#231D54] via-[#2B2566] to-[#372F7A] text-white p-7 sm:p-12 lg:p-14 shadow-[0_24px_60px_rgba(43,37,102,0.22)] border border-[#F0B55E]/25 overflow-hidden">
+              {/* Órbita Dourada Inspirada na Apresentação Institucional */}
+              <div className="absolute -top-24 -right-24 w-80 h-80 sm:w-[420px] sm:h-[420px] rounded-full border border-[#F0B55E]/35 pointer-events-none" />
+              <div className="absolute top-8 right-10 w-44 h-44 sm:w-56 sm:h-56 rounded-full bg-white/[0.05] pointer-events-none" />
+              <div className="absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-[#F0B55E]/10 blur-3xl pointer-events-none" />
 
-              {/* Linha Divisória de Marca */}
-              <div className="flex items-center justify-center gap-3 py-1">
-                <span className="w-12 h-px bg-[#2B2566]/20" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[#F0B55E]" />
-                <span className="w-20 h-px bg-[#2B2566]/20" />
-              </div>
+              <div className="relative z-10 max-w-3xl space-y-5">
+                <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-[#F0B55E]/40 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-[#F5CA75]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#F0B55E] shrink-0" />
+                  <span>NR-1 &amp; SAÚDE MENTAL • DESENVOLVIMENTO HUMANO NAS EMPRESAS</span>
+                </div>
 
-              <p className="text-sm sm:text-base text-[#423C7B] leading-relaxed font-normal max-w-2xl mx-auto">
-                Conheça as palestras e encontros conduzidos por <strong>Bianca Tofoli</strong> para empresas, lideranças e eventos — unindo saúde mental, autoconhecimento e inteligência emocional de forma leve e prática.
-              </p>
+                <h1 className="font-heading text-3xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.12]">
+                  Soluções em{' '}
+                  <span className="text-[#F0B55E]">Desenvolvimento Humano</span>{' '}
+                  para empresas
+                </h1>
 
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => scrollToFormWithTheme('Palestra Corporativa')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer"
-                >
-                  <span>Solicitar uma Palestra</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+                <p className="text-sm sm:text-base lg:text-[17px] text-[#E6E1D8] leading-relaxed font-normal max-w-2xl">
+                  Palestras, vivências e workshops conduzidos por <strong>Bianca Tofoli</strong> para alinhar pessoas, clareza emocional e resultados na vida real — apoiando sua organização na <strong>gestão de riscos psicossociais (NR-1)</strong> com leveza, profundidade e aplicação imediata.
+                </p>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => scrollToFormWithTheme('Saúde Mental & Conformidade NR-1')}
+                    className="px-7 py-3.5 rounded-full bg-[#F0B55E] hover:bg-[#e5a84c] text-[#2B2566] font-extrabold text-xs sm:text-[13px] uppercase tracking-wider shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Solicitar Proposta Corporativa</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('secao-formatos-palestras')}
+                    className="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/15 text-white border border-white/25 font-bold text-xs sm:text-[13px] uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Ver Temas &amp; Formatos</span>
+                  </button>
+                </div>
+
+                {/* 4 Diferenciais Diretos de Entrega (Como Trabalhamos) */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-5 border-t border-white/15">
+                  {[
+                    { icon: ShieldCheck, label: 'Alinhado à NR-1' },
+                    { icon: Laptop, label: 'Presencial ou Online' },
+                    { icon: Clock, label: 'Tempo Flexível' },
+                    { icon: SlidersHorizontal, label: '100% Personalizável' }
+                  ].map((item, idx) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.07] border border-white/10 text-xs font-medium text-[#F5EFE6]"
+                      >
+                        <Icon className="h-3.5 w-3.5 text-[#F0B55E] shrink-0" />
+                        <span>{item.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            {/* Logos das Empresas Atendidas */}
-            <div className="pt-6 border-t border-[#EADBCC]/60 space-y-4">
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C987F] block">
-                EMPRESAS QUE JÁ RECEBERAM A BIANCA TOFOLI
+            {/* Faixa de Marcas Parceiras & Empresas Atendidas */}
+            <div className="bg-white/90 backdrop-blur-xs rounded-2xl border border-[#EADBCC]/80 px-6 py-5 shadow-[0_6px_24px_rgba(43,37,102,0.03)] space-y-3.5 text-center">
+              <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8C987F] block">
+                MARCAS E INSTITUIÇÕES QUE JÁ RECEBERAM BIANCA TOFOLI
               </span>
-
-              <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10 lg:gap-12 pt-1">
-                {CLIENT_LOGOS.map((client, idx) => (
+              <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10">
+                {CLIENT_LOGOS.map((client) => (
                   <div
-                    key={idx}
-                    className="h-10 sm:h-12 flex items-center justify-center transition-all duration-300 hover:scale-105"
+                    key={client.name}
+                    className="h-9 sm:h-11 flex items-center justify-center transition-transform duration-300 hover:scale-105"
                     title={client.name}
                   >
                     <img
                       src={client.url}
                       alt={client.name}
-                      className="max-h-8 sm:max-h-10 w-auto object-contain filter drop-shadow-xs"
+                      className="max-h-8 sm:max-h-10 w-auto object-contain"
                       loading="lazy"
                     />
                   </div>
                 ))}
               </div>
             </div>
-          </div>
+          </section>
         </RevealOnScroll>
 
         {/* =========================================================================
-            2. PORTFÓLIO DE CASES DE PALESTRAS RECENTES (FOTOS + EXPLICAÇÃO)
+            2. PRINCIPAIS PALESTRAS & EVENTOS REALIZADOS (MOSAICO ORGÂNICO)
             ========================================================================= */}
-        <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-[#EADBCC]/60 pb-3 gap-2">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F] block">
-                PRINCIPAIS CASES RECENTES
+        <section className="space-y-8">
+          <RevealOnScroll delayMs={60}>
+            <div className="text-center max-w-2xl mx-auto space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#8C987F] block">
+                REGISTROS REAIS • ÚLTIMOS EVENTOS
               </span>
-              <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#2B2566]">
-                Últimas Palestras Realizadas
+              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#2B2566] tracking-tight">
+                Principais Palestras &amp; Vivências Realizadas
               </h2>
+              <p className="text-xs sm:text-sm text-[#423C7B]">
+                Encontros presenciais e corporativos conduzidos no último ano. Clique em qualquer registro para ampliar.
+              </p>
             </div>
-            <span className="text-xs text-[#8C987F] font-semibold">
-              {palestras.length} {palestras.length === 1 ? 'case publicado' : 'cases publicados'}
-            </span>
-          </div>
+          </RevealOnScroll>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-            {palestras.map((palestra, pIdx) => (
-              <RevealOnScroll key={palestra.id || pIdx} delayMs={pIdx * 80}>
-                <article className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/80 shadow-[0_14px_36px_rgba(43,37,102,0.04)] hover:shadow-[0_20px_48px_rgba(43,37,102,0.08)] transition-all duration-500 overflow-hidden h-full flex flex-col">
-                  {/* Foto Principal da Palestra */}
-                  <div className="relative w-full aspect-16/10 overflow-hidden bg-[#F4EFE6] border-b border-[#EADBCC]/60 group">
-                    <img
-                      src={palestra.fotos[0] || 'https://static.wixstatic.com/media/02c8e0_fe08bedd21184bf390fb985cae10f64f~mv2.jpeg'}
-                      alt={`Palestra na empresa ${palestra.empresa}`}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      loading="lazy"
-                    />
-                    {palestra.duracao && (
-                      <div className="absolute top-3 left-3 bg-[#2B2566]/90 backdrop-blur-xs text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5">
-                        <Clock className="h-3 w-3 text-[#F0B55E]" />
-                        <span>{palestra.duracao}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Mini Galeria se houver fotos extras */}
-                  {palestra.fotos.length > 1 && (
-                    <div className="grid grid-cols-3 gap-1.5 px-6 pt-4">
-                      {palestra.fotos.slice(1, 4).map((thumb, tIdx) => (
-                        <div key={tIdx} className="aspect-video rounded-lg overflow-hidden border border-[#EADBCC]/60 bg-black/5">
-                          <img src={thumb} alt={`Registro ${tIdx + 2} — ${palestra.empresa}`} className="w-full h-full object-cover" loading="lazy" />
+          <div className="space-y-7 sm:space-y-9">
+            {RECENT_EVENT_MOSAICS.map((eventCase, eventIdx) => (
+              <RevealOnScroll key={eventCase.id} delayMs={eventIdx * 70}>
+                <article className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/80 p-5 sm:p-7 shadow-[0_12px_36px_rgba(43,37,102,0.04)] hover:shadow-[0_18px_46px_rgba(43,37,102,0.08)] transition-all duration-400 space-y-5">
+                  {/* Cabeçalho Orgânico do Evento */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EFE8DC]">
+                    <div className="flex items-center gap-3.5">
+                      {eventCase.logoUrl ? (
+                        <div className="h-10 px-3 rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/70 flex items-center justify-center shrink-0">
+                          <img
+                            src={eventCase.logoUrl}
+                            alt={eventCase.title}
+                            className="max-h-7 w-auto object-contain"
+                            loading="lazy"
+                          />
                         </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Conteúdo do Case */}
-                  <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                    <div className="space-y-3">
-                      {palestra.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {palestra.tags.map((tag, tagIdx) => (
-                            <span
-                              key={tagIdx}
-                              className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FAF8F5] text-[#8C987F] border border-[#EADBCC]"
-                            >
-                              #{tag}
-                            </span>
-                          ))}
+                      ) : (
+                        <div className="w-10 h-10 rounded-xl bg-[#FAF6EE] border border-[#E7DEC9] flex items-center justify-center shrink-0">
+                          <Building2 className="h-5 w-5 text-[#D99B38]" />
                         </div>
                       )}
 
-                      <div className="flex items-center gap-3">
-                        {palestra.logoUrl && (
-                          <img src={palestra.logoUrl} alt={palestra.empresa} className="h-7 w-auto object-contain" />
-                        )}
-                        <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#2B2566] flex items-center gap-2">
-                          {!palestra.logoUrl && <Building className="h-5 w-5 text-[#F0B55E] shrink-0" />}
-                          <span>{palestra.empresa}</span>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C987F] block">
+                          {eventCase.category}
+                        </span>
+                        <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#2B2566] leading-tight">
+                          {eventCase.title}
                         </h3>
                       </div>
-
-                      <p className="text-xs sm:text-sm text-[#423C7B] leading-relaxed">
-                        {palestra.descricao}
-                      </p>
-
-                      {palestra.conteudo.length > 0 && (
-                        <ul className="space-y-1.5 pt-2 border-t border-[#EADBCC]/50 text-xs text-[#534D6B]">
-                          {palestra.conteudo.map((item, cIdx) => (
-                            <li key={cIdx} className="flex items-start gap-2">
-                              <CheckCircle2 className="h-3.5 w-3.5 text-[#8C987F] shrink-0 mt-0.5" />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
                     </div>
 
-                    <div className="pt-3 border-t border-[#EADBCC]/50">
-                      <button
-                        type="button"
-                        onClick={() => scrollToFormWithTheme(`${palestra.empresa} — ${palestra.tags[0] || 'Palestra Corporativa'}`)}
-                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider shadow-xs transition-all cursor-pointer"
-                      >
-                        <span>Quero uma palestra como essa</span>
-                        <ArrowRight className="h-4 w-4 text-[#F0B55E]" />
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => scrollToFormWithTheme(`Formato inspirado em: ${eventCase.title}`)}
+                      className="text-[11px] font-bold uppercase tracking-wider text-[#2B2566] hover:text-[#B87314] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FAF8F5] hover:bg-[#FEF6E6] border border-[#EADBCC] transition-colors cursor-pointer"
+                    >
+                      <span>Levar para minha empresa</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
                   </div>
+
+                  {/* Mosaico Fotográfico Orgânico */}
+                  {renderEventMosaic(eventCase, eventIdx)}
                 </article>
               </RevealOnScroll>
             ))}
@@ -366,37 +644,373 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
         </section>
 
         {/* =========================================================================
-            3. BANNER CHAMATIVO & FORMULÁRIO FINAL CORPORATIVO
+            3. FORMATOS PRÉ-MOLDADOS (3 PALESTRAS) + PERSONALIZAÇÃO SOB MEDIDA
             ========================================================================= */}
-        <RevealOnScroll delayMs={150}>
-          <div id="formulario-evento-corporativo" className="space-y-8 pt-6">
-            
-            {/* Banner Chamativo: Vamos montar um evento para sua empresa? */}
-            <div className="bg-gradient-to-r from-[#2B2566] via-[#382D78] to-[#2B2566] text-white rounded-3xl p-8 sm:p-12 text-center space-y-3 shadow-2xl border border-[#F0B55E]/30 relative overflow-hidden">
+        <section id="secao-formatos-palestras" className="space-y-8 scroll-mt-24">
+          <RevealOnScroll delayMs={60}>
+            <div className="text-center max-w-3xl mx-auto space-y-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#8C987F] block">
+                CATÁLOGO DE PALESTRAS &amp; WORKSHOPS
+              </span>
+              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#2B2566] tracking-tight">
+                Formatos Prontos ou 100% Personalizados
+              </h2>
+              <p className="text-xs sm:text-sm sm:leading-relaxed text-[#423C7B] max-w-2xl mx-auto">
+                Escolha um dos três formatos já estruturados por Bianca Tofoli ou adapte o conteúdo, a duração e a abordagem às metas de <strong>desenvolvimento humano</strong> e <strong>conformidade NR-1</strong> da sua empresa.
+              </p>
+            </div>
+          </RevealOnScroll>
+
+          {/* Os 3 Formatos Principais Pré-Moldados */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {READY_FORMATS.map((item, idx) => (
+              <RevealOnScroll key={item.id} delayMs={idx * 80}>
+                <article className="bg-white/95 backdrop-blur-xs rounded-[26px] border border-[#EADBCC]/85 p-6 shadow-[0_12px_32px_rgba(43,37,102,0.05)] hover:shadow-[0_18px_44px_rgba(43,37,102,0.09)] hover:border-[#F0B55E]/70 transition-all duration-300 h-full flex flex-col justify-between space-y-5">
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-3.5">
+                      <img
+                        src={item.iconUrl}
+                        alt={item.title}
+                        className="w-14 h-14 object-contain shrink-0 drop-shadow-xs"
+                        loading="lazy"
+                      />
+                      <div className="space-y-1">
+                        <span className="inline-block text-[9.5px] font-bold uppercase tracking-[0.18em] px-2.5 py-0.5 rounded-full bg-[#FAF6EE] text-[#8C987F] border border-[#E7DEC9]">
+                          {item.badge}
+                        </span>
+                        <h3 className="font-heading text-lg font-bold text-[#2B2566] leading-snug">
+                          {item.title}
+                        </h3>
+                      </div>
+                    </div>
+
+                    <p className="text-xs sm:text-[13px] text-[#423C7B] leading-relaxed">
+                      {item.summary}
+                    </p>
+
+                    <div className="pt-3 border-t border-[#EFE8DC] space-y-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#2B2566] block">
+                        Principais pontos abordados
+                      </span>
+                      <ul className="space-y-1.5">
+                        {item.highlights.map((bullet, bIdx) => (
+                          <li key={bIdx} className="flex items-start gap-2 text-xs text-[#534D6B]">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#8C987F] shrink-0 mt-0.5" />
+                            <span>{bullet}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 pt-3 border-t border-[#EFE8DC]">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/70 px-3 py-2">
+                        <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#8C987F] block">
+                          Tempo
+                        </span>
+                        <span className="text-xs font-bold text-[#2B2566]">{item.duration}</span>
+                      </div>
+                      <div className="rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/70 px-3 py-2">
+                        <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#8C987F] block">
+                          Valor
+                        </span>
+                        <span className="text-xs font-bold text-[#2B2566]">Sob Consulta</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => scrollToFormWithTheme(item.formTheme)}
+                      className="w-full py-3 px-4 rounded-full bg-[#F0B55E] hover:bg-[#e3a649] text-[#2B2566] font-extrabold text-[11px] uppercase tracking-wider shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <span>Consultar Disponibilidade</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </article>
+              </RevealOnScroll>
+            ))}
+          </div>
+
+          {/* Bloco de Temas Complementares + Evento 100% Personalizado */}
+          <RevealOnScroll delayMs={120}>
+            <div className="bg-white/95 rounded-[28px] border border-[#EADBCC]/80 p-6 sm:p-8 shadow-[0_12px_32px_rgba(43,37,102,0.04)] space-y-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#EFE8DC]">
+                <div className="flex items-center gap-4">
+                  <img
+                    src="https://static.wixstatic.com/media/02c8e0_b033d99920454a7e90dd46c0059ac290~mv2.png"
+                    alt="Formato Personalizado"
+                    className="w-12 h-12 object-contain shrink-0"
+                    loading="lazy"
+                  />
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D99126] block">
+                      OUTROS TEMAS &amp; DESENHO SOB MEDIDA
+                    </span>
+                    <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#2B2566]">
+                      Personalizamos para a realidade da sua equipe
+                    </h3>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => scrollToFormWithTheme('Personalizado (Sob Medida para a Empresa)')}
+                  className="shrink-0 px-5 py-2.5 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider shadow-sm transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Montar Formato Sob Medida</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {ADDITIONAL_THEMES.map((topic) => (
+                  <div
+                    key={topic.title}
+                    className="rounded-2xl bg-[#FAF8F5] border border-[#EADBCC]/75 p-4 space-y-1 hover:border-[#F0B55E]/70 transition-colors"
+                  >
+                    <h4 className="font-heading text-sm font-bold text-[#2B2566]">{topic.title}</h4>
+                    <p className="text-xs text-[#534D6B] leading-relaxed">{topic.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </RevealOnScroll>
+        </section>
+
+        {/* =========================================================================
+            4. DADOS TÉCNICOS, KPIs, NR-1 & ESTILO DA BIANCA
+            ========================================================================= */}
+        <section className="space-y-8">
+          <RevealOnScroll delayMs={60}>
+            <div className="text-center max-w-3xl mx-auto space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#8C987F] block">
+                IMPACTO MENSURÁVEL • DADOS &amp; NR-1
+              </span>
+              <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#2B2566] tracking-tight">
+                Por que investir em Desenvolvimento Humano na sua empresa?
+              </h2>
+              <p className="text-xs sm:text-sm text-[#423C7B] max-w-2xl mx-auto">
+                Cuidar da saúde emocional e da clareza das equipes não é apenas bem-estar: gera resultados concretos em performance, retenção e segurança jurídica frente à <strong>NR-1</strong>.
+              </p>
+            </div>
+          </RevealOnScroll>
+
+          {/* 6 KPIs Comprovados (Yale, Deloitte, APA, TalentSmart, Gallup, McKinsey) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {PROVEN_KPIS.map((kpi, idx) => (
+              <RevealOnScroll key={kpi.label} delayMs={idx * 50}>
+                <div
+                  className={`bg-white/95 rounded-2xl border border-[#EADBCC]/80 border-l-4 ${kpi.accent} p-5 sm:p-6 shadow-[0_8px_24px_rgba(43,37,102,0.04)] h-full flex flex-col justify-between space-y-3`}
+                >
+                  <div className="space-y-2">
+                    <span className="font-heading text-3xl sm:text-4xl font-extrabold text-[#2B2566] block tracking-tight">
+                      {kpi.stat}
+                    </span>
+                    <span className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#8C987F] block">
+                      {kpi.label}
+                    </span>
+                    <p className="text-xs sm:text-[13px] text-[#423C7B] leading-relaxed">
+                      {kpi.desc}
+                    </p>
+                  </div>
+                  <span className="text-[10.5px] font-semibold text-[#7D7699] pt-2 border-t border-[#F0EAE0] block">
+                    Fonte: {kpi.source}
+                  </span>
+                </div>
+              </RevealOnScroll>
+            ))}
+          </div>
+
+          {/* Bloco NR-1 + Quando Oferecer na Sua Empresa */}
+          <RevealOnScroll delayMs={100}>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Destaque NR-1 */}
+              <div className="lg:col-span-5 rounded-[26px] bg-gradient-to-br from-[#2B2566] to-[#3A3180] text-white p-6 sm:p-7 shadow-lg border border-[#F0B55E]/30 flex flex-col justify-between space-y-5">
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F0B55E]/15 border border-[#F0B55E]/40 text-[10px] font-bold uppercase tracking-[0.2em] text-[#F5CA75]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#F0B55E]" />
+                    <span>CONFORMIDADE NR-1</span>
+                  </div>
+                  <h3 className="font-heading text-2xl font-bold text-white leading-snug">
+                    Gestão de Riscos Psicossociais na prática
+                  </h3>
+                  <p className="text-xs sm:text-[13.5px] text-[#E3DDD2] leading-relaxed">
+                    A atualização da <strong>Norma Regulamentadora NR-1</strong> tornou obrigatório o cuidado ativo com a saúde mental e a prevenção de riscos psicossociais no ambiente de trabalho. Nossas palestras e workshops entregam ações concretas de prevenção ao estresse, autorregulação emocional e segurança psicológica para fortalecer o PGR e o clima organizacional.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => scrollToFormWithTheme('Saúde Mental & Conformidade NR-1')}
+                  className="w-full py-3 px-4 rounded-full bg-[#F0B55E] hover:bg-[#e5a84c] text-[#2B2566] font-extrabold text-xs uppercase tracking-wider transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>Alinhar ação à NR-1</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {/* Quando Oferecer na Sua Empresa (9 Oportunidades do PDF) */}
+              <div className="lg:col-span-7 bg-white/95 rounded-[26px] border border-[#EADBCC]/80 p-6 sm:p-7 shadow-[0_10px_28px_rgba(43,37,102,0.04)] flex flex-col justify-between space-y-5">
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8C987F] flex items-center gap-1.5">
+                    <CalendarCheck className="h-3.5 w-3.5 text-[#F0B55E]" />
+                    <span>OPORTUNIDADES DE ATUAÇÃO</span>
+                  </span>
+                  <h3 className="font-heading text-xl sm:text-2xl font-bold text-[#2B2566]">
+                    Quando oferecer na sua empresa
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {WHEN_TO_OFFER.map((occasion, idx) => (
+                    <div
+                      key={occasion}
+                      className={`rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/75 border-l-[3px] px-3.5 py-3 text-xs font-semibold text-[#2B2566] flex items-center ${
+                        idx % 3 === 0
+                          ? 'border-l-[#F0B55E]'
+                          : idx % 3 === 1
+                          ? 'border-l-[#8C987F]'
+                          : 'border-l-[#2B2566]'
+                      }`}
+                    >
+                      {occasion}
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-[11.5px] text-[#534D6B] pt-2 border-t border-[#EFE8DC]">
+                  Formatos adaptáveis para <strong>SIPAT</strong>, convenções, encontros de liderança, semanas de saúde mental e programas anuais de bem-estar.
+                </p>
+              </div>
+            </div>
+          </RevealOnScroll>
+
+          {/* 3 Pilares do Estilo da Bianca / Compromisso Casa 6 */}
+          <RevealOnScroll delayMs={120}>
+            <div className="bg-white/95 rounded-[28px] border border-[#EADBCC]/80 p-6 sm:p-8 shadow-[0_12px_32px_rgba(43,37,102,0.04)] space-y-6">
+              <div className="text-center max-w-2xl mx-auto space-y-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8C987F] block">
+                  O ESTILO BIANCA TOFOLI • METODOLOGIA CASA 6
+                </span>
+                <h3 className="font-heading text-2xl sm:text-3xl font-bold text-[#2B2566]">
+                  Leveza, embasamento e clareza para a vida real
+                </h3>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {METHODOLOGY_PILLARS.map((pillar) => {
+                  const Icon = pillar.icon;
+                  return (
+                    <div
+                      key={pillar.title}
+                      className="rounded-2xl bg-[#FAF8F5] border border-[#EADBCC]/70 p-5 text-center space-y-2.5"
+                    >
+                      <div
+                        className={`w-11 h-11 rounded-full ${pillar.accentBg} mx-auto flex items-center justify-center`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h4 className="font-heading text-base font-bold uppercase tracking-wide text-[#2B2566]">
+                        {pillar.title}
+                      </h4>
+                      <p className="text-xs sm:text-[13px] text-[#423C7B] leading-relaxed">
+                        {pillar.desc}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </RevealOnScroll>
+        </section>
+
+        {/* =========================================================================
+            5. APRESENTAÇÃO RESUMIDA DE BIANCA TOFOLI
+            ========================================================================= */}
+        <RevealOnScroll delayMs={80}>
+          <section className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/80 p-6 sm:p-9 shadow-[0_14px_38px_rgba(43,37,102,0.05)]">
+            <div className="flex flex-col md:flex-row items-center gap-7 md:gap-10">
+              {/* Foto Oficial */}
+              <div className="shrink-0">
+                <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full overflow-hidden border-2 border-[#F0B55E] p-1.5 bg-white shadow-lg ring-4 ring-[#F0B55E]/15">
+                  <img
+                    src={BRAND_ASSETS.biancaPhoto}
+                    alt="Bianca Tofoli — Palestrante e Fundadora da Casa 6"
+                    className="w-full h-full object-cover rounded-full"
+                    style={{ objectPosition: '50% 15%' }}
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+
+              {/* Bio Resumida e Credenciais Corporativas */}
+              <div className="flex-1 space-y-4 text-center md:text-left">
+                <div className="space-y-1">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8C987F] block">
+                    QUEM CONDUZ • TRAJETÓRIA &amp; CREDENCIAIS
+                  </span>
+                  <h2 className="font-heading text-2xl sm:text-3xl font-bold text-[#2B2566]">
+                    Bianca Tofoli
+                  </h2>
+                  <p className="font-heading italic text-sm sm:text-base text-[#423C7B]">
+                    “Posso servir e cuidar através de processos de autoconhecimento.”
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
+                  {[
+                    { icon: GraduationCap, text: 'Enfermeira — Formada pela UNESP (2012)' },
+                    { icon: Award, text: 'MBA em Gestão de Negócios — FIA' },
+                    { icon: Users, text: '10 Anos atuando em Gestão de Pessoas' },
+                    { icon: Compass, text: 'Astróloga & Facilitadora de Autoconhecimento' }
+                  ].map((cred) => {
+                    const Icon = cred.icon;
+                    return (
+                      <div
+                        key={cred.text}
+                        className="flex items-center gap-2.5 rounded-xl bg-[#FAF8F5] border border-[#EADBCC]/75 px-3.5 py-2.5 text-xs font-semibold text-[#2B2566]"
+                      >
+                        <Icon className="h-4 w-4 text-[#D99126] shrink-0" />
+                        <span>{cred.text}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+        </RevealOnScroll>
+
+        {/* =========================================================================
+            6. BANNER FINAL & FORMULÁRIO DE CONTRATAÇÃO CORPORATIVA
+            ========================================================================= */}
+        <RevealOnScroll delayMs={100}>
+          <section id="formulario-evento-corporativo" className="space-y-7 pt-2 scroll-mt-24">
+            <div className="bg-gradient-to-r from-[#2B2566] via-[#382D78] to-[#2B2566] text-white rounded-3xl p-8 sm:p-11 text-center space-y-3 shadow-2xl border border-[#F0B55E]/30 relative overflow-hidden">
               <div className="absolute top-0 right-1/4 w-80 h-80 bg-[#F0B55E]/10 rounded-full blur-3xl pointer-events-none" />
 
               <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#F0B55E] block">
-                SOLUÇÃO INSTITUCIONAL SOB MEDIDA
+                CONTRATE PARA SUA EMPRESA OU EVENTO
               </span>
 
               <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F0B55E] tracking-tight">
-                Vamos montar um evento para sua empresa?
+                Vamos montar um evento para sua equipe?
               </h2>
 
               <p className="text-xs sm:text-sm md:text-base text-[#DAD2C4] max-w-2xl mx-auto font-normal leading-relaxed">
-                Seja para a <strong>Semana da SIPAT</strong>, <strong>Setembro Amarelo</strong>, <strong>Convenções de Liderança</strong> ou <strong>Encontros de Bem-Estar</strong>, estruturamos uma experiência memorável que dialoga diretamente com as metas do seu time e com a conformidade da <strong>NR-1</strong>.
+                Envie os detalhes do seu evento ou necessidade em <strong>NR-1</strong> e desenvolvimento humano. Retornamos com proposta personalizada, formatos e disponibilidade de agenda.
               </p>
             </div>
 
-            {/* Container do Formulário Corporativo */}
-            <div className="bg-white/95 backdrop-blur-xs rounded-[28px] sm:rounded-3xl border border-[#EADBCC]/70 p-6 sm:p-10 shadow-[0_16px_40px_rgba(43,37,102,0.04)] max-w-3xl mx-auto space-y-6">
-              
+            <div className="bg-white/95 backdrop-blur-xs rounded-[28px] sm:rounded-3xl border border-[#EADBCC]/80 p-6 sm:p-10 shadow-[0_16px_40px_rgba(43,37,102,0.05)] max-w-3xl mx-auto space-y-6">
               <div className="text-center space-y-1">
                 <h3 className="font-heading text-2xl font-bold text-[#2B2566]">
                   Solicite uma Proposta Corporativa
                 </h3>
                 <p className="text-xs text-[#534D6B]">
-                  Preencha os dados abaixo. Nossa equipe entrará em contato via WhatsApp com os formatos e disponibilidade.
+                  Preencha abaixo para receber os formatos, investimento e datas disponíveis diretamente no WhatsApp.
                 </p>
               </div>
 
@@ -407,10 +1021,12 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
                     Solicitação Encaminhada com Sucesso!
                   </h4>
                   <p className="text-xs text-green-800 max-w-md mx-auto">
-                    Redirecionando para a conversa no WhatsApp da Bianca Tofoli com sua proposta preenchida. Caso a janela não tenha aberto automaticamente, clique no botão abaixo:
+                    Redirecionando para o WhatsApp da Bianca Tofoli com sua solicitação pronta. Se preferir, clique abaixo:
                   </p>
                   <a
-                    href={`https://wa.me/${SITE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(`Olá, Bianca! Gostaria de uma proposta corporativa para a empresa ${empresa}.`)}`}
+                    href={`https://wa.me/${SITE_CONFIG.whatsappNumberRaw}?text=${encodeURIComponent(
+                      `Olá, Bianca! Gostaria de uma proposta corporativa para a empresa ${empresa} (${temaSelecionado}).`
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 rounded-full bg-[#25D366] text-white px-6 py-3 text-xs font-bold uppercase tracking-wider shadow-md hover:bg-[#20ba5a]"
@@ -448,7 +1064,7 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1">
-                      <label className="text-xs font-bold text-[#2B2566]">Empresa em que trabalha *</label>
+                      <label className="text-xs font-bold text-[#2B2566]">Empresa / Instituição *</label>
                       <input
                         type="text"
                         required
@@ -484,26 +1100,54 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#2B2566]">Tema do Evento *</label>
+                    <label className="text-xs font-bold text-[#2B2566]">Tema ou Formato de Interesse *</label>
                     <select
                       value={temaSelecionado}
                       onChange={(e) => setTemaSelecionado(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl border border-[#DAD2C4] bg-[#FAF8F5] text-xs text-[#2B2566] focus:outline-none focus:border-[#F0B55E] focus:bg-white cursor-pointer"
                     >
-                      <option value="Saúde Mental & Conformidade NR-1">Saúde Mental & Conformidade NR-1 (Prevenção e Bem-estar)</option>
-                      <option value="Inteligência Emocional & Decisões sob Pressão">Inteligência Emocional & Decisões sob Pressão</option>
-                      <option value="Comunicação sem Ruído & Segurança Psicológica">Comunicação sem Ruído & Segurança Psicológica</option>
-                      <option value="Liderança Feminina & Síndrome da Impostora">Liderança Feminina & Síndrome da Impostora</option>
-                      <option value="Propósito x Vocação nas Empresas">Propósito x Vocação nas Empresas</option>
-                      <option value="Personalizado">Personalizado (Outro tema sob medida)</option>
+                      <option value="Saúde Mental & Conformidade NR-1">
+                        Saúde Mental &amp; Conformidade NR-1 (Prevenção e Riscos Psicossociais)
+                      </option>
+                      <option value="WAAP: Workshop Astrológico de Autoconhecimento Profissional">
+                        WAAP: Workshop Astrológico de Autoconhecimento Profissional (06h)
+                      </option>
+                      <option value="RESPIRAR (a) CALMA">
+                        RESPIRAR (a) CALMA — Gestão do Estresse e Ansiedade (até 02h)
+                      </option>
+                      <option value="AUTOCONHECIMENTO: Uma ferramenta de cuidado para si e para o outro">
+                        AUTOCONHECIMENTO: Ferramenta de Cuidado para Si e para o Outro (até 02h)
+                      </option>
+                      <option value="Comunicação Assertiva & Autorregulação em Alta Pressão">
+                        Comunicação Assertiva &amp; Autorregulação em Alta Pressão
+                      </option>
+                      <option value="Propósito x Vocação & Coragem em Si">
+                        Propósito x Vocação / Coragem em Si
+                      </option>
+                      <option value="Personalizado (Sob Medida para a Empresa)">
+                        Personalizado (Desenho sob medida para o nosso evento)
+                      </option>
+                      {![
+                        'Saúde Mental & Conformidade NR-1',
+                        'WAAP: Workshop Astrológico de Autoconhecimento Profissional',
+                        'RESPIRAR (a) CALMA',
+                        'AUTOCONHECIMENTO: Uma ferramenta de cuidado para si e para o outro',
+                        'Comunicação Assertiva & Autorregulação em Alta Pressão',
+                        'Propósito x Vocação & Coragem em Si',
+                        'Personalizado (Sob Medida para a Empresa)'
+                      ].includes(temaSelecionado) && (
+                        <option value={temaSelecionado}>{temaSelecionado}</option>
+                      )}
                     </select>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#2B2566]">Detalhes do Evento & Informações Adicionais</label>
+                    <label className="text-xs font-bold text-[#2B2566]">
+                      Detalhes do Evento (público, data prevista, presencial ou online)
+                    </label>
                     <textarea
                       rows={3}
-                      placeholder="Conte sobre o perfil do público, data prevista, formato (presencial ou online) e objetivos do encontro..."
+                      placeholder="Conte um pouco sobre o evento, tamanho da equipe, formato desejado e principais objetivos..."
                       value={detalhesEvento}
                       onChange={(e) => setDetalhesEvento(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl border border-[#DAD2C4] bg-[#FAF8F5] text-xs text-[#2B2566] focus:outline-none focus:border-[#F0B55E] focus:bg-white resize-none"
@@ -516,20 +1160,100 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
                       disabled={isSubmitting}
                       className="w-full py-4 px-6 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold text-sm uppercase tracking-wider shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 disabled:opacity-50"
                     >
-                      <MessageCircle className="h-5 w-5 fill-white" />
+                      <Briefcase className="h-4 w-4" />
                       <span>{isSubmitting ? 'ENVIANDO...' : 'SOLICITAR PROPOSTA PARA EMPRESA'}</span>
                       <ArrowRight className="h-4 w-4" />
                     </button>
                   </div>
                 </form>
               )}
+            </div>
+          </section>
+        </RevealOnScroll>
+      </div>
 
+      {/* Lightbox Interativo com Navegação entre Fotos do Evento */}
+      {lightboxState && (
+        <div
+          className="fixed inset-0 z-50 bg-[#1B1740]/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          onClick={() => setLightboxState(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Galeria de fotos — ${lightboxState.eventTitle}`}
+        >
+          <div
+            className="relative max-w-5xl w-full flex flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-full flex items-center justify-between text-white px-1">
+              <div>
+                <p className="font-heading text-base sm:text-lg font-bold">
+                  {lightboxState.eventTitle}
+                </p>
+                <span className="text-xs text-white/70">
+                  Foto {lightboxState.index + 1} de {lightboxState.photos.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxState(null)}
+                aria-label="Fechar galeria"
+                className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
             </div>
 
-          </div>
-        </RevealOnScroll>
+            <div className="relative w-full flex items-center justify-center">
+              {lightboxState.photos.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxState((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            index: (prev.index - 1 + prev.photos.length) % prev.photos.length
+                          }
+                        : null
+                    )
+                  }
+                  aria-label="Foto anterior"
+                  className="absolute left-0 sm:-left-4 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="h-6 w-6" />
+                </button>
+              )}
 
-      </div>
+              <img
+                src={lightboxState.photos[lightboxState.index]}
+                alt={`${lightboxState.eventTitle} — foto ${lightboxState.index + 1}`}
+                className="max-h-[76vh] max-w-full w-auto rounded-2xl shadow-2xl border border-white/15 object-contain"
+              />
+
+              {lightboxState.photos.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxState((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            index: (prev.index + 1) % prev.photos.length
+                          }
+                        : null
+                    )
+                  }
+                  aria-label="Próxima foto"
+                  className="absolute right-0 sm:-right-4 z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="h-6 w-6" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -13,86 +13,91 @@ const LOCAL_STORAGE_PALESTRAS_KEY = 'casa6_palestras_portfolio';
 const LOCAL_STORAGE_PARCERIAS_KEY = 'casa6_parcerias_portfolio';
 
 /**
- * 4 Palestras Realizadas Iniciais Oficiais
+ * 4 Eventos e Palestras Realizadas Oficiais (Portfólio Atualizado)
  */
 export const INITIAL_PALESTRAS: PalestraItem[] = [
   {
-    id: 'palestra-sulamerica',
-    empresa: 'SulAmérica Saúde',
-    logoUrl: 'https://static.wixstatic.com/media/02c8e0_9faeeab290534345a6aaa65fddb10d0f~mv2.png',
+    id: 'palestra-prefeitura-virginia-mg',
+    empresa: 'Prefeitura de Virgínia — MG',
+    logoUrl: '',
     fotos: [
-      'https://static.wixstatic.com/media/02c8e0_fe08bedd21184bf390fb985cae10f64f~mv2.jpeg',
-      'https://static.wixstatic.com/media/02c8e0_a13640d454f24a28aa319aff4da6d884~mv2.jpeg',
-      'https://static.wixstatic.com/media/02c8e0_e81f0acbec8f4d0f81705da0870786e9~mv2.jpeg'
+      'https://static.wixstatic.com/media/02c8e0_1f01cdecf2da4d7eac053556570eb16b~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_8fb7a13b82824283b77bec7af959f02a~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_1aee80e963844afa87ebbf79c2429e2f~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_764fa1e63260474890cb4e6f0edb7fe8~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_6ff99201c5af46dab5d4e38359271ac8~mv2.jpg'
     ],
-    duracao: '1h30',
-    descricao: 'Palestra magna sobre inteligência emocional, regulação da ansiedade e bem-estar para mais de 300 profissionais da área da saúde e corporativo.',
+    duracao: 'Palestra Presencial',
+    descricao: 'Encontro presencial voltado a servidores públicos com foco em autocuidado, inteligência emocional, presença e bem-estar na rotina de trabalho.',
     conteudo: [
-      'Técnicas de respiração e autorregulação em momentos de crise',
-      'Prevenção ativa do estresse ocupacional e burnout em conformidade com a NR-1',
-      'Inteligência emocional nas tomadas de decisão sob pressão'
+      'Autorregulação emocional e gestão do estresse no dia a dia',
+      'Autoconhecimento como ferramenta de cuidado para si e para o outro',
+      'Práticas leves de escuta, presença e fortalecimento de vínculos'
     ],
-    tags: ['Saúde Mental', 'NR-1 & Prevenção', 'Liderança', 'Bem-Estar'],
-    destaque: true,
-    createdAt: '2026-11-18T00:00:00.000Z'
-  },
-  {
-    id: 'palestra-fleury',
-    empresa: 'Grupo Fleury',
-    logoUrl: 'https://static.wixstatic.com/media/02c8e0_aaf906445da54658b1fa405f95a96e77~mv2.png',
-    fotos: [
-      'https://static.wixstatic.com/media/02c8e0_e4f2fc5649194eb98a6447eb737b0c1f~mv2.png',
-      'https://static.wixstatic.com/media/02c8e0_45226c3678894dd28686198467fba683~mv2.png',
-      'https://static.wixstatic.com/media/02c8e0_380e873fc70146d7bb82d2fd025c3753~mv2.jpeg'
-    ],
-    duracao: '2h00',
-    descricao: 'Encontro vivencial sobre comunicação sem ruído, autoconhecimento e conexão interpessoal entre lideranças e equipes multidisciplinares.',
-    conteudo: [
-      'A imagem que comunica: presença e linguagem não-verbal',
-      'Eliminação de ruídos e conflitos interpessoais entre setores',
-      'Construção de segurança psicológica nos times'
-    ],
-    tags: ['Comunicação Sem Ruído', 'Segurança Psicológica', 'Equipes'],
-    destaque: true,
-    createdAt: '2026-11-18T00:00:00.000Z'
-  },
-  {
-    id: 'palestra-amais',
-    empresa: 'a+ Medicina Diagnóstica',
-    logoUrl: 'https://static.wixstatic.com/media/02c8e0_368973d7ca9543d88d89379497662314~mv2.png',
-    fotos: [
-      'https://static.wixstatic.com/media/02c8e0_cf41c479031f420eb8651aebe7d44e9b~mv2.jpeg',
-      'https://static.wixstatic.com/media/02c8e0_451d9f2ed93849988c296896d5c302de~mv2.jpeg',
-      'https://static.wixstatic.com/media/02c8e0_2d5939458116477fb9baac48e5f40050~mv2.jpeg'
-    ],
-    duracao: '1h30',
-    descricao: 'Palestra comemorativa do Mês da Mulher: superação da síndrome da impostora, protagonismo feminino e equilíbrio entre vida pessoal e carreira.',
-    conteudo: [
-      'Coragem em Si: vencendo a autossabotagem e a síndrome da impostora',
-      'Liderança feminina com humanização e assertividade',
-      'Rituais práticos de autocuidado para a rotina corporativa'
-    ],
-    tags: ['Liderança Feminina', 'Autoajuda', 'Autocuidado', 'Protagonismo'],
+    tags: ['Setor Público', 'Saúde Mental', 'NR-1', 'Autoconhecimento'],
     destaque: true,
     createdAt: '2026-11-18T00:00:00.000Z'
   },
   {
     id: 'palestra-hermes-pardini',
-    empresa: 'Hermes Pardini',
+    empresa: 'Laboratório Hermes Pardini',
     logoUrl: 'https://static.wixstatic.com/media/02c8e0_0b8081b7c7c14335b43abbc6a3653930~mv2.png',
     fotos: [
-      'https://static.wixstatic.com/media/02c8e0_45226c3678894dd28686198467fba683~mv2.png',
-      'https://static.wixstatic.com/media/02c8e0_fe08bedd21184bf390fb985cae10f64f~mv2.jpeg'
+      'https://static.wixstatic.com/media/02c8e0_33a7ffae8b2146bb8010f3736842a672~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_d3159e855e264a4890772b9990ce45cd~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_339ccf3bee154838af5f6ef818a3b4bd~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_826ba73e4bd641a0869c3967a12b5f55~mv2.jpg'
     ],
-    duracao: '3h00 (Workshop Imersivo)',
-    descricao: 'Workshop prático com dinâmicas corporativas para alinhamento de propósito individual com os objetivos estratégicos da organização.',
+    duracao: 'Palestra Corporativa',
+    descricao: 'Palestra corporativa para equipes de saúde abordando autorregulação sob pressão, comunicação assertiva e prevenção de riscos psicossociais.',
     conteudo: [
-      'Propósito x Vocação: integrando talentos às metas da empresa',
-      'Gestão humanizada e combate à rotatividade (turnover)',
-      'Plano individual de ação com foco em saúde mental contínua'
+      'Ferramentas práticas para clareza mental em rotinas de alta exigência',
+      'Comunicação sem ruído e segurança psicológica nas equipes',
+      'Saúde mental ocupacional alinhada às diretrizes da NR-1'
     ],
-    tags: ['Propósito & Vocação', 'Retenção de Talentos', 'NR-1', 'Cultura'],
-    destaque: false,
+    tags: ['Saúde & Diagnóstico', 'NR-1', 'Inteligência Emocional'],
+    destaque: true,
+    createdAt: '2026-11-18T00:00:00.000Z'
+  },
+  {
+    id: 'palestra-laboratorio-amais',
+    empresa: 'Laboratório a+',
+    logoUrl: 'https://static.wixstatic.com/media/02c8e0_368973d7ca9543d88d89379497662314~mv2.png',
+    fotos: [
+      'https://static.wixstatic.com/media/02c8e0_586eec23db054c2aab85ed1059da028d~mv2.jpeg',
+      'https://static.wixstatic.com/media/02c8e0_e5140550d36a4c47a8ffe70a9bf877d0~mv2.jpeg',
+      'https://static.wixstatic.com/media/02c8e0_18ebe8ad437f4e68ae449cddb1d99729~mv2.jpeg',
+      'https://static.wixstatic.com/media/02c8e0_a3244a40903b434199b974d66c95e56c~mv2.jpeg'
+    ],
+    duracao: 'Palestra Corporativa',
+    descricao: 'Encontro dedicado ao desenvolvimento humano, equilíbrio emocional e fortalecimento da cultura de cuidado junto aos times do Laboratório a+.',
+    conteudo: [
+      'Presença, respiração consciente e redução da sobrecarga diária',
+      'Integração entre essência pessoal e atuação profissional',
+      'Engajamento, pertencimento e bem-estar no ambiente corporativo'
+    ],
+    tags: ['Grupo Fleury', 'Bem-Estar', 'Cultura Organizacional'],
+    destaque: true,
+    createdAt: '2026-11-18T00:00:00.000Z'
+  },
+  {
+    id: 'evento-vivencia-personalizada',
+    empresa: 'Vivência Personalizada',
+    logoUrl: '',
+    fotos: [
+      'https://static.wixstatic.com/media/02c8e0_52b04367cbc24a7395a276e2a45765d4~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_0d06d38508b84be984180bb28bca7e6~mv2.jpg',
+      'https://static.wixstatic.com/media/02c8e0_e08601306b76494286c59895a002e9da~mv2.jpg'
+    ],
+    duracao: 'Formato Sob Medida',
+    descricao: 'Experiência imersiva construída sob medida para grupos e lideranças, combinando dinâmicas interativas, escuta ativa e ferramentas práticas de autoconhecimento.',
+    conteudo: [
+      'Desenho customizado para o momento e os objetivos do grupo',
+      'Dinâmicas práticas de conexão, pausa consciente e alinhamento',
+      'Aplicável em eventos presenciais, retiros corporativos ou encontros de equipe'
+    ],
+    tags: ['Vivência', 'Sob Medida', 'Team Building'],
+    destaque: true,
     createdAt: '2026-11-18T00:00:00.000Z'
   }
 ];
