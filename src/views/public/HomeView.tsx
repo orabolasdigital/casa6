@@ -345,7 +345,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
                 {/* Citação em Destaque com Tom Dourado/Ocre Queimado */}
                 <div className="py-1 pl-5 border-l-2 border-[#B87314] my-2">
                   <blockquote className="font-heading text-base sm:text-lg text-[#2B2566] italic leading-snug">
-                    “Para mim, tudo tem rachaduras — mas é por elas que entra a luz, se assim permitirmos!”
+                    “Para mim, tudo tem rachaduras, mas é por elas que entra a luz, se assim permitirmos!”
                   </blockquote>
                 </div>
 

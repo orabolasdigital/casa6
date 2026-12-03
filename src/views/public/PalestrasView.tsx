@@ -117,7 +117,7 @@ const RECENT_EVENT_MOSAICS: EventMosaicCase[] = [
   {
     id: 'prefeitura-virginia-mg',
     category: 'PALESTRA • SETOR PÚBLICO',
-    title: 'Prefeitura Virgínia — MG',
+    title: 'Prefeitura Virgínia, MG',
     iconType: 'public',
     photos: [
       'https://static.wixstatic.com/media/02c8e0_1f01cdecf2da4d7eac053556570eb16b~mv2.jpg',
@@ -1080,7 +1080,7 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
                         WAAP: Workshop Astrológico de Autoconhecimento Profissional (06h)
                       </option>
                       <option value="RESPIRAR (a) CALMA">
-                        RESPIRAR (a) CALMA — Gestão do Estresse e Ansiedade (até 02h)
+                        RESPIRAR (a) CALMA: Gestão do Estresse e Ansiedade (até 02h)
                       </option>
                       <option value="AUTOCONHECIMENTO: Uma ferramenta de cuidado para si e para o outro">
                         AUTOCONHECIMENTO: Ferramenta de Cuidado para Si e para o Outro (até 02h)

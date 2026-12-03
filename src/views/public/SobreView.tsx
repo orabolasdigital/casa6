@@ -186,7 +186,7 @@ export const SobreView: React.FC<SobreViewProps> = ({ onOpenBooking }) => {
 
                 <div className="space-y-3.5 text-xs sm:text-[13.5px] text-[#423C7B] leading-relaxed font-normal">
                   <p>
-                    Sou Bianca Tofoli, enfermeira formada pela UNESP - Botucatu, com mais de 10 anos de experiência em gestão de saúde e liderança de equipes, chegando a coordenar nove unidades de atendimento em SP. Em 2021, segui um novo chamado e fiz minha transição de carreira para a astrologia, trazendo comigo o propósito de continuar cuidando de pessoas — agora, de um jeito diferente.
+                    Sou Bianca Tofoli, enfermeira formada pela UNESP - Botucatu, com mais de 10 anos de experiência em gestão de saúde e liderança de equipes, chegando a coordenar nove unidades de atendimento em SP. Em 2021, segui um novo chamado e fiz minha transição de carreira para a astrologia, trazendo comigo o propósito de continuar cuidando de pessoas, agora de um jeito diferente.
                   </p>
                   <p>
                     Acredito que a astrologia é uma poderosa ferramenta de autoconhecimento e transformação. Meu objetivo é integrá-la ao dia a dia das pessoas, na rotina, ajudando-as a encontrar mais equilíbrio e realização em suas carreiras, relacionamentos, saúde e bem-estar. Quero que cada pessoa descubra sua própria essência e viva de forma mais consciente e alinhada com seus propósitos.
@@ -195,7 +195,7 @@ export const SobreView: React.FC<SobreViewProps> = ({ onOpenBooking }) => {
                   {/* Citação em Destaque com Tom Dourado/Ocre Queimado */}
                   <div className="py-1 pl-4 sm:pl-5 border-l-2 border-[#B87314] my-2 text-left">
                     <blockquote className="font-heading text-sm sm:text-base text-[#2B2566] italic leading-snug">
-                      “Para mim, tudo tem rachaduras — mas é por elas que entra a luz, se assim permitirmos!”
+                      “Para mim, tudo tem rachaduras, mas é por elas que entra a luz, se assim permitirmos!”
                     </blockquote>
                   </div>
 

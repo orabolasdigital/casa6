@@ -387,7 +387,7 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
                           </span>
                         </div>
                         <p className="text-[11px] text-[#DAD2C4] truncate">
-                          Bianca Tofoli | Casa 6 — Astrologia na rotina
+                          Bianca Tofoli | Casa 6 • Astrologia na rotina
                         </p>
                       </div>
                     </div>
@@ -496,7 +496,7 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
               {
                 icon: Compass,
                 title: 'Público Nichado & Fiel',
-                desc: 'Comunidade altamente qualificada interessada em moda, autocuidado, bem-estar, maternidade, turismo e desenvolvimento pessoal — pronta para comprar de marcas com afinidade.'
+                desc: 'Comunidade altamente qualificada interessada em moda, autocuidado, bem-estar, maternidade, turismo e desenvolvimento pessoal, pronta para comprar de marcas com afinidade.'
               },
               {
                 icon: TrendingUp,
@@ -506,7 +506,7 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
               {
                 icon: Sparkles,
                 title: 'Conteúdo Autoral que Conecta',
-                desc: 'Sua marca entra na rotina da audiência com narrativa inteligente — unindo signos, estilo de vida e verdade emocional, sem parecer propaganda forçada.'
+                desc: 'Sua marca entra na rotina da audiência com narrativa inteligente, unindo signos, estilo de vida e verdade emocional, sem parecer propaganda forçada.'
               }
             ].map((item) => {
               const Icon = item.icon;

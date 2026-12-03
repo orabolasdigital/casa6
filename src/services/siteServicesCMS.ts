@@ -17,7 +17,7 @@ import { AtendimentoProduct, CATALOG_ATENDIMENTOS } from './catalogService';
 
 const CMS_COLLECTION = 'servicos_cms';
 const CMS_SCHEMA_VERSION = 2;
-const PARCERIAS_SCHEMA_VERSION = 3;
+const TEXT_CLEANUP_SCHEMA_VERSION = 4;
 
 const LS_KEYS = {
   atendimentos: 'casa6_cms_v2_atendimentos',
@@ -234,20 +234,20 @@ export const DEFAULT_ATENDIMENTOS_CMS: AtendimentosCMSData = {
 };
 
 export const DEFAULT_PALESTRAS_CMS: PalestrasCMSData = {
-  schemaVersion: CMS_SCHEMA_VERSION,
+  schemaVersion: TEXT_CLEANUP_SCHEMA_VERSION,
   heroBadge: 'NR-1 & SAÚDE MENTAL • DESENVOLVIMENTO HUMANO NAS EMPRESAS',
   heroTitlePrefix: 'Soluções em ',
   heroTitleHighlight: 'Desenvolvimento Humano',
   heroTitleSuffix: ' para empresas',
   heroSubtitle:
-    'Palestras, vivências e workshops conduzidos por Bianca Tofoli para alinhar pessoas, clareza emocional e resultados na vida real — apoiando sua organização na gestão de riscos psicossociais (NR-1) com leveza, profundidade e aplicação imediata.',
+    'Palestras, vivências e workshops conduzidos por Bianca Tofoli para alinhar pessoas, clareza emocional e resultados na vida real, apoiando sua organização na gestão de riscos psicossociais (NR-1) com leveza, profundidade e aplicação imediata.',
   nr1Title: 'Gestão de Riscos Psicossociais na prática',
   nr1Description:
     'A atualização da Norma Regulamentadora NR-1 tornou obrigatório o cuidado ativo com a saúde mental e a prevenção de riscos psicossociais no ambiente de trabalho. Nossas palestras e workshops entregam ações concretas de prevenção ao estresse, autorregulação emocional e segurança psicológica para fortalecer o PGR e o clima organizacional.',
   bioQuote: 'Posso servir e cuidar através de processos de autoconhecimento.',
   bioCredentials: [
-    'Enfermeira — Formada pela UNESP (2012)',
-    'MBA em Gestão de Negócios — FIA',
+    'Enfermeira, formada pela UNESP (2012)',
+    'MBA em Gestão de Negócios pela FIA',
     '10 Anos atuando em Gestão de Pessoas',
     'Astróloga & Facilitadora de Autoconhecimento'
   ],
@@ -255,7 +255,7 @@ export const DEFAULT_PALESTRAS_CMS: PalestrasCMSData = {
     {
       id: 'prefeitura-virginia-mg',
       category: 'PALESTRA • SETOR PÚBLICO',
-      title: 'Prefeitura Virgínia — MG',
+      title: 'Prefeitura Virgínia, MG',
       iconType: 'public',
       photos: [
         'https://static.wixstatic.com/media/02c8e0_1f01cdecf2da4d7eac053556570eb16b~mv2.jpg',
@@ -435,12 +435,12 @@ export const DEFAULT_PALESTRAS_CMS: PalestrasCMSData = {
 };
 
 export const DEFAULT_PARCERIAS_CMS: ParceriasCMSData = {
-  schemaVersion: PARCERIAS_SCHEMA_VERSION,
+  schemaVersion: TEXT_CLEANUP_SCHEMA_VERSION,
   heroBadge: 'MÍDIA KIT • PUBLICIDADE & PARCERIAS',
   heroTitlePrefix: 'Influência de nicho que gera ',
   heroTitleHighlight: 'desejo e conversão real',
   heroSubtitle:
-    'O perfil @tofoli.bianca é uma vitrine extremamente bem posicionada em astrologia na rotina, bem-estar, desenvolvimento pessoal e lifestyle. Em vez de alcance genérico, sua marca conversa diretamente com uma comunidade fiel, engajada e com alto poder de decisão — que confia nas recomendações da Bianca e converte acima da média do mercado.',
+    'O perfil @tofoli.bianca é uma vitrine extremamente bem posicionada em astrologia na rotina, bem-estar, desenvolvimento pessoal e lifestyle. Em vez de alcance genérico, sua marca conversa diretamente com uma comunidade fiel, engajada e com alto poder de decisão, que confia nas recomendações da Bianca e converte acima da média do mercado.',
   instagramHandle: '@tofoli.bianca',
   instagramGrade: 'B+',
   followersCount: '10.4K+',
@@ -461,7 +461,7 @@ export const DEFAULT_PARCERIAS_CMS: ParceriasCMSData = {
       format: 'Reels',
       followersAtTime: '9.950 seguidores',
       description:
-        'Campanha de lançamento da coleção Zodíaco, assinada pela influenciadora Bia Napolitano (5M+ de seguidores). Em um Reels autoral de alta conexão, Bianca uniu a estética autêntica da marca ao universo astrológico — traduzindo a essência de cada signo em peças cheias de personalidade e desejo imediato de compra.',
+        'Campanha de lançamento da coleção Zodíaco, assinada pela influenciadora Bia Napolitano (5M+ de seguidores). Em um Reels autoral de alta conexão, Bianca uniu a estética autêntica da marca ao universo astrológico, traduzindo a essência de cada signo em peças cheias de personalidade e desejo imediato de compra.',
       resultBadge: '6,1% de conversão • R$ 10 mil em retorno direto',
       executiveNote:
         'Maior volume de visualizações (15,6 mil), interações (707) e retorno financeiro direto reportado no portfólio (R$ 10 mil), alcançando 6,1% de conversão sobre o público engajado.',
@@ -488,7 +488,7 @@ export const DEFAULT_PARCERIAS_CMS: ParceriasCMSData = {
       format: 'Apenas Feed',
       followersAtTime: '8.190 seguidores',
       description:
-        'Campanha autoral conectada à rotina real da maternidade e do puerpério. Com sensibilidade, verdade e identificação imediata, o conteúdo celebrou o conforto, o acolhimento e a autoestima da mulher no pós-parto — mostrando como vestir-se bem em casa faz toda a diferença nos dias com o bebê.',
+        'Campanha autoral conectada à rotina real da maternidade e do puerpério. Com sensibilidade, verdade e identificação imediata, o conteúdo celebrou o conforto, o acolhimento e a autoestima da mulher no pós-parto, mostrando como vestir-se bem em casa faz toda a diferença nos dias com o bebê.',
       resultBadge: '4,9% de conversão • cupons rastreados',
       executiveNote:
         'Entrega focada exclusivamente em Feed com visualizações e engajamento acima da média de 30 dias do formato e taxa de conversão de 4,9% 100% rastreada por cupom.',
@@ -514,7 +514,7 @@ export const DEFAULT_PARCERIAS_CMS: ParceriasCMSData = {
       format: 'Reels',
       followersAtTime: '5.625 seguidores',
       description:
-        'Campanha afetiva de Dia das Mães unindo moda, estilo e astrologia. A partir da sinergia entre o signo da Bianca e o da sua mãe, cada bolsa da marca ganhou narrativa própria — revelando como a escolha do acessório traduz personalidade, presença e a essência única de cada mulher.',
+        'Campanha afetiva de Dia das Mães unindo moda, estilo e astrologia. A partir da sinergia entre o signo da Bianca e o da sua mãe, cada bolsa da marca ganhou narrativa própria, revelando como a escolha do acessório traduz personalidade, presença e a essência única de cada mulher.',
       resultBadge: '3,7% de conversão direta confirmada',
       executiveNote:
         'Altíssima eficiência comercial: 7,2 mil visualizações, 403 interações e 3,7% de taxa de conversão mesmo quando a base era de 5.625 seguidores, provando a força da audiência nichada.',
@@ -604,7 +604,7 @@ export const DEFAULT_PARCERIAS_CMS: ParceriasCMSData = {
 };
 
 export const DEFAULT_PATOTA_CMS: PatotaCMSData = {
-  schemaVersion: CMS_SCHEMA_VERSION,
+  schemaVersion: TEXT_CLEANUP_SCHEMA_VERSION,
   heroTitle: 'Astrologia Diária por Assinatura',
   heroQuote:
     '"Conecte-se com as energias do céu e viva sua rotina com mais consciência, clareza e harmonia. Seja parte da nossa Patota Astral!"',
@@ -618,7 +618,7 @@ export const DEFAULT_PATOTA_CMS: PatotaCMSData = {
   encountersTitle: 'A Patota também se encontra fora do WhatsApp',
   encountersParagraphs: [
     'Mais do que um grupo de mensagens diárias no WhatsApp, a Patota Astral é uma comunidade viva de pessoas que caminham juntas. Além da rotina de áudios e encontros online, promovemos encontros presenciais pensados para que quem participa da Patota possa se conhecer olho no olho, compartilhar histórias e fortalecer os laços criados no dia a dia.',
-    'São momentos cheios de leveza, abraços sinceros, risadas e trocas genuínas — onde a astrologia vira ponto de encontro para novas amizades e conversas que aquecem o coração.'
+    'São momentos cheios de leveza, abraços sinceros, risadas e trocas genuínas, onde a astrologia vira ponto de encontro para novas amizades e conversas que aquecem o coração.'
   ],
   encounterPhotos: [
     {
@@ -917,15 +917,16 @@ async function saveCMSDoc<T extends { schemaVersion?: number }>(
 export const getAtendimentosCMS = () => loadCMSDoc('atendimentos', DEFAULT_ATENDIMENTOS_CMS);
 export const saveAtendimentosCMS = (data: AtendimentosCMSData) => saveCMSDoc('atendimentos', data);
 
-export const getPalestrasCMS = () => loadCMSDoc('palestras', DEFAULT_PALESTRAS_CMS);
-export const savePalestrasCMS = (data: PalestrasCMSData) => saveCMSDoc('palestras', data);
+export const getPalestrasCMS = () => loadCMSDoc('palestras', DEFAULT_PALESTRAS_CMS, TEXT_CLEANUP_SCHEMA_VERSION);
+export const savePalestrasCMS = (data: PalestrasCMSData) =>
+  saveCMSDoc('palestras', data, TEXT_CLEANUP_SCHEMA_VERSION);
 
-export const getParceriasCMS = () => loadCMSDoc('parcerias', DEFAULT_PARCERIAS_CMS, PARCERIAS_SCHEMA_VERSION);
+export const getParceriasCMS = () => loadCMSDoc('parcerias', DEFAULT_PARCERIAS_CMS, TEXT_CLEANUP_SCHEMA_VERSION);
 export const saveParceriasCMS = (data: ParceriasCMSData) =>
-  saveCMSDoc('parcerias', data, PARCERIAS_SCHEMA_VERSION);
+  saveCMSDoc('parcerias', data, TEXT_CLEANUP_SCHEMA_VERSION);
 
-export const getPatotaCMS = () => loadCMSDoc('patota', DEFAULT_PATOTA_CMS);
-export const savePatotaCMS = (data: PatotaCMSData) => saveCMSDoc('patota', data);
+export const getPatotaCMS = () => loadCMSDoc('patota', DEFAULT_PATOTA_CMS, TEXT_CLEANUP_SCHEMA_VERSION);
+export const savePatotaCMS = (data: PatotaCMSData) => saveCMSDoc('patota', data, TEXT_CLEANUP_SCHEMA_VERSION);
 
 export const getBussolaCMS = () => loadCMSDoc('bussola', DEFAULT_BUSSOLA_CMS);
 export const saveBussolaCMS = (data: BussolaCMSData) => saveCMSDoc('bussola', data);

@@ -150,7 +150,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
     },
     {
       q: 'QUAL PLANO DE ASSINATURA É MAIS VANTAJOSO PARA MIM?',
-      a: 'O Plano Anual é o mais vantajoso, pois oferece a maior economia — saindo por apenas cerca de R$ 1,50 por dia (R$ 47,00/mês na renovação anual) — e garante sua presença contínua em todos os 12 encontros e lunações do ano.'
+      a: 'O Plano Anual é o mais vantajoso, pois oferece a maior economia, saindo por apenas cerca de R$ 1,50 por dia (R$ 47,00/mês na renovação anual), e garante sua presença contínua em todos os 12 encontros e lunações do ano.'
     },
     {
       q: 'TENHO UMA DÚVIDA OU PRECISO DE AJUDA COM MINHA ASSINATURA. O QUE FAÇO?',
@@ -776,7 +776,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
                 {/* Dados de Nascimento com Hora e Minuto Separados e Cidade/Estado */}
                 <div className="pt-2 border-t border-[#EADBCC]/40 space-y-2">
                   <span className="text-[11px] font-bold text-[#8C987F] uppercase tracking-wider block">
-                    DADOS DE NASCIMENTO (OPCIONAL — PARA PERSONALIZAÇÃO DOS TRÂNSITOS)
+                    DADOS DE NASCIMENTO (OPCIONAL, PARA PERSONALIZAÇÃO DOS TRÂNSITOS)
                   </span>
 
                   <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
