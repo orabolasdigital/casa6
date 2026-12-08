@@ -9,6 +9,7 @@ import { collection, doc, setDoc, getDocs, deleteDoc, onSnapshot, writeBatch } f
 import { db, isFirebaseReady } from './firebase';
 import { getEmailAutomationSettings } from './adminConfigService';
 import { enqueueAndDispatchEmails } from './emailAutomationService';
+import { syncAppointmentToCashflow } from './cashflowService';
 import importedAppointmentsData from '../data/imported_agenda_appointments.json';
 
 export interface AppointmentItem {
@@ -116,6 +117,13 @@ export async function saveAppointmentItem(
 
   if (typeof window !== 'undefined') {
     localStorage.setItem(LOCAL_STORAGE_AGENDA_KEY, JSON.stringify(updatedList));
+  }
+
+  // Sincronização automática com o Fluxo de Caixa quando o atendimento tem valor
+  if (fullAppointment.amount > 0 && fullAppointment.source !== 'site') {
+    syncAppointmentToCashflow(fullAppointment).catch((cfErr) => {
+      console.warn('[AgendaService] Falha ao sincronizar atendimento no Fluxo de Caixa:', cfErr);
+    });
   }
 
   // Envia convite .ics automático para vincular na agenda da Bianca (bianca.tofoli@gmail.com) e do cliente

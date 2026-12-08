@@ -51,6 +51,7 @@ import { AppointmentItem, getAppointmentsList } from '../../services/agendaServi
 import { OperationsCalculator } from './modules/OperationsCalculator';
 import { OperationsAgenda } from './modules/OperationsAgenda';
 import { OperationsCRM } from './modules/OperationsCRM';
+import { OperationsCashflow } from './modules/OperationsCashflow';
 import { ServicesManager, ServiceSubTab } from './modules/ServicesManager';
 import { FlowsManager, FlowSubTab } from './modules/FlowsManager';
 import { PagesManager } from './modules/PagesManager';
@@ -62,6 +63,7 @@ export type AdminItemKey =
   | 'operacoes_calculadora'
   | 'operacoes_agenda'
   | 'operacoes_cadastros'
+  | 'operacoes_fluxo_caixa'
   // Serviços
   | 'servicos_atendimentos'
   | 'servicos_palestras'
@@ -466,6 +468,20 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
                     </span>
                   )}
                 </button>
+
+                <button
+                  onClick={() => setActiveItem('operacoes_fluxo_caixa')}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                    activeItem === 'operacoes_fluxo_caixa'
+                      ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
+                      : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <CreditCard className="h-3.5 w-3.5" />
+                    <span>Fluxo de Caixa</span>
+                  </div>
+                </button>
               </div>
             )}
           </div>
@@ -675,6 +691,7 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
             {activeItem === 'operacoes_calculadora' && <OperationsCalculator />}
             {activeItem === 'operacoes_agenda' && <OperationsAgenda />}
             {activeItem === 'operacoes_cadastros' && <OperationsCRM />}
+            {activeItem === 'operacoes_fluxo_caixa' && <OperationsCashflow />}
 
             {/* Serviços */}
             {activeItem === 'servicos_atendimentos' && <ServicesManager initialSubTab="serv_atendimentos" />}

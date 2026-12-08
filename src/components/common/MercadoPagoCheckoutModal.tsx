@@ -60,6 +60,7 @@ import { saveCRMContactDetail } from '../../services/crmService';
 import { getEmailAutomationSettings } from '../../services/adminConfigService';
 import { enqueueAndDispatchEmails } from '../../services/emailAutomationService';
 import { saveAppointmentItem } from '../../services/agendaService';
+import { recordSitePurchaseInCashflow } from '../../services/cashflowService';
 import { SITE_CONFIG } from '../../config/site';
 import { BirthData, ShippingAddress } from '../../types';
 
@@ -325,6 +326,21 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
         birthData: birthDataPayload,
         shippingAddress: shippingPayload
       });
+
+      // Registro automático no Fluxo de Caixa (Entradas Realizadas do Site)
+      try {
+        await recordSitePurchaseInCashflow({
+          orderId: result.orderId,
+          serviceType,
+          itemTitle,
+          amount,
+          customerName: fullName.trim(),
+          paymentMethod: formData.payment_method_id === 'pix' ? 'pix' : 'credit_card',
+          voucherCode: orderVoucher
+        });
+      } catch (cfErr) {
+        console.warn('[Cashflow Site Sync Error]', cfErr);
+      }
 
       setConfirmedOrderId(result.orderId);
       setConfirmedVoucher(orderVoucher);
