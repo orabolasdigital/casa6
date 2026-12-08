@@ -407,7 +407,7 @@ export function calculatePatotaSubscriptionState(contact: CRMContactDetail): Pat
   };
 }
 
-const LOCAL_STORAGE_CRM_KEY = 'casa6_crm_master_contacts_v3';
+const LOCAL_STORAGE_CRM_KEY = 'casa6_crm_master_contacts_v4';
 
 // Normaliza o contato para garantir que idade e campos derivados estejam sempre frescos
 export function normalizeContact(contact: any): CRMContactDetail {
@@ -440,9 +440,9 @@ export function normalizeContact(contact: any): CRMContactDetail {
   // - clienteDesde: Data que entrou na Patota (grupo de WhatsApp)
   // - ultimaEntrega: Último cadastro / entrega
   // - cadastro: Coluna inicial que exibe o último acesso ou serviço prestado para este cliente
-  const clienteDesde = contact.clienteDesde || contact.dataCadastro || '2025/2026';
+  const clienteDesde = contact.clienteDesde || contact.dataCadastro || '';
   const ultimaEntrega = contact.ultimaEntrega || contact.ultimoAcesso || '—';
-  const cadastro = contact.cadastro || contact.ultimoAcesso || contact.dataCadastro || '14/03/2026';
+  const cadastro = contact.cadastro || contact.ultimoAcesso || contact.dataCadastro || '—';
 
   let sol = contact.sol || '';
   let lua = contact.lua || '';
@@ -520,8 +520,7 @@ export function normalizeContact(contact: any): CRMContactDetail {
 }
 
 /**
- * Retorna a lista completa de contatos do CRM.
- * Garante que todos os 1.100 contatos importados do arquivo da Casa 6 estejam sempre presentes!
+ * Retorna a lista completa de contatos do CRM atualizado da Casa 6.
  */
 export async function getCRMContactsList(): Promise<CRMContactDetail[]> {
   const masterInitialList = (importedContactsData as any[]).map(normalizeContact);
@@ -530,7 +529,7 @@ export async function getCRMContactsList(): Promise<CRMContactDetail[]> {
   if (isFirebaseReady && db) {
     try {
       const snapshot = await getDocs(collection(db, 'crm_contatos'));
-      if (!snapshot.empty && snapshot.docs.length >= 1000) {
+      if (!snapshot.empty && snapshot.docs.length > 0) {
         return snapshot.docs.map((d) => normalizeContact(d.data()));
       }
     } catch (err) {
@@ -544,11 +543,11 @@ export async function getCRMContactsList(): Promise<CRMContactDetail[]> {
       const cached = localStorage.getItem(LOCAL_STORAGE_CRM_KEY);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length >= 1000) {
+        if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed.map(normalizeContact);
         }
       }
-      // Se não tiver ou for incompleto, salva a lista mestre de 1.100 contatos
+      // Se não tiver cache, salva a lista mestre atualizada
       localStorage.setItem(LOCAL_STORAGE_CRM_KEY, JSON.stringify(masterInitialList));
     } catch {
       // Ignora erro de storage
@@ -572,7 +571,7 @@ export function subscribeCRMContacts(onUpdate: (contacts: CRMContactDetail[]) =>
   const unsub = onSnapshot(
     collection(db, 'crm_contatos'),
     (snapshot) => {
-      if (!snapshot.empty && snapshot.docs.length >= 1000) {
+      if (!snapshot.empty && snapshot.docs.length > 0) {
         const list = snapshot.docs.map((d) => normalizeContact(d.data()));
         if (typeof window !== 'undefined') {
           try {
@@ -593,7 +592,7 @@ export function subscribeCRMContacts(onUpdate: (contacts: CRMContactDetail[]) =>
 }
 
 /**
- * Sincroniza em lotes todos os 1.100 contatos para a coleção 'crm_contatos' no Firestore
+ * Sincroniza em lotes todos os contatos para a coleção 'crm_contatos' no Firestore
  */
 export async function syncAllContactsToFirestore(
   onProgress?: (current: number, total: number) => void

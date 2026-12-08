@@ -9,6 +9,7 @@ import { collection, doc, setDoc, getDocs, deleteDoc, onSnapshot, writeBatch } f
 import { db, isFirebaseReady } from './firebase';
 import { getEmailAutomationSettings } from './adminConfigService';
 import { enqueueAndDispatchEmails } from './emailAutomationService';
+import importedAppointmentsData from '../data/imported_agenda_appointments.json';
 
 export interface AppointmentItem {
   id: string;
@@ -32,67 +33,9 @@ export interface AppointmentItem {
   updatedAt: string;
 }
 
-const LOCAL_STORAGE_AGENDA_KEY = 'casa6_agenda_repository';
+const LOCAL_STORAGE_AGENDA_KEY = 'casa6_agenda_repository_v2';
 
-export const INITIAL_APPOINTMENTS: AppointmentItem[] = [
-  {
-    id: 'apt_1',
-    contactId: 'crm_clara_oliveira',
-    clientName: 'Clara Oliveira',
-    clientEmail: 'clara.oliveira@gmail.com',
-    clientWhatsapp: '11987654321',
-    serviceId: 'mapa-natal',
-    serviceName: 'Mapa Natal Individual',
-    date: '2026-11-20',
-    time: '14:30',
-    durationMinutes: 90,
-    meetLink: 'https://meet.google.com/abc-defg-hij',
-    status: 'confirmado',
-    gmailAccount: 'bianca.tofoli@gmail.com',
-    amount: 350.0,
-    notes: 'Preparar retorno do trânsito de Saturno e foco na vocação profissional.',
-    createdAt: '2026-11-15T10:00:00.000Z',
-    updatedAt: '2026-11-15T10:00:00.000Z'
-  },
-  {
-    id: 'apt_2',
-    contactId: 'crm_juliana_santos',
-    clientName: 'Juliana Santos',
-    clientEmail: 'juliana.santos@outlook.com',
-    clientWhatsapp: '21988887777',
-    serviceId: 'revolucao-solar',
-    serviceName: 'Mapa Revolução Solar 2026/2027',
-    date: '2026-11-22',
-    time: '10:00',
-    durationMinutes: 90,
-    meetLink: 'https://meet.google.com/klm-nopq-rst',
-    status: 'agendado',
-    gmailAccount: 'bianca.tofoli@gmail.com',
-    amount: 350.0,
-    notes: 'Aniversário em 29 de novembro. Foco nos ciclos do novo ano solar.',
-    createdAt: '2026-11-12T16:00:00.000Z',
-    updatedAt: '2026-11-12T16:00:00.000Z'
-  },
-  {
-    id: 'apt_3',
-    contactId: 'crm_marcos_silva',
-    clientName: 'Marcos Silva (Grupo Fleury)',
-    clientEmail: 'marcos.silva@empresa.com.br',
-    clientWhatsapp: '11976543210',
-    serviceId: 'palestra-nr1',
-    serviceName: 'Alinhamento Pré-Palestra NR-1',
-    date: '2026-11-25',
-    time: '16:00',
-    durationMinutes: 60,
-    meetLink: 'https://meet.google.com/uvw-xyz1-234',
-    status: 'confirmado',
-    gmailAccount: 'bianca.tofoli@gmail.com',
-    amount: 0.0,
-    notes: 'Reunião de alinhamento com a diretoria de RH e SESMT para a palestra.',
-    createdAt: '2026-11-10T11:00:00.000Z',
-    updatedAt: '2026-11-10T11:00:00.000Z'
-  }
-];
+export const INITIAL_APPOINTMENTS: AppointmentItem[] = importedAppointmentsData as AppointmentItem[];
 
 export async function getAppointmentsList(): Promise<AppointmentItem[]> {
   if (isFirebaseReady && db) {
