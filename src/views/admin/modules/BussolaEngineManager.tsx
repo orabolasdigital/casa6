@@ -29,12 +29,17 @@ import {
   ShieldCheck,
   Check,
   ArrowRight,
-  X
+  X,
+  Leaf,
+  ClipboardList,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import {
   BussolaType,
   BussolaItem,
   AstrologicalTransitMonth,
+  getBussolaTypeLabel,
   getBussolaTransitosList,
   saveBussolaTransit,
   subscribeBussolaTransitos,
@@ -51,6 +56,8 @@ import {
   renderBussolaMobileHTML
 } from '../../../services/bussolaService';
 import { CRMContactDetail, subscribeCRMContacts } from '../../../services/crmService';
+import { BUSSOLA_GUIDELINES } from '../../../services/bussolaBriefingService';
+import { BussolaBriefingQuizModal } from '../../../components/bussola/BussolaBriefingQuizModal';
 import { getEmailAutomationSettings } from '../../../services/adminConfigService';
 import {
   buildBussolaEmailHighlightHtml,
@@ -118,6 +125,17 @@ export const BussolaEngineManager: React.FC = () => {
   const [previewItem, setPreviewItem] = useState<BussolaItem | null>(null);
   const [whatsappChoiceItem, setWhatsappChoiceItem] = useState<BussolaItem | null>(null);
   const [isGeneratingPdfShare, setIsGeneratingPdfShare] = useState<boolean>(false);
+  const [briefingContactModal, setBriefingContactModal] = useState<CRMContactDetail | null>(null);
+  const [showGuidelinesPanel, setShowGuidelinesPanel] = useState<boolean>(false);
+
+  const activeSpec = BUSSOLA_GUIDELINES[selectedBussolaType];
+  const findContactForItem = (item: BussolaItem) =>
+    contacts.find(
+      (c) =>
+        (item.clienteId && c.id === item.clienteId) ||
+        (item.email && c.email && c.email.toLowerCase() === item.email.toLowerCase()) ||
+        c.fullName.toLowerCase() === item.nomeCliente.toLowerCase()
+    );
 
   // 6. Formulário da Etapa 1 — Análise da Bianca
   const [editingTransit, setEditingTransit] = useState<AstrologicalTransitMonth>({
@@ -390,12 +408,7 @@ export const BussolaEngineManager: React.FC = () => {
       try {
         const emailSettings = await getEmailAutomationSettings();
         if (emailSettings.autoSendBussolaOnGenerate) {
-          const tipoLabel =
-            selectedBussolaType === 'amorosa'
-              ? 'Bússola Amorosa'
-              : selectedBussolaType === 'profissional'
-              ? 'Bússola Profissional'
-              : 'Bússola Pessoal';
+          const tipoLabel = getBussolaTypeLabel(selectedBussolaType);
 
           const withEmail = batchItems.filter((it) => it.email && it.email.includes('@'));
           if (withEmail.length > 0) {
@@ -503,9 +516,10 @@ export const BussolaEngineManager: React.FC = () => {
   const handleConfirmWhatsAppPdf = async () => {
     if (!whatsappChoiceItem) return;
     const target = whatsappChoiceItem;
+    const matched = findContactForItem(target);
     setIsGeneratingPdfShare(true);
     try {
-      const res = await sendBussolaPdfViaWhatsApp(target);
+      const res = await sendBussolaPdfViaWhatsApp(target, matched);
       setAllBussolaItems(getBussolaItemsList());
       setWhatsappChoiceItem(null);
       setNotification({
@@ -531,12 +545,7 @@ export const BussolaEngineManager: React.FC = () => {
       const creds = resolveActiveSmtpCredentials(emailSettings, false);
 
       if (creds.isConfigured && item.email && item.email.includes('@')) {
-        const tipoLabel =
-          item.tipo === 'amorosa'
-            ? 'Bússola Amorosa'
-            : item.tipo === 'profissional'
-            ? 'Bússola Profissional'
-            : 'Bússola Pessoal';
+        const tipoLabel = getBussolaTypeLabel(item.tipo);
 
         const res = await enqueueAndDispatchEmails(
           [
@@ -620,44 +629,119 @@ export const BussolaEngineManager: React.FC = () => {
             </div>
           </div>
 
-          {/* Abas das 3 Bússolas */}
-          <div className="flex items-center gap-1.5 bg-[#FAF8F5] p-1.5 rounded-xl border border-[#DCD6CC]">
+          {/* Abas das 4 Bússolas */}
+          <div className="flex flex-wrap items-center gap-1.5 bg-[#FAF8F5] p-1.5 rounded-xl border border-[#DCD6CC]">
             <button
               onClick={() => setSelectedBussolaType('pessoal')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+              className={`px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                 selectedBussolaType === 'pessoal'
                   ? 'bg-[#22205A] text-[#F0B55E] shadow-xs'
                   : 'text-[#68638C] hover:text-[#22205A]'
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
-              <span>Bússola Pessoal</span>
+              <span>Pessoal</span>
             </button>
 
             <button
               onClick={() => setSelectedBussolaType('amorosa')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+              className={`px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                 selectedBussolaType === 'amorosa'
                   ? 'bg-[#22205A] text-[#F0B55E] shadow-xs'
                   : 'text-[#68638C] hover:text-[#22205A]'
               }`}
             >
               <Heart className="h-3.5 w-3.5 text-rose-500" />
-              <span>Bússola Amorosa</span>
+              <span>Amorosa</span>
             </button>
 
             <button
               onClick={() => setSelectedBussolaType('profissional')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+              className={`px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                 selectedBussolaType === 'profissional'
                   ? 'bg-[#22205A] text-[#F0B55E] shadow-xs'
                   : 'text-[#68638C] hover:text-[#22205A]'
               }`}
             >
               <Briefcase className="h-3.5 w-3.5 text-blue-500" />
-              <span>Bússola Profissional</span>
+              <span>Profissional</span>
+            </button>
+
+            <button
+              onClick={() => setSelectedBussolaType('reconexao')}
+              className={`px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
+                selectedBussolaType === 'reconexao'
+                  ? 'bg-[#22205A] text-[#F0B55E] shadow-xs'
+                  : 'text-[#68638C] hover:text-[#22205A]'
+              }`}
+            >
+              <Leaf className="h-3.5 w-3.5 text-emerald-500" />
+              <span>Reconexão</span>
             </button>
           </div>
+        </div>
+
+        {/* Barra de Diretrizes Oficiais da Bússola Selecionada */}
+        <div className="mt-3 pt-3 border-t border-[#E5E0D8]/80">
+          <button
+            type="button"
+            onClick={() => setShowGuidelinesPanel((prev) => !prev)}
+            className="w-full flex items-center justify-between gap-3 text-left cursor-pointer group"
+          >
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#F4EFE6] border border-[#E5E0D8] font-bold text-[#22205A]">
+                {activeSpec.versaoFicha}
+              </span>
+              <span className="text-[#68638C] font-medium">
+                {activeSpec.paginas}
+              </span>
+              <div className="flex items-center gap-1 ml-1">
+                {activeSpec.paleta.map((cor) => (
+                  <span
+                    key={cor.hex}
+                    title={`${cor.nome} (${cor.hex})`}
+                    style={{ backgroundColor: cor.hex }}
+                    className="w-3.5 h-3.5 rounded-full border border-black/15 inline-block"
+                  />
+                ))}
+              </div>
+            </div>
+            <span className="text-[11px] font-bold text-[#D99426] flex items-center gap-1 shrink-0">
+              <span>{showGuidelinesPanel ? 'Ocultar Diretrizes' : 'Ver Diretrizes Oficiais'}</span>
+              {showGuidelinesPanel ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </span>
+          </button>
+
+          {showGuidelinesPanel && (
+            <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl bg-[#FAF8F5] border border-[#E5E0D8] text-xs">
+              <div className="space-y-1.5">
+                <h4 className="font-bold text-[#22205A] uppercase tracking-wider text-[11px]">
+                  Estrutura das Páginas ({activeSpec.nomeOficial})
+                </h4>
+                <ul className="space-y-1 text-[#423C7B]">
+                  {activeSpec.pilaresOuSecoes.map((p, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5">
+                      <span className="text-[#D99426] font-bold">•</span>
+                      <span>{p}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="space-y-1.5">
+                <h4 className="font-bold text-[#22205A] uppercase tracking-wider text-[11px]">
+                  Regras Editoriais & Cruzamento com Quiz do CRM
+                </h4>
+                <ul className="space-y-1 text-[#423C7B]">
+                  {activeSpec.regrasChave.map((r, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5">
+                      <span className="text-emerald-600 font-bold">✓</span>
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1358,10 +1442,36 @@ export const BussolaEngineManager: React.FC = () => {
                                 <Edit3 className="h-3.5 w-3.5 text-[#D99426]" />
                               </button>
 
+                              {/* Quiz / Briefing do Cliente no CRM */}
+                              {(() => {
+                                const matched = findContactForItem(item);
+                                const hasBriefing = Boolean(
+                                  matched?.bussolaBriefings?.[item.tipo] || item.briefingSnapshot
+                                );
+                                return matched ? (
+                                  <button
+                                    onClick={() => setBriefingContactModal(matched)}
+                                    title={
+                                      hasBriefing
+                                        ? 'Ver/Editar respostas do Quiz salvas no cadastro (usadas no PDF)'
+                                        : 'Preencher Quiz de Briefing para personalizar o PDF'
+                                    }
+                                    className={`px-2 py-1 rounded-lg border text-[10px] font-bold flex items-center gap-1 cursor-pointer ${
+                                      hasBriefing
+                                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                                        : 'bg-white border-[#DCD6CC] text-[#68638C] hover:text-[#22205A]'
+                                    }`}
+                                  >
+                                    <ClipboardList className="h-3 w-3" />
+                                    <span>{hasBriefing ? 'Quiz ✓' : 'Quiz'}</span>
+                                  </button>
+                                ) : null;
+                              })()}
+
                               {/* Baixar PDF */}
                               <button
-                                onClick={() => downloadBussolaPDF(item)}
-                                title="Baixar PDF Mobile Oficial"
+                                onClick={() => downloadBussolaPDF(item, findContactForItem(item))}
+                                title="Baixar PDF Oficial Personalizado (com respostas do Quiz)"
                                 className="p-1.5 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#FAF8F5] text-[#22205A] cursor-pointer"
                               >
                                 <Download className="h-3.5 w-3.5 text-blue-600" />
@@ -1439,7 +1549,7 @@ export const BussolaEngineManager: React.FC = () => {
                 </button>
 
                 <button
-                  onClick={() => downloadBussolaPDF(previewItem)}
+                  onClick={() => downloadBussolaPDF(previewItem, findContactForItem(previewItem))}
                   className="py-1.5 px-3 rounded-lg bg-[#F0B55E] text-[#1E1B4B] font-bold text-xs uppercase flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -1827,6 +1937,33 @@ export const BussolaEngineManager: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+      {/* Modal de Quiz / Briefing do Cliente no CRM */}
+      {briefingContactModal && (
+        <BussolaBriefingQuizModal
+          isOpen={Boolean(briefingContactModal)}
+          onClose={() => setBriefingContactModal(null)}
+          tipo={selectedBussolaType}
+          initialCustomer={{
+            fullName: briefingContactModal.fullName,
+            apelido: briefingContactModal.apelido,
+            email: briefingContactModal.email,
+            whatsapp: briefingContactModal.whatsapp,
+            dataNascimento: briefingContactModal.dataNascimento,
+            horarioNascimento: briefingContactModal.horarioNascimento,
+            localNascimento:
+              briefingContactModal.cidade && briefingContactModal.uf
+                ? `${briefingContactModal.cidade} - ${briefingContactModal.uf}`
+                : briefingContactModal.cidade,
+            existingBriefing: briefingContactModal.bussolaBriefings?.[selectedBussolaType]
+          }}
+          onSaved={() => {
+            setNotification({
+              type: 'success',
+              text: `Respostas do Quiz (${activeSpec.nomeOficial}) de ${briefingContactModal.fullName} salvas no CRM e prontas para gerar o PDF personalizado!`
+            });
+          }}
+        />
       )}
     </div>
   );

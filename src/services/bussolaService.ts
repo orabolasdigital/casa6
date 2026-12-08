@@ -19,8 +19,20 @@ import { db, isFirebaseReady } from './firebase';
 import bussolaTransitosData from '../data/bussola_transitos.json';
 import bussolaTextosBaseData from '../data/bussola_textos_base.json';
 import { CRMContactDetail } from './crmService';
+import {
+  generateAmorosaPdf,
+  generateProfissionalPdf,
+  generateReconexaoPdf
+} from './bussolaPdfGenerator';
 
-export type BussolaType = 'pessoal' | 'amorosa' | 'profissional';
+export type BussolaType = 'pessoal' | 'amorosa' | 'profissional' | 'reconexao';
+
+export function getBussolaTypeLabel(tipo: BussolaType): string {
+  if (tipo === 'amorosa') return 'Bússola Amorosa';
+  if (tipo === 'profissional') return 'Bússola Profissional';
+  if (tipo === 'reconexao') return 'Bússola de Reconexão';
+  return 'Bússola Pessoal';
+}
 export type GenderMode = 'feminino' | 'masculino' | 'neutro';
 export type AgeBracket = '20-30' | '31-59' | '60+' | 'ausente';
 
@@ -78,6 +90,7 @@ export interface BussolaItem {
   gerarFlag?: string; // 'S' ou vazio
   dataEnvioEmail?: string;
   dataEnvioWhatsapp?: string;
+  briefingSnapshot?: any;
   updatedAt?: string;
 }
 
@@ -1466,7 +1479,10 @@ export function generateBussolaContentForClient(
   const primaryTransitSign = extractPrimarySignFromTransit(transitSourceText);
   const casaAtivada = calculateBussolaHouse(asc, primaryTransitSign);
   const houseInfo = HOUSE_THEMES[casaAtivada] || HOUSE_THEMES[1];
-  const houseTheme = houseInfo[tipo];
+  const houseTheme =
+    tipo === 'reconexao'
+      ? houseInfo.pessoal
+      : houseInfo[tipo as 'pessoal' | 'amorosa' | 'profissional'];
   const biancaTheme = extractBiancaTheme(transit);
   const dates = extractDatesFromTransit(transit);
 
@@ -1693,7 +1709,8 @@ export function generateBussolaContentForClient(
     perguntaDiario,
     palavraOrdem,
     gerarStatus: 'gerado',
-    gerarFlag: 'S'
+    gerarFlag: 'S',
+    ...(contact.bussolaBriefings?.[tipo] ? { briefingSnapshot: contact.bussolaBriefings[tipo] } : {})
   };
 }
 
@@ -2210,7 +2227,26 @@ ${origin ? `<base href="${origin}/">` : ''}
  * Abre a janela de visualização, ajusta a altura exata da página ao conteúdo (zero espaço em branco)
  * e garante o carregamento completo da logo oficial da Casa 6 antes de gerar o PDF
  */
-export function downloadBussolaPDF(item: BussolaItem): void {
+export function downloadBussolaPDF(item: BussolaItem, contact?: CRMContactDetail): void {
+  // Para Amorosa (6/5 págs), Profissional (11 págs) e Reconexão (10 págs), baixa diretamente o PDF multipáginas oficial das Fichas Técnicas!
+  if (item.tipo === 'amorosa' || item.tipo === 'profissional' || item.tipo === 'reconexao') {
+    generateBussolaPdfFile(item, contact)
+      .then(({ blob, fileName }) => {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      })
+      .catch((err) => {
+        console.error('[BussolaService] Erro ao gerar PDF multipáginas:', err);
+      });
+    return;
+  }
+
   const printWindow = window.open('', '_blank', 'width=480,height=900,scrollbars=yes');
   if (!printWindow) return;
 
@@ -2269,12 +2305,7 @@ export function downloadBussolaPDF(item: BussolaItem): void {
  * Formata o texto completo da Bússola para envio via WhatsApp
  */
 export function formatBussolaWhatsAppMessage(item: BussolaItem): string {
-  const tipoLabel =
-    item.tipo === 'amorosa'
-      ? 'Bússola Amorosa'
-      : item.tipo === 'profissional'
-      ? 'Bússola Profissional'
-      : 'Bússola Pessoal';
+  const tipoLabel = getBussolaTypeLabel(item.tipo);
   return `✨ *${tipoLabel.toUpperCase()} — CASA 6* ✨
 *Mês:* ${item.competencia}
 *Consulente:* ${item.nomeCliente} (${item.apelidoCliente})
@@ -2311,19 +2342,27 @@ _Bianca Tófoli • Casa 6_`;
  * Gera um arquivo PDF real (.pdf) formatado com a identidade visual da Casa 6
  * pronto para anexar e enviar pelo WhatsApp (File + Blob + nome do arquivo).
  */
-export async function generateBussolaPdfFile(item: BussolaItem): Promise<{
+export async function generateBussolaPdfFile(
+  item: BussolaItem,
+  contact?: CRMContactDetail
+): Promise<{
   file: File;
   blob: Blob;
   fileName: string;
 }> {
+  if (item.tipo === 'amorosa') {
+    return generateAmorosaPdf(item, contact);
+  }
+  if (item.tipo === 'profissional') {
+    return generateProfissionalPdf(item, contact);
+  }
+  if (item.tipo === 'reconexao') {
+    return generateReconexaoPdf(item, contact);
+  }
+
   const { jsPDF } = await import('jspdf');
 
-  const tipoLabel =
-    item.tipo === 'amorosa'
-      ? 'Bússola Amorosa'
-      : item.tipo === 'profissional'
-      ? 'Bússola Profissional'
-      : 'Bússola Pessoal';
+  const tipoLabel = getBussolaTypeLabel(item.tipo);
 
   const safeNameSlug = (item.nomeCliente || 'Cliente')
     .normalize('NFD')
@@ -2331,7 +2370,7 @@ export async function generateBussolaPdfFile(item: BussolaItem): Promise<{
     .replace(/[^a-zA-Z0-9]+/g, '_')
     .replace(/^_|_$/g, '');
   const safeComp = (item.competencia || 'Mes').replace(/[^0-9]+/g, '_');
-  const tipoSlug = item.tipo === 'amorosa' ? 'Amorosa' : item.tipo === 'profissional' ? 'Profissional' : 'Pessoal';
+  const tipoSlug = 'Pessoal';
   const fileName = `Bussola_${tipoSlug}_${safeNameSlug}_${safeComp}.pdf`;
 
   const docPdf = new jsPDF({
@@ -2522,18 +2561,16 @@ export async function generateBussolaPdfFile(item: BussolaItem): Promise<{
  * - Em dispositivos com compartilhamento nativo de arquivos (mobile/tablet), abre o share já com o .pdf anexado.
  * - No desktop (WhatsApp Web/Desktop), baixa o arquivo .pdf automaticamente e abre a conversa do cliente com mensagem pronta para anexar.
  */
-export async function sendBussolaPdfViaWhatsApp(item: BussolaItem): Promise<{
+export async function sendBussolaPdfViaWhatsApp(
+  item: BussolaItem,
+  contact?: CRMContactDetail
+): Promise<{
   mode: 'native_share' | 'download_and_whatsapp';
   fileName: string;
 }> {
-  const { file, blob, fileName } = await generateBussolaPdfFile(item);
+  const { file, blob, fileName } = await generateBussolaPdfFile(item, contact);
 
-  const tipoLabel =
-    item.tipo === 'amorosa'
-      ? 'Bússola Amorosa'
-      : item.tipo === 'profissional'
-      ? 'Bússola Profissional'
-      : 'Bússola Pessoal';
+  const tipoLabel = getBussolaTypeLabel(item.tipo);
 
   const introMessage = `Olá, ${item.apelidoCliente || item.nomeCliente}! ✨\n\nSegue em anexo o PDF oficial da sua *${tipoLabel}* de *${item.competencia}*, preparada com muito carinho pela Bianca Tofoli • Casa 6.\n\nSua palavra de ordem do mês: *${(item.palavraOrdem || '').toUpperCase()}* 🧭`;
 
@@ -2613,12 +2650,7 @@ export function sendBussolaViaWhatsApp(item: BussolaItem): void {
  * Disparo por E-mail (mailto ou webhook)
  */
 export function sendBussolaViaEmail(item: BussolaItem): void {
-  const tipoLabel =
-    item.tipo === 'amorosa'
-      ? 'Bússola Amorosa'
-      : item.tipo === 'profissional'
-      ? 'Bússola Profissional'
-      : 'Bússola Pessoal';
+  const tipoLabel = getBussolaTypeLabel(item.tipo);
   const subject = encodeURIComponent(`Sua ${tipoLabel} do Mês (${item.competencia}) — Casa 6`);
   const bodyText = formatBussolaWhatsAppMessage(item);
   const encodedBody = encodeURIComponent(bodyText);

@@ -58,6 +58,7 @@ export interface CRMContactDetail {
   tags: string[];
   totalInvested: number;
   notes: string;
+  bussolaBriefings?: Partial<Record<'pessoal' | 'amorosa' | 'profissional' | 'reconexao', any>>;
   servicesHistory?: {
     id: string;
     serviceName: string;
@@ -512,6 +513,7 @@ export function normalizeContact(contact: any): CRMContactDetail {
     tags: Array.isArray(contact.tags) ? contact.tags : [],
     totalInvested: Number(contact.totalInvested) || 0,
     notes: contact.notes || '',
+    ...(contact.bussolaBriefings ? { bussolaBriefings: contact.bussolaBriefings } : {}),
     servicesHistory: Array.isArray(contact.servicesHistory) ? contact.servicesHistory : [],
     status: contact.status || 'ativo',
     createdAt: contact.createdAt || new Date().toISOString(),
@@ -686,6 +688,7 @@ export async function saveCRMContactDetail(contact: Partial<CRMContactDetail>): 
     tags: Array.isArray(contact.tags) ? contact.tags : ['Novo Cadastro'],
     totalInvested: Number(contact.totalInvested) || 0,
     notes: contact.notes || '',
+    ...(contact.bussolaBriefings ? { bussolaBriefings: contact.bussolaBriefings } : {}),
     servicesHistory: Array.isArray(contact.servicesHistory) ? contact.servicesHistory : [],
     status: contact.status || 'ativo',
     createdAt: contact.createdAt || now,

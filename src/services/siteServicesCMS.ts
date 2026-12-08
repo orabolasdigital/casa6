@@ -204,7 +204,7 @@ export interface PatotaCMSData {
 // TIPOS — 5. BÚSSOLA
 // ============================================================================
 export interface BussolaProductCMS {
-  id: 'profissional' | 'amorosa' | 'pessoal';
+  id: 'profissional' | 'amorosa' | 'pessoal' | 'reconexao';
   name: string;
   tag: string;
   price: number;
@@ -766,51 +766,67 @@ export const DEFAULT_PATOTA_CMS: PatotaCMSData = {
 };
 
 export const DEFAULT_BUSSOLA_CMS: BussolaCMSData = {
-  schemaVersion: CMS_SCHEMA_VERSION,
+  schemaVersion: CMS_SCHEMA_VERSION + 2,
   catalog: [
     {
       id: 'profissional',
       name: 'Bússola Profissional',
-      tag: 'CARREIRA & VOCAÇÃO',
+      tag: 'CARREIRA & PROPÓSITO • 11 PÁGS + ONEPAGE',
       price: 47.0,
       iconEmoji: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Briefcase/3D/briefcase_3d.png',
-      subtitle: 'Descubra seus talentos, sua vocação e a maneira como você se relaciona com o trabalho.',
+      subtitle: 'Mapeamento Astral de Carreira, Talentos, Rotina e Plano Estratégico em 5 Passos.',
       question:
-        'Você já se perguntou qual ambiente profissional combina com você? Quais são seus talentos naturais? Ou por que determinados comportamentos e emoções aparecem na sua vida profissional?',
+        'Qual decisão profissional você precisa clarear agora? Em que ambiente e ritmo você rende melhor sem esgotar a sua energia?',
       description:
-        'A Bússola Profissional é um estudo astrológico personalizado que investiga sua relação com o trabalho, suas habilidades, vocações e possibilidades de desenvolvimento de carreira através do seu mapa astral.',
+        'Dossiê completo em 11 páginas A4 + Onepage Mobile que cruza o seu mapa natal (Ascendente, Sol, Lua, Casas 2, 6 e 10, Saturno, Quíron e trânsitos dos próximos 12 meses) com o seu Questionário de Briefing v2.',
       learnings: [
-        'Seus principais talentos e potenciais profissionais.',
-        'Suas aptidões, vocações e possibilidades de realização.',
-        'Como você lida emocionalmente com o trabalho e os desafios.',
-        'Seus padrões de comportamento no ambiente corporativo e profissional.',
-        'Qual estilo de rotina, organização e produtividade favorece seu desenvolvimento.',
-        'Quais caminhos profissionais estão mais alinhados à sua verdadeira natureza.'
+        'Sua capa profissional, estilo de liderança e segurança emocional no trabalho.',
+        'Seu jeito natural de trabalhar, rituais de rotina (Casa 6) e gestão de energia.',
+        'Talentos naturais, valor próprio (Casa 2 e Vênus) e caminhos concretos de propósito (Casa 10).',
+        'Resposta direta à sua grande pergunta + Plano Estratégico em 5 Passos calibrado para a sua semana.'
       ],
       closing:
-        'Mais do que descobrir o que fazer profissionalmente, é entender como você funciona no trabalho e quais caminhos fazem sentido para você.'
+        'Mais do que descobrir o que fazer profissionalmente, é entender como você funciona no trabalho com um plano realista para o seu momento.'
     },
     {
       id: 'amorosa',
       name: 'Bússola Amorosa',
-      tag: 'AMOR & RELACIONAMENTOS',
+      tag: 'AMOR & VÍNCULOS • 6 PÁGINAS',
       price: 47.0,
       iconEmoji: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Red%20heart/3D/red_heart_3d.png',
-      subtitle: 'Entenda sua linguagem do amor, suas necessidades emocionais e a forma como você constrói relacionamentos.',
+      subtitle: 'Descubra como você ama, o que procura e como constrói relacionamentos mais conscientes.',
       question:
-        'Cada pessoa tem uma maneira particular de amar, demonstrar afeto, criar vínculos e se sentir amada. Mas será que você conhece a sua?',
+        'Como você demonstra carinho, o que faz você se sentir segura e quais padrões merecem atenção nas suas parcerias?',
       description:
-        'Estudo astrológico personalizado que investiga sua maneira de viver o amor, seus padrões afetivos e o tipo de parceria que favorece suas relações, analisando Vênus, Lua, Casa 7 e aspectos do seu mapa.',
+        'Relatório personalizado em 6 páginas (ou versão de 5 páginas caso não saiba o horário exato) analisando Vênus, Casa 7, Lua e o eixo Ascendente e Descendente, cruzado com o seu Formulário de Briefing v1.',
       learnings: [
-        'Como você demonstra amor, carinho e afeto.',
-        'O que faz você se sentir amada(o) e emocionalmente acolhida(o).',
-        'Quais são suas principais necessidades emocionais nos relacionamentos.',
-        'Como você se comporta diante da intimidade, entrega e vínculos afetivos.',
-        'Seus padrões, desafios e potencialidades na vida amorosa.',
-        'Quais características podem favorecer uma parceria saudável e compatível.'
+        'Pilar 01 (Vênus): como você ama, demonstra afeto e a sua linguagem de afeto.',
+        'Pilar 02 (Casa 7): características que despertam atração e a dinâmica de parceria buscada.',
+        'Pilar 03 (Lua): suas necessidades emocionais, segurança e como atravessa conflitos.',
+        'Pilar 04 (Ascendente/Descendente) + Síntese com 3 práticas concretas para os próximos dias.'
       ],
       closing:
-        'Não se trata de descobrir quem é a pessoa ideal, mas de reconhecer quem você é quando ama, o que precisa em uma relação e como construir vínculos mais conscientes.'
+        'Sem previsões nem signos ideais: astrologia acolhedora e prática para reconhecer quem você é quando ama.'
+    },
+    {
+      id: 'reconexao',
+      name: 'Bússola de Reconexão',
+      tag: 'VOLTAR PARA SI • GUIA 10 PÁGINAS',
+      price: 47.0,
+      iconEmoji: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Seedling/3D/seedling_3d.png',
+      subtitle: 'Voltar para Si: guia prático e terapêutico para retomar o seu eixo emocional e a sua rotina.',
+      question:
+        'Está sentindo sobrecarga, mente acelerada ou distância de si mesma e precisa de um GPS prático de cuidado para os próximos dias?',
+      description:
+        'Guia digital de 10 páginas em A4 retrato (antigo Mapa de Reconexão: Voltar para Si) que traduz Lua, Ascendente, Marte, Sol, Saturno, Casa 6 e Casa 12 em sensações corporais, limites e práticas reais.',
+      learnings: [
+        'Diagnóstico do seu momento atual com Ponto Central de Atenção e Pergunta de Ancoragem.',
+        '4 Eixos Astrológicos Personalizados com o que observar, prática simples e ajuste.',
+        'Plano Prático de Reconexão em 3 momentos realistas: Acolher, Reorganizar e Retomar.',
+        'Plano suave de 7 Dias + Roteiro de Resgate com 3 perguntas práticas para quando perder o eixo.'
+      ],
+      closing:
+        'Astrologia é cuidar: um guia confidencial, humano e pé no chão para você voltar para si sem pressão.'
     },
     {
       id: 'pessoal',
@@ -931,5 +947,5 @@ export const saveParceriasCMS = (data: ParceriasCMSData) =>
 export const getPatotaCMS = () => loadCMSDoc('patota', DEFAULT_PATOTA_CMS, PATOTA_SCHEMA_VERSION);
 export const savePatotaCMS = (data: PatotaCMSData) => saveCMSDoc('patota', data, PATOTA_SCHEMA_VERSION);
 
-export const getBussolaCMS = () => loadCMSDoc('bussola', DEFAULT_BUSSOLA_CMS);
-export const saveBussolaCMS = (data: BussolaCMSData) => saveCMSDoc('bussola', data);
+export const getBussolaCMS = () => loadCMSDoc('bussola', DEFAULT_BUSSOLA_CMS, CMS_SCHEMA_VERSION + 2);
+export const saveBussolaCMS = (data: BussolaCMSData) => saveCMSDoc('bussola', data, CMS_SCHEMA_VERSION + 2);

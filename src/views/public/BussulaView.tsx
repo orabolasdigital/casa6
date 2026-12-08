@@ -38,6 +38,8 @@ import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoChe
 import { trackAnalyticsEvent } from '../../services/analytics';
 import { lookupCRMContactByEmail } from '../../services/formValidation';
 import { DEFAULT_BUSSOLA_CMS, getBussolaCMS } from '../../services/siteServicesCMS';
+import { BussolaBriefingQuizModal } from '../../components/bussola/BussolaBriefingQuizModal';
+import { BussolaLineType } from '../../services/bussolaBriefingService';
 
 interface BussulaViewProps {
   onOpenBooking?: (serviceId?: string) => void;
@@ -91,8 +93,11 @@ const RevealOnScroll: React.FC<{
 };
 
 export const BussulaView: React.FC<BussulaViewProps> = () => {
-  // Estado da Bússola Selecionada no Formulário (Compra única de R$ 47,00 cada — sem recorrência)
-  const [selectedBussola, setSelectedBussola] = useState<'profissional' | 'amorosa' | 'pessoal'>('profissional');
+  // Estado da Bússola Selecionada no Formulário (4 Bússolas oficiais da Casa 6)
+  const [selectedBussola, setSelectedBussola] = useState<BussolaLineType>('profissional');
+  const [quizModalOpen, setQuizModalOpen] = useState(false);
+  const [quizTipo, setQuizTipo] = useState<BussolaLineType>('profissional');
+  const [lastOrderId, setLastOrderId] = useState<string | undefined>(undefined);
 
   // Dados Cadastrais e Astrais
   const [firstName, setFirstName] = useState('');
@@ -134,8 +139,12 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
       a: 'Ao contrário de horóscopos genéricos ou interpretações padronizadas, cada Bússola analisa os graus exatos do seu ascendente, casas astrológicas e planetas (como Vênus, Lua e Casa 10). Sem a hora e minuto precisos, o cálculo perde sua acurácia astronômica.'
     },
     {
-      q: 'QUAL A DIFERENÇA ENTRE A BÚSSOLA PROFISSIONAL, AMOROSA E PESSOAL?',
-      a: 'A Bússola Profissional foca em talentos, vocação e rotina de projetos. A Bússola Amorosa investiga sua forma de amar, Vênus, Lua e vínculos saudáveis na Casa 7. A Bússola Pessoal traz a orientação prática dos trânsitos do mês atual (foco mensal, cuidados, dias favoráveis e dias de atenção).'
+      q: 'QUAL A DIFERENÇA ENTRE AS 4 BÚSSOLAS (PROFISSIONAL, AMOROSA, RECONEXÃO E PESSOAL)?',
+      a: 'A Bússola Profissional (11 páginas + Onepage) foca em carreira, talentos, rotina de trabalho e um Plano Estratégico em 5 Passos. A Bússola Amorosa (6 páginas, ou 5 sem horário) analisa Vênus, Casa 7, Lua e Ascendente/Descendente com sua linguagem de afeto. A Bússola de Reconexão (Voltar para Si, 10 páginas) é um guia terapêutico para retomar o eixo emocional com Plano de 7 Dias e Roteiro de Resgate. A Bússola Pessoal traz a orientação prática dos trânsitos do mês atual.'
+    },
+    {
+      q: 'COMO FUNCIONA O QUESTIONÁRIO (QUIZ) APÓS A CONTRATAÇÃO?',
+      a: 'Logo após concluir a contratação, você responde um quiz rápido e confidencial específico da Bússola escolhida. Suas respostas ficam salvas automaticamente no seu cadastro para que a Bianca cruze seu momento real com o seu mapa natal na montagem do seu PDF personalizado.'
     },
     {
       q: 'POSSO CONTRATAR MAIS DE UMA BÚSSOLA?',
@@ -151,12 +160,17 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
     }
   ];
 
-  const handleSelectBussolaAndScroll = (id: 'profissional' | 'amorosa' | 'pessoal') => {
+  const handleSelectBussolaAndScroll = (id: BussolaLineType) => {
     setSelectedBussola(id);
     const el = document.getElementById('secao-contratacao-bussola');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
+  };
+
+  const handleOpenQuizDirectly = (tipo: BussolaLineType) => {
+    setQuizTipo(tipo);
+    setQuizModalOpen(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -188,9 +202,10 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
 
   // Resolução do Título da Bússola para o Checkout (sempre compra única)
   const getSelectedBussolaTitle = () => {
-    if (selectedBussola === 'profissional') return 'Bússola Astrológica Profissional — Compra Única';
-    if (selectedBussola === 'amorosa') return 'Bússola Astrológica Amorosa — Compra Única';
-    return 'Bússola Astrológica Pessoal — Compra Única';
+    if (selectedBussola === 'profissional') return 'Bússola Profissional (Dossiê 11 Págs + Onepage) - Compra Única';
+    if (selectedBussola === 'amorosa') return 'Bússola Amorosa (Relatório 6 Págs) - Compra Única';
+    if (selectedBussola === 'reconexao') return 'Bússola de Reconexão: Voltar para Si (Guia 10 Págs) - Compra Única';
+    return 'Bússola Pessoal (Orientação Mensal) - Compra Única';
   };
 
   return (
@@ -363,8 +378,8 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
               </p>
             </div>
 
-            {/* Grade de Bússolas (Carrossel Horizontal no Mobile e Grade no Desktop) */}
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-5 pb-4 -mx-4 px-4 scrollbar-none md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 md:gap-6 items-stretch">
+            {/* Grade das 4 Bússolas (Carrossel Horizontal no Mobile e Grade 2x2 no Desktop) */}
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-5 pb-4 -mx-4 px-4 scrollbar-none md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-2 md:gap-6 items-stretch">
               {bussolasCatalog.map((bussola) => (
                 <div
                   key={bussola.id}
@@ -432,11 +447,19 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
                       onClick={() => handleSelectBussolaAndScroll(bussola.id)}
                       className="w-full py-3 px-4 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-bold text-xs uppercase tracking-wider shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
                     >
-                      <span>CONTRATAR ({`R$ 47,00`})</span>
+                      <span>CONTRATAR (R$ {bussola.price.toFixed(2).replace('.', ',')})</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenQuizDirectly(bussola.id)}
+                      className="w-full py-2 px-4 rounded-full bg-[#F4EFE6] hover:bg-[#EADBCC]/70 text-[#2B2566] font-semibold text-[11px] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-[#B87314]" />
+                      <span>Já assinei · Responder Quiz de Briefing</span>
+                    </button>
                     <span className="text-[10px] text-center text-[#8C987F] block">
-                      Entrega em PDF + WhatsApp + Área de Membros
+                      Entrega em PDF Personalizado + WhatsApp + Área de Membros
                     </span>
                   </div>
                 </div>
@@ -521,12 +544,12 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
 
             <div className="bg-white/95 backdrop-blur-xs rounded-[28px] sm:rounded-3xl border border-[#EADBCC]/70 p-6 sm:p-10 shadow-[0_16px_40px_rgba(43,37,102,0.04)] space-y-6">
               
-              {/* Seletor de Bússolas Interativo */}
+              {/* Seletor das 4 Bússolas Interativo */}
               <div className="space-y-2.5">
                 <label className="text-xs font-bold text-[#2B2566] uppercase tracking-wider block">
                   1. Escolha a Bússola que deseja receber: *
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <button
                     type="button"
                     onClick={() => setSelectedBussola('profissional')}
@@ -542,7 +565,7 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
                     </div>
                     <div className="space-y-0.5">
                       <h4 className="font-heading font-bold text-sm text-[#2B2566]">Bússola Profissional</h4>
-                      <p className="text-[11px] text-[#534D6B]">Talentos, vocação e realização.</p>
+                      <p className="text-[11px] text-[#534D6B]">Dossiê 11 págs + Plano em 5 Passos.</p>
                     </div>
                   </button>
 
@@ -561,7 +584,26 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
                     </div>
                     <div className="space-y-0.5">
                       <h4 className="font-heading font-bold text-sm text-[#2B2566]">Bússola Amorosa</h4>
-                      <p className="text-[11px] text-[#534D6B]">Linguagem do amor e vínculos.</p>
+                      <p className="text-[11px] text-[#534D6B]">6 págs · Vênus, Casa 7, Lua e afeto.</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBussola('reconexao')}
+                    className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                      selectedBussola === 'reconexao'
+                        ? 'border-[#F0B55E] bg-[#F4EFE6]/70 shadow-sm ring-1 ring-[#F0B55E]'
+                        : 'border-[#EADBCC]/80 bg-white hover:border-[#F0B55E]/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F]">Reconexão</span>
+                      <span className="font-bold text-xs text-[#2B2566]">R$ 47,00</span>
+                    </div>
+                    <div className="space-y-0.5">
+                      <h4 className="font-heading font-bold text-sm text-[#2B2566]">Bússola de Reconexão</h4>
+                      <p className="text-[11px] text-[#534D6B]">Voltar para Si · 10 págs + Plano 7 Dias.</p>
                     </div>
                   </button>
 
@@ -580,7 +622,7 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
                     </div>
                     <div className="space-y-0.5">
                       <h4 className="font-heading font-bold text-sm text-[#2B2566]">Bússola Pessoal</h4>
-                      <p className="text-[11px] text-[#534D6B]">Orientações para o seu mês.</p>
+                      <p className="text-[11px] text-[#534D6B]">Trânsitos e orientações do seu mês.</p>
                     </div>
                   </button>
                 </div>
@@ -732,7 +774,7 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
                   >
                     <Sparkles className="h-5 w-5 text-[#F0B55E]" />
                     <span>
-                      CONTRATAR {selectedBussola === 'profissional' ? 'BÚSSOLA PROFISSIONAL' : selectedBussola === 'amorosa' ? 'BÚSSOLA AMOROSA' : 'BÚSSOLA PESSOAL'} (R$ 47,00)
+                      CONTRATAR {selectedBussola === 'profissional' ? 'BÚSSOLA PROFISSIONAL' : selectedBussola === 'amorosa' ? 'BÚSSOLA AMOROSA' : selectedBussola === 'reconexao' ? 'BÚSSOLA DE RECONEXÃO' : 'BÚSSOLA PESSOAL'} (R$ 47,00)
                     </span>
                     <ArrowRight className="h-4 w-4 text-[#F0B55E]" />
                   </button>
@@ -821,7 +863,34 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
           }
         }}
         onSuccess={(orderId) => {
-          trackAnalyticsEvent('checkout_complete', { service: 'bussula', orderId });
+          trackAnalyticsEvent('checkout_complete', { service: 'bussula', bussola: selectedBussola, orderId });
+          setLastOrderId(orderId);
+          setCheckoutOpen(false);
+          setQuizTipo(selectedBussola);
+          setQuizModalOpen(true);
+        }}
+      />
+
+      {/* Quiz Pós-Assinatura da Bússola (salva automaticamente no cadastro do CRM) */}
+      <BussolaBriefingQuizModal
+        isOpen={quizModalOpen}
+        onClose={() => setQuizModalOpen(false)}
+        tipo={quizTipo}
+        orderId={lastOrderId}
+        initialCustomer={{
+          fullName: `${firstName} ${lastName}`.trim(),
+          apelido: firstName.trim(),
+          email,
+          whatsapp,
+          dataNascimento:
+            birthDay && birthMonth && birthYear
+              ? `${birthDay.padStart(2, '0')}/${birthMonth.padStart(2, '0')}/${birthYear}`
+              : '',
+          horarioNascimento:
+            birthHour && birthMinute
+              ? `${birthHour.padStart(2, '0')}:${birthMinute.padStart(2, '0')}`
+              : '',
+          localNascimento: city && state ? `${city} - ${state.toUpperCase()}` : city
         }}
       />
 
