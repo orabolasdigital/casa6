@@ -224,6 +224,36 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
         </p>
       </div>
 
+      {/* Alternância interna entre Mensagens WhatsApp e Vinculações & Pixels */}
+      {!patotaOnly && (activeTab === 'fluxo_mensagens' || activeTab === 'fluxo_vinculacoes') && (
+        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E5E0D8] shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setActiveTab('fluxo_mensagens')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              activeTab === 'fluxo_mensagens'
+                ? 'bg-[#22205A] text-[#F0B55E] shadow-xs'
+                : 'text-[#68638C] hover:bg-[#FAF8F5] hover:text-[#22205A]'
+            }`}
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+            <span>Mensagens WhatsApp</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('fluxo_vinculacoes')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              activeTab === 'fluxo_vinculacoes'
+                ? 'bg-[#22205A] text-[#F0B55E] shadow-xs'
+                : 'text-[#68638C] hover:bg-[#FAF8F5] hover:text-[#22205A]'
+            }`}
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            <span>Vinculações &amp; Pixels</span>
+          </button>
+        </div>
+      )}
+
       {notification && (
         <div
           className={`p-4 rounded-xl flex items-center gap-3 text-xs sm:text-sm font-semibold transition-all ${

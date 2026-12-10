@@ -56,38 +56,26 @@ import { ServicesManager, ServiceSubTab } from './modules/ServicesManager';
 import { FlowsManager, FlowSubTab } from './modules/FlowsManager';
 import { PagesManager } from './modules/PagesManager';
 
-export type AdminSectionKey = 'operacoes' | 'servicos' | 'fluxos' | 'paginas';
+export type AdminSectionKey = 'operacoes' | 'site' | 'configuracoes';
 
 export type AdminItemKey =
-  // Operações
+  // 1. Operações (Dia a dia vinculados ao CRM Geral)
+  | 'operacoes_cadastros'
   | 'operacoes_calculadora'
   | 'operacoes_agenda'
-  | 'operacoes_cadastros'
   | 'operacoes_fluxo_caixa'
-  // Serviços
-  | 'servicos_atendimentos'
-  | 'servicos_palestras'
-  | 'servicos_parcerias'
+  // 2. Site & Catálogo (Sem duplicidade)
+  | 'site_servicos'
+  | 'site_paginas'
+  | 'site_blog'
+  // 3. Configurações & Integrações
+  | 'config_automacoes'
+  | 'config_pagamentos'
+  | 'config_mensagens'
+  | 'config_usuarios'
+  // Compatibilidade Patota (usuário restrito Larissa)
   | 'servicos_patota'
-  | 'servicos_bussola'
-  | 'servicos_lojinha'
-  // Fluxos
-  | 'fluxos_mensagens'
-  | 'fluxos_automacoes'
-  | 'fluxos_blog'
-  | 'fluxos_pagamentos'
-  | 'fluxos_vinculacoes'
-  | 'fluxos_usuarios'
-  // Páginas
-  | 'paginas_inicio'
-  | 'paginas_sobre'
-  | 'paginas_atendimentos'
-  | 'paginas_palestras'
-  | 'paginas_parcerias'
-  | 'paginas_bussola'
-  | 'paginas_patota'
-  | 'paginas_leituras'
-  | 'paginas_lojinha';
+  | 'fluxos_mensagens';
 
 export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigateHome }) => {
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(getCurrentUser());
@@ -95,12 +83,11 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
   // Item ativo inicial direto na tela (Sem tela de Hub Geral)
   const [activeItem, setActiveItem] = useState<AdminItemKey>('operacoes_cadastros');
 
-  // Estado dos Menus Suspensos / Accordions da Lateral
+  // Estado dos Menus Suspensos / Accordions da Lateral (Simplificado em 3 seções)
   const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({
     operacoes: true,
-    servicos: true,
-    fluxos: false,
-    paginas: false
+    site: false,
+    configuracoes: false
   });
 
   const toggleSection = (section: AdminSectionKey) => {
@@ -407,7 +394,7 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
                   <h3 className="font-heading font-black text-xs uppercase tracking-wider text-white">
                     OPERAÇÕES
                   </h3>
-                  <span className="text-[10px] text-[#DAD2C4]/70">Calculadora, Agenda & CRM</span>
+                  <span className="text-[10px] text-[#DAD2C4]/70">CRM Geral, Calculadora, Agenda & Caixa</span>
                 </div>
               </div>
               {openSections.operacoes ? (
@@ -419,6 +406,25 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
 
             {openSections.operacoes && (
               <div className="px-2 pb-2 space-y-1 border-t border-[#372B69] pt-2">
+                <button
+                  onClick={() => setActiveItem('operacoes_cadastros')}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                    activeItem === 'operacoes_cadastros'
+                      ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
+                      : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Users className="h-3.5 w-3.5" />
+                    <span>CRM Geral</span>
+                  </div>
+                  {contacts.length > 0 && (
+                    <span className="text-[9px] bg-[#F0B55E] text-[#1E1B4B] px-1.5 py-0.2 rounded-full font-bold">
+                      {contacts.length}
+                    </span>
+                  )}
+                </button>
+
                 <button
                   onClick={() => setActiveItem('operacoes_calculadora')}
                   className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
@@ -451,25 +457,6 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
                 </button>
 
                 <button
-                  onClick={() => setActiveItem('operacoes_cadastros')}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
-                    activeItem === 'operacoes_cadastros'
-                      ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
-                      : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Users className="h-3.5 w-3.5" />
-                    <span>Cadastros</span>
-                  </div>
-                  {contacts.length > 0 && (
-                    <span className="text-[9px] bg-[#F0B55E] text-[#1E1B4B] px-1.5 py-0.2 rounded-full font-bold">
-                      {contacts.length}
-                    </span>
-                  )}
-                </button>
-
-                <button
                   onClick={() => setActiveItem('operacoes_fluxo_caixa')}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
                     activeItem === 'operacoes_fluxo_caixa'
@@ -487,125 +474,11 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
           </div>
 
           {/* ==========================================
-              SEÇÃO 2: SERVIÇOS (Apenas "Serviços" com Ícone Grande)
+              SEÇÃO 2: SITE & CATÁLOGO (SEM DUPLICIDADE)
               ========================================== */}
           <div className="rounded-xl bg-[#22205A]/70 border border-[#372B69] overflow-hidden">
             <button
-              onClick={() => toggleSection('servicos')}
-              className="w-full flex items-center justify-between p-3.5 hover:bg-[#2B2566] transition-colors cursor-pointer text-left"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-[#2B2566] text-[#F0B55E] border border-[#F0B55E]/30">
-                  <Sparkles className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="font-heading font-black text-xs uppercase tracking-wider text-white">
-                    SERVIÇOS
-                  </h3>
-                  <span className="text-[10px] text-[#DAD2C4]/70">Catálogo & Preços</span>
-                </div>
-              </div>
-              {openSections.servicos ? (
-                <ChevronDown className="h-4 w-4 text-[#F0B55E]" />
-              ) : (
-                <ChevronRight className="h-4 w-4 text-[#DAD2C4]" />
-              )}
-            </button>
-
-            {openSections.servicos && (
-              <div className="px-2 pb-2 space-y-1 border-t border-[#372B69] pt-2">
-                {[
-                  { id: 'servicos_atendimentos', label: 'Atendimento', icon: Compass },
-                  { id: 'servicos_palestras', label: 'Palestras', icon: Presentation },
-                  { id: 'servicos_parcerias', label: 'Parcerias', icon: Handshake },
-                  { id: 'servicos_patota', label: 'Patota', icon: Sparkles },
-                  { id: 'servicos_bussola', label: 'Bússola', icon: Compass },
-                  { id: 'servicos_lojinha', label: 'Lojinha', icon: ShoppingBag }
-                ].map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeItem === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => setActiveItem(item.id as AdminItemKey)}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
-                          : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* ==========================================
-              SEÇÃO 3: FLUXOS (Apenas "Fluxos" com Ícone Grande)
-              ========================================== */}
-          <div className="rounded-xl bg-[#22205A]/70 border border-[#372B69] overflow-hidden">
-            <button
-              onClick={() => toggleSection('fluxos')}
-              className="w-full flex items-center justify-between p-3.5 hover:bg-[#2B2566] transition-colors cursor-pointer text-left"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-[#2B2566] text-[#F0B55E] border border-[#F0B55E]/30">
-                  <Workflow className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="font-heading font-black text-xs uppercase tracking-wider text-white">
-                    FLUXOS
-                  </h3>
-                  <span className="text-[10px] text-[#DAD2C4]/70">Integrações & Conexões</span>
-                </div>
-              </div>
-              {openSections.fluxos ? (
-                <ChevronDown className="h-4 w-4 text-[#F0B55E]" />
-              ) : (
-                <ChevronRight className="h-4 w-4 text-[#DAD2C4]" />
-              )}
-            </button>
-
-            {openSections.fluxos && (
-              <div className="px-2 pb-2 space-y-1 border-t border-[#372B69] pt-2">
-                {[
-                  { id: 'fluxos_mensagens', label: 'Mensagens', icon: MessageSquare },
-                  { id: 'fluxos_automacoes', label: 'Automações', icon: Mail },
-                  { id: 'fluxos_blog', label: 'Blog', icon: BookOpen },
-                  { id: 'fluxos_pagamentos', label: 'Pagamentos', icon: CreditCard },
-                  { id: 'fluxos_vinculacoes', label: 'Vinculações', icon: Share2 },
-                  { id: 'fluxos_usuarios', label: 'Usuários', icon: Shield }
-                ].map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeItem === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => setActiveItem(item.id as AdminItemKey)}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
-                          : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* ==========================================
-              SEÇÃO 4: PÁGINAS (Apenas "Páginas" com Ícone Grande)
-              ========================================== */}
-          <div className="rounded-xl bg-[#22205A]/70 border border-[#372B69] overflow-hidden">
-            <button
-              onClick={() => toggleSection('paginas')}
+              onClick={() => toggleSection('site')}
               className="w-full flex items-center justify-between p-3.5 hover:bg-[#2B2566] transition-colors cursor-pointer text-left"
             >
               <div className="flex items-center gap-3">
@@ -614,31 +487,26 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
                 </div>
                 <div>
                   <h3 className="font-heading font-black text-xs uppercase tracking-wider text-white">
-                    PÁGINAS
+                    SITE &amp; CATÁLOGO
                   </h3>
-                  <span className="text-[10px] text-[#DAD2C4]/70">CMS das 9 Páginas</span>
+                  <span className="text-[10px] text-[#DAD2C4]/70">Serviços, Páginas &amp; Blog</span>
                 </div>
               </div>
-              {openSections.paginas ? (
+              {openSections.site ? (
                 <ChevronDown className="h-4 w-4 text-[#F0B55E]" />
               ) : (
                 <ChevronRight className="h-4 w-4 text-[#DAD2C4]" />
               )}
             </button>
 
-            {openSections.paginas && (
+            {openSections.site && (
               <div className="px-2 pb-2 space-y-1 border-t border-[#372B69] pt-2">
                 {[
-                  { id: 'paginas_inicio', label: 'Início', slug: 'inicio' },
-                  { id: 'paginas_sobre', label: 'Sobre', slug: 'sobre' },
-                  { id: 'paginas_atendimentos', label: 'Atendimentos', slug: 'atendimentos' },
-                  { id: 'paginas_palestras', label: 'Palestras', slug: 'palestras' },
-                  { id: 'paginas_parcerias', label: 'Parcerias', slug: 'parcerias' },
-                  { id: 'paginas_bussola', label: 'Bússola', slug: 'bussola' },
-                  { id: 'paginas_patota', label: 'Patota', slug: 'patota' },
-                  { id: 'paginas_leituras', label: 'Leituras', slug: 'leituras' },
-                  { id: 'paginas_lojinha', label: 'Lojinha', slug: 'lojinha' }
+                  { id: 'site_servicos', label: 'Serviços & Catálogo', icon: Sparkles },
+                  { id: 'site_paginas', label: 'Editor de Páginas (CMS)', icon: Layers },
+                  { id: 'site_blog', label: 'Blog & Leituras', icon: BookOpen }
                 ].map((item) => {
+                  const Icon = item.icon;
                   const isActive = activeItem === item.id;
                   return (
                     <button
@@ -650,7 +518,62 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
                           : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
                       }`}
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#F0B55E]" />
+                      <Icon className="h-3.5 w-3.5" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* ==========================================
+              SEÇÃO 3: CONFIGURAÇÕES & INTEGRAÇÕES
+              ========================================== */}
+          <div className="rounded-xl bg-[#22205A]/70 border border-[#372B69] overflow-hidden">
+            <button
+              onClick={() => toggleSection('configuracoes')}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-[#2B2566] transition-colors cursor-pointer text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-[#2B2566] text-[#F0B55E] border border-[#F0B55E]/30">
+                  <Settings2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-heading font-black text-xs uppercase tracking-wider text-white">
+                    CONFIGURAÇÕES
+                  </h3>
+                  <span className="text-[10px] text-[#DAD2C4]/70">E-mail, Pagamentos &amp; Acessos</span>
+                </div>
+              </div>
+              {openSections.configuracoes ? (
+                <ChevronDown className="h-4 w-4 text-[#F0B55E]" />
+              ) : (
+                <ChevronRight className="h-4 w-4 text-[#DAD2C4]" />
+              )}
+            </button>
+
+            {openSections.configuracoes && (
+              <div className="px-2 pb-2 space-y-1 border-t border-[#372B69] pt-2">
+                {[
+                  { id: 'config_automacoes', label: 'Automações & E-mail', icon: Mail },
+                  { id: 'config_pagamentos', label: 'Pagamentos', icon: CreditCard },
+                  { id: 'config_mensagens', label: 'Mensagens & Vinculações', icon: MessageSquare },
+                  { id: 'config_usuarios', label: 'Usuários & Permissões', icon: Shield }
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeItem === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => setActiveItem(item.id as AdminItemKey)}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
+                          : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
                       <span>{item.label}</span>
                     </button>
                   );
@@ -680,39 +603,29 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
         {isPatotaOnly ? (
           <>
             {activeItem === 'operacoes_cadastros' && <OperationsCRM patotaOnly />}
-            {activeItem === 'servicos_patota' && <ServicesManager initialSubTab="serv_patota" />}
+            {activeItem === 'servicos_patota' && <ServicesManager initialSubTab="serv_patota" showInternalTabs={false} />}
             {activeItem === 'fluxos_mensagens' && (
               <FlowsManager initialSubTab="fluxo_mensagens" currentUser={currentUser} patotaOnly />
             )}
           </>
         ) : (
           <>
-            {/* ROTEAMENTO DIRETO DOS ITENS (SEM TELA DE HUB GERAL) */}
+            {/* 1. OPERAÇÕES */}
+            {activeItem === 'operacoes_cadastros' && <OperationsCRM />}
             {activeItem === 'operacoes_calculadora' && <OperationsCalculator />}
             {activeItem === 'operacoes_agenda' && <OperationsAgenda />}
-            {activeItem === 'operacoes_cadastros' && <OperationsCRM />}
             {activeItem === 'operacoes_fluxo_caixa' && <OperationsCashflow />}
 
-            {/* Serviços */}
-            {activeItem === 'servicos_atendimentos' && <ServicesManager initialSubTab="serv_atendimentos" />}
-            {activeItem === 'servicos_palestras' && <ServicesManager initialSubTab="serv_palestras" />}
-            {activeItem === 'servicos_parcerias' && <ServicesManager initialSubTab="serv_parcerias" />}
-            {activeItem === 'servicos_patota' && <ServicesManager initialSubTab="serv_patota" />}
-            {activeItem === 'servicos_bussola' && <ServicesManager initialSubTab="serv_bussola" />}
-            {activeItem === 'servicos_lojinha' && <ServicesManager initialSubTab="serv_lojinha" />}
+            {/* 2. SITE & CATÁLOGO (CONSOLIDADO SEM DUPLICIDADE) */}
+            {activeItem === 'site_servicos' && <ServicesManager initialSubTab="serv_atendimentos" showInternalTabs />}
+            {activeItem === 'site_paginas' && <PagesManager initialSlug="inicio" />}
+            {activeItem === 'site_blog' && <FlowsManager key="blog" initialSubTab="fluxo_blog" currentUser={currentUser} />}
 
-            {/* Fluxos */}
-            {activeItem === 'fluxos_mensagens' && <FlowsManager initialSubTab="fluxo_mensagens" currentUser={currentUser} />}
-            {activeItem === 'fluxos_automacoes' && <FlowsManager initialSubTab="fluxo_automacoes" currentUser={currentUser} />}
-            {activeItem === 'fluxos_blog' && <FlowsManager initialSubTab="fluxo_blog" currentUser={currentUser} />}
-            {activeItem === 'fluxos_pagamentos' && <FlowsManager initialSubTab="fluxo_pagamento" currentUser={currentUser} />}
-            {activeItem === 'fluxos_vinculacoes' && <FlowsManager initialSubTab="fluxo_vinculacoes" currentUser={currentUser} />}
-            {activeItem === 'fluxos_usuarios' && <FlowsManager initialSubTab="fluxo_acessos" currentUser={currentUser} />}
-
-            {/* Páginas */}
-            {activeItem.startsWith('paginas_') && (
-              <PagesManager initialSlug={activeItem.replace('paginas_', '')} />
-            )}
+            {/* 3. CONFIGURAÇÕES & INTEGRAÇÕES */}
+            {activeItem === 'config_automacoes' && <FlowsManager key="automacoes" initialSubTab="fluxo_automacoes" currentUser={currentUser} />}
+            {activeItem === 'config_pagamentos' && <FlowsManager key="pagamentos" initialSubTab="fluxo_pagamento" currentUser={currentUser} />}
+            {activeItem === 'config_mensagens' && <FlowsManager key="mensagens" initialSubTab="fluxo_mensagens" currentUser={currentUser} />}
+            {activeItem === 'config_usuarios' && <FlowsManager key="usuarios" initialSubTab="fluxo_acessos" currentUser={currentUser} />}
           </>
         )}
       </main>

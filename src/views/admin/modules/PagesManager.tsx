@@ -309,6 +309,24 @@ export const PagesManager: React.FC<{ initialSlug?: string }> = ({ initialSlug =
         </div>
       </div>
 
+      {/* Seletor interno das 9 páginas do site (elimina duplicidade no menu lateral) */}
+      <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E5E0D8] shadow-2xs">
+        {Object.values(pagesData).map((pg) => (
+          <button
+            key={pg.slug}
+            type="button"
+            onClick={() => setActiveSlug(pg.slug)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              activeSlug === pg.slug
+                ? 'bg-[#22205A] text-[#F0B55E] shadow-xs'
+                : 'text-[#68638C] hover:bg-[#FAF8F5] hover:text-[#22205A]'
+            }`}
+          >
+            {pg.name}
+          </button>
+        ))}
+      </div>
+
       {notification && (
         <div
           className={`p-4 rounded-xl flex items-center gap-3 text-xs sm:text-sm font-semibold transition-all ${

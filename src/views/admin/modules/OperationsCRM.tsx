@@ -793,7 +793,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
         <div>
           <div className="flex items-center gap-2 text-[#D99426] text-xs font-bold uppercase tracking-widest">
             <Users className="h-4 w-4" />
-            <span>{patotaOnly ? 'Patota Astral • Gestão de Membros & Compras' : 'Operações • Cadastros (CRM Master)'}</span>
+            <span>{patotaOnly ? 'Patota Astral • Gestão de Membros & Compras' : 'Operações • CRM Geral'}</span>
           </div>
           <h2 className="text-2xl font-heading font-black text-[#22205A] mt-1">
             {activeSubTab === 'geral' && `Planilha Geral (${filteredContacts.length} de ${contacts.length})`}

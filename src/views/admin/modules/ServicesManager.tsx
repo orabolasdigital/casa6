@@ -73,6 +73,7 @@ export type ServiceSubTab =
 
 interface ServicesManagerProps {
   initialSubTab?: ServiceSubTab;
+  showInternalTabs?: boolean;
 }
 
 function formatBRL(value: number): string {
@@ -80,7 +81,8 @@ function formatBRL(value: number): string {
 }
 
 export const ServicesManager: React.FC<ServicesManagerProps> = ({
-  initialSubTab = 'serv_atendimentos'
+  initialSubTab = 'serv_atendimentos',
+  showInternalTabs = true
 }) => {
   const [activeTab, setActiveTab] = useState<ServiceSubTab>(initialSubTab);
   const [isSaving, setIsSaving] = useState(false);
@@ -351,6 +353,32 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
           </button>
         </div>
       </div>
+
+      {showInternalTabs && (
+        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E5E0D8] shadow-2xs">
+          {[
+            { id: 'serv_atendimentos' as ServiceSubTab, label: 'Atendimento' },
+            { id: 'serv_palestras' as ServiceSubTab, label: 'Palestras' },
+            { id: 'serv_parcerias' as ServiceSubTab, label: 'Parcerias' },
+            { id: 'serv_patota' as ServiceSubTab, label: 'Patota' },
+            { id: 'serv_bussola' as ServiceSubTab, label: 'Bússolas' },
+            { id: 'serv_lojinha' as ServiceSubTab, label: 'Lojinha & Frete' }
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setActiveTab(t.id)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                activeTab === t.id
+                  ? 'bg-[#22205A] text-[#F0B55E] shadow-xs'
+                  : 'text-[#68638C] hover:bg-[#FAF8F5] hover:text-[#22205A]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {notification && (
         <div
