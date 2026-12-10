@@ -33,7 +33,9 @@ import {
   Leaf,
   ClipboardList,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  UserPlus,
+  Tag
 } from 'lucide-react';
 import {
   BussolaType,
@@ -48,6 +50,7 @@ import {
   saveBussolaItemsBatch,
   subscribeBussolaItems,
   generateBussolaBatch,
+  generateBussolaContentForClient,
   validateBussolaItem,
   downloadBussolaPDF,
   sendBussolaViaWhatsApp,
@@ -58,6 +61,7 @@ import {
 import { CRMContactDetail, subscribeCRMContacts } from '../../../services/crmService';
 import { BUSSOLA_GUIDELINES } from '../../../services/bussolaBriefingService';
 import { BussolaBriefingQuizModal } from '../../../components/bussola/BussolaBriefingQuizModal';
+import { AvulsoClientModal } from '../../../components/admin/AvulsoClientModal';
 import { getEmailAutomationSettings } from '../../../services/adminConfigService';
 import {
   buildBussolaEmailHighlightHtml,
@@ -127,6 +131,7 @@ export const BussolaEngineManager: React.FC = () => {
   const [isGeneratingPdfShare, setIsGeneratingPdfShare] = useState<boolean>(false);
   const [briefingContactModal, setBriefingContactModal] = useState<CRMContactDetail | null>(null);
   const [showGuidelinesPanel, setShowGuidelinesPanel] = useState<boolean>(false);
+  const [avulsoBussolaModalOpen, setAvulsoBussolaModalOpen] = useState<boolean>(false);
 
   const activeSpec = BUSSOLA_GUIDELINES[selectedBussolaType];
   const findContactForItem = (item: BussolaItem) =>
@@ -289,6 +294,10 @@ export const BussolaEngineManager: React.FC = () => {
       }
       if (filterStatusEnvio === 'pendente') {
         return item.gerarStatus === 'pendente';
+      }
+      if (filterStatusEnvio === 'avulso') {
+        const mc = contacts.find((c) => c.id === item.clienteId);
+        return Boolean(item.isAvulso || item.origem === 'avulso' || mc?.tags?.includes('Avulso'));
       }
       return true;
     });
@@ -677,6 +686,15 @@ export const BussolaEngineManager: React.FC = () => {
             >
               <Leaf className="h-3.5 w-3.5 text-emerald-500" />
               <span>Reconexão</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAvulsoBussolaModalOpen(true)}
+              className="px-3.5 py-2 rounded-lg text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 bg-[#F0B55E] hover:bg-[#E0A44B] text-[#1E1B4B] shadow-xs transition-all cursor-pointer"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>+ Bússola Avulsa</span>
             </button>
           </div>
         </div>
@@ -1303,6 +1321,7 @@ export const BussolaEngineManager: React.FC = () => {
                   className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-2.5 py-1.5 text-xs text-[#22205A]"
                 >
                   <option value="all">Todos</option>
+                  <option value="avulso">Apenas Avulsos</option>
                   <option value="pronto">Prontos</option>
                   <option value="entregue">Entregues</option>
                   <option value="pendente">Pendentes</option>
@@ -1362,7 +1381,14 @@ export const BussolaEngineManager: React.FC = () => {
                       return (
                         <tr key={item.id} className="hover:bg-[#FAF8F5] transition-colors">
                           <td className="py-3 px-3">
-                            <div className="font-bold text-[#22205A]">{item.nomeCliente}</div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold text-[#22205A]">{item.nomeCliente}</span>
+                              {(item.isAvulso || item.origem === 'avulso' || matchedContact?.tags?.includes('Avulso')) && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold uppercase">
+                                  <Tag className="h-2.5 w-2.5" /> Avulso
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[11px] text-[#68638C]">
                               Apelido: {item.apelidoCliente}
                               {item.generoCalibrado ? ` • ${item.generoCalibrado}` : ''}
@@ -1938,6 +1964,47 @@ export const BussolaEngineManager: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Modal de Cadastro & Geração de Bússola Avulsa */}
+      <AvulsoClientModal
+        isOpen={avulsoBussolaModalOpen}
+        onClose={() => setAvulsoBussolaModalOpen(false)}
+        mode="bussola"
+        defaultBussolaType={selectedBussolaType}
+        onCreated={async (savedContact, opts) => {
+          const targetTipo: BussolaType = opts?.bussolaType || selectedBussolaType;
+          const [mmStr, yyyyStr] = competencia.split('/');
+          const transitForGen: AstrologicalTransitMonth =
+            activeBiancaAnalysis || {
+              ano: parseInt(yyyyStr, 10) || new Date().getFullYear(),
+              mes: parseInt(mmStr, 10) || new Date().getMonth() + 1,
+              competencia,
+              interpretacaoMes:
+                'Ciclo mensal com foco em clareza, organização prática da rotina e decisões conscientes alinhadas ao mapa natal.',
+              primeiraQuinzena: 'Momento de revisar prioridades e alinhar combinados.',
+              segundaQuinzena: 'Período favorável para colocar em prática escolhas estruturadas.',
+              aspectosRaw: ''
+            };
+
+          const generated = generateBussolaContentForClient(savedContact, transitForGen, targetTipo);
+          const avulsoItem: BussolaItem = {
+            ...generated,
+            isAvulso: true,
+            origem: 'avulso'
+          };
+          const mergedAll = await saveBussolaItemsBatch([avulsoItem]);
+          setAllBussolaItems(mergedAll);
+          setSelectedBussolaType(targetTipo);
+          setActiveSubTab('bussolas_envio');
+          setNotification({
+            type: 'success',
+            text: `Cadastro avulso "${savedContact.fullName}" salvo no CRM (tag Avulso) e ${getBussolaTypeLabel(targetTipo)} gerada na hora!`
+          });
+          if (opts?.openQuizAfter) {
+            setBriefingContactModal(savedContact);
+          }
+        }}
+      />
+
       {/* Modal de Quiz / Briefing do Cliente no CRM */}
       {briefingContactModal && (
         <BussolaBriefingQuizModal

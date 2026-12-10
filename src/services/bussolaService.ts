@@ -91,6 +91,8 @@ export interface BussolaItem {
   dataEnvioEmail?: string;
   dataEnvioWhatsapp?: string;
   briefingSnapshot?: any;
+  isAvulso?: boolean;
+  origem?: 'avulso' | 'patota' | 'site';
   updatedAt?: string;
 }
 

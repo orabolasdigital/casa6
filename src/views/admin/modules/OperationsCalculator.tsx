@@ -37,7 +37,9 @@ import {
   Check,
   ListChecks,
   Wand2,
-  Eye
+  Eye,
+  UserPlus,
+  Tag
 } from 'lucide-react';
 import { CRMContactDetail, subscribeCRMContacts } from '../../../services/crmService';
 import {
@@ -60,6 +62,7 @@ import {
 } from '../../../services/natalMapService';
 import { AstroChartMandala } from '../../../components/AstroChartMandala';
 import { BussolaEngineManager } from './BussolaEngineManager';
+import { AvulsoClientModal } from '../../../components/admin/AvulsoClientModal';
 
 type CalculatorMainTab = 'mapa_natal' | 'bussola';
 type NatalWorkflowStep = 'mapa_crm' | 'analise_bianca' | 'mapa_envio';
@@ -90,8 +93,9 @@ export const OperationsCalculator: React.FC = () => {
   const [isSavingAnalysis, setIsSavingAnalysis] = useState<boolean>(false);
   const [isSendingEmail, setIsSendingEmail] = useState<boolean>(false);
 
-  // Notificações
+  // Notificações e Modal de Cadastro Avulso
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [avulsoModalOpen, setAvulsoModalOpen] = useState<boolean>(false);
 
   // Assinaturas em tempo real: CRM + Análises de Mapa Natal
   useEffect(() => {
@@ -358,7 +362,7 @@ export const OperationsCalculator: React.FC = () => {
           }`}
         >
           <Compass className="h-4 w-4 text-[#D99426]" />
-          <span>Bússola</span>
+          <span>Bússolas</span>
         </button>
       </div>
 
@@ -397,25 +401,41 @@ export const OperationsCalculator: React.FC = () => {
               </div>
               <div>
                 <h2 className="font-heading font-black text-base sm:text-lg text-[#22205A]">
-                  Central de Mapa Natal (Exclusivo Clientes CRM)
+                  Central de Mapa Natal (CRM & Geração Avulsa)
                 </h2>
                 <p className="text-xs text-[#68638C]">
-                  Fluxo em 3 passos: 1. Mapa do Cliente (CRM) &rarr; 2. Análise da Bianca &rarr; 3. Mapa para Envio
+                  Fluxo em 3 passos: 1. Mapa do Cliente (CRM ou Avulso) &rarr; 2. Análise da Bianca &rarr; 3. Mapa para Envio
                 </p>
               </div>
             </div>
 
-            {currentContact && (
-              <div className="flex flex-wrap items-center gap-2 text-xs bg-[#FAF8F5] border border-[#E5DEC9] rounded-xl px-3.5 py-2">
-                <User className="h-4 w-4 text-[#D99426] shrink-0" />
-                <span className="font-bold text-[#22205A]">{currentContact.fullName || currentContact.nome}</span>
-                {chartData && (
-                  <span className="text-[11px] text-[#68638C]">
-                    &bull; ☉ {chartData.sunSign} &bull; ☽ {chartData.moonSign} &bull; ASC {chartData.ascendantSign}
-                  </span>
-                )}
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {currentContact && (
+                <div className="flex flex-wrap items-center gap-2 text-xs bg-[#FAF8F5] border border-[#E5DEC9] rounded-xl px-3.5 py-2">
+                  <User className="h-4 w-4 text-[#D99426] shrink-0" />
+                  <span className="font-bold text-[#22205A]">{currentContact.fullName || currentContact.nome}</span>
+                  {currentContact.tags?.includes('Avulso') && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold uppercase">
+                      <Tag className="h-2.5 w-2.5" /> Avulso
+                    </span>
+                  )}
+                  {chartData && (
+                    <span className="text-[11px] text-[#68638C]">
+                      &bull; ☉ {chartData.sunSign} &bull; ☽ {chartData.moonSign} &bull; ASC {chartData.ascendantSign}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setAvulsoModalOpen(true)}
+                className="px-3.5 py-2 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                <span>+ Cadastro Avulso</span>
+              </button>
+            </div>
           </div>
 
           {/* SUB-NAVEGAÇÃO SEQUENCIAL EM 3 ETAPAS (ESPELHADA NO PADRÃO DA BÚSSOLA) */}
@@ -1234,9 +1254,29 @@ export const OperationsCalculator: React.FC = () => {
       )}
 
       {/* =========================================================================
-          ABA 2: CENTRAL DA LINHA BÚSSOLA (PESSOAL, AMOROSA E PROFISSIONAL)
+          ABA 2: CENTRAL DA LINHA BÚSSOLAS (PESSOAL, AMOROSA, PROFISSIONAL E RECONEXÃO)
           ========================================================================= */}
       {mainTab === 'bussola' && <BussolaEngineManager />}
+
+      {/* Modal de Cadastro & Mapa Natal Avulso (salva no CRM com tag Avulso) */}
+      <AvulsoClientModal
+        isOpen={avulsoModalOpen}
+        onClose={() => setAvulsoModalOpen(false)}
+        mode="mapa_natal"
+        onCreated={(savedContact) => {
+          setContacts((prev) => {
+            const exists = prev.some((c) => c.id === savedContact.id);
+            const next = exists ? prev.map((c) => (c.id === savedContact.id ? savedContact : c)) : [savedContact, ...prev];
+            return next.sort((a, b) => (a.fullName || a.nome || '').localeCompare(b.fullName || b.nome || '', 'pt-BR'));
+          });
+          setSelectedContactId(savedContact.id);
+          setNatalStep('mapa_crm');
+          setNotification({
+            type: 'success',
+            text: `Cadastro avulso "${savedContact.fullName}" salvo no banco CRM com tag Avulso e Mapa Natal gerado na hora!`
+          });
+        }}
+      />
     </div>
   );
 };
