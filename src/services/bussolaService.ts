@@ -24,6 +24,11 @@ import {
   generateProfissionalPdf,
   generateReconexaoPdf
 } from './bussolaPdfGenerator';
+import {
+  BussolaBriefingSubmission,
+  buildAstroBriefingSummaryForContact,
+  resolveAnswerLabels
+} from './bussolaBriefingService';
 
 export type BussolaType = 'pessoal' | 'amorosa' | 'profissional' | 'reconexao';
 
@@ -1475,6 +1480,165 @@ export function generateBussolaContentForClient(
   const sol = normalizeSign(contact.sol, 'Touro');
   const lua = normalizeSign(contact.lua, 'Escorpião');
   const asc = normalizeSign(contact.ascendente, 'Virgem');
+
+  // Diretrizes específicas para Bússola Amorosa, Profissional e Reconexão (NÃO usam o briefing mensal da Bússola Pessoal!)
+  if (tipo === 'amorosa' || tipo === 'profissional' || tipo === 'reconexao') {
+    const briefing: BussolaBriefingSubmission | undefined = contact.bussolaBriefings?.[tipo];
+    const summary = buildAstroBriefingSummaryForContact(contact, tipo);
+    const id = `bussola_${tipo}_${contact.id || Date.now()}_${transit.competencia.replace('/', '_')}`;
+
+    if (tipo === 'amorosa') {
+      const q1 = resolveAnswerLabels('amorosa', 'q1', briefing?.answers?.q1) || 'a sua forma de amar';
+      const q2 = resolveAnswerLabels('amorosa', 'q2', briefing?.answers?.q2) || 'o seu momento afetivo atual';
+      const q3 = resolveAnswerLabels('amorosa', 'q3', briefing?.answers?.q3) || 'atenção de verdade e cuidado';
+      const q4 = resolveAnswerLabels('amorosa', 'q4', briefing?.answers?.q4) || 'falta de conversa clara';
+      const q5 = resolveAnswerLabels('amorosa', 'q5', briefing?.answers?.q5);
+      const c6Dim =
+        summary.c6Affection && summary.c6Affection.status !== 'nao_identificavel'
+          ? summary.c6Affection.dimensoes.join(' e ')
+          : 'expressão afetiva genuína';
+      const modoLabel = summary.amorosaModo === 'parcial' ? 'Modo Parcial (5 páginas)' : 'Modo Completo (6 páginas)';
+
+      const focoAmor = `${apelido}, sua Bússola Amorosa (${modoLabel}) cruza Vênus em ${contact.venus || sol}, Lua em ${lua} e seu foco em ${q1.toLowerCase()}. No momento que você vive (${q2.toLowerCase()}), sua leitura destaca ${c6Dim.toLowerCase()} e convida a alinhar o jeito que você oferece carinho com o que precisa receber (${q3.toLowerCase()}).`;
+      const cuidadosAmor = [
+        `Observar cedo o desgaste ligado a ${q4.toLowerCase()} antes de acumular peso`,
+        q5 ? `Perceber com lucidez o padrão: ${q5.toLowerCase()}` : 'Evitar supor expectativas sem conversar com clareza',
+        'Equilibrar entrega afetiva e autonomia pessoal sem se anular no vínculo'
+      ].join('\n');
+      const passosAmor = [
+        `Nomear em conversa calma o que faz você se sentir valorizada com ${q3.toLowerCase()}`,
+        `Estabelecer limite claro sempre que notar sinais de ${q4.toLowerCase()}`,
+        'Praticar um gesto concreto de autocuidado emocional nesta semana'
+      ].join('\n');
+
+      return {
+        id,
+        tipo,
+        competencia: transit.competencia,
+        clienteId: contact.id,
+        nomeCliente: nomeCompleto,
+        apelidoCliente: apelido,
+        whatsapp: contact.whatsapp || contact.telefone || '',
+        email: contact.email || '',
+        sol,
+        lua,
+        ascendente: asc,
+        casaAtivada: 7,
+        generoCalibrado,
+        idadeCalibrada,
+        faixaEtaria,
+        focoMensal: focoAmor,
+        focoPrimeiraQuinzena: focoAmor,
+        focoSegundaQuinzena: focoAmor,
+        cuidados: cuidadosAmor,
+        diasAstrais: `Pilares: Vênus em ${contact.venus || sol}, Lua em ${lua} e Casa 7 (${modoLabel}).`,
+        diasAtencao: `Ponto central do quiz: ${q4}.`,
+        direcionamentoPratico: passosAmor,
+        perguntaDiario: `O que mudaria na sua vida afetiva hoje se você pedisse com clareza o mesmo cuidado que costuma oferecer?`,
+        palavraOrdem: 'Reciprocidade',
+        gerarStatus: 'gerado',
+        gerarFlag: 'S',
+        ...(briefing ? { briefingSnapshot: briefing } : {})
+      };
+    }
+
+    if (tipo === 'profissional') {
+      const q1 = String(briefing?.answers?.q1 || 'clarear o próximo passo da carreira');
+      const q5 = resolveAnswerLabels('profissional', 'q5', briefing?.answers?.q5) || 'momento de ajuste profissional';
+      const q7 = resolveAnswerLabels('profissional', 'q7', briefing?.answers?.q7) || 'autonomia e clareza de metas';
+      const q8 = resolveAnswerLabels('profissional', 'q8', briefing?.answers?.q8) || 'sobrecarga e falta de clareza';
+      const b8 = summary.b8Plan;
+
+      const focoProf = `${apelido}, seu Dossiê da Bússola Profissional (11 páginas + Onepage) cruza Ascendente em ${asc}, Sol em ${sol}, Meio do Céu em ${contact.meioDoCeu || sol} e sua fase atual (${q5.toLowerCase()}). O plano de 5 passos foi calibrado para ${b8?.horasSemanaLabel || 'sua rotina real'} com foco em responder à sua questão: ${q1.slice(0, 120)}.`;
+      const cuidadosProf = [
+        `Proteger a rotina contra os principais drenos: ${q8.toLowerCase()}`,
+        'Evitar decisões bruscas sem testar o próximo passo em pequena escala',
+        'Respeitar o ritmo sustentável do corpo e das suas expectativas financeiras'
+      ].join('\n');
+      const passosProf = [
+        `Estruturar ambiente de trabalho alinhado a ${q7.toLowerCase()}`,
+        'Mapear talentos naturais e documentar resultados concretos para posicionamento',
+        `Executar o ${b8?.tituloPlano || 'Plano Estratégico em 5 Passos'} em blocos semanais`
+      ].join('\n');
+
+      return {
+        id,
+        tipo,
+        competencia: transit.competencia,
+        clienteId: contact.id,
+        nomeCliente: nomeCompleto,
+        apelidoCliente: apelido,
+        whatsapp: contact.whatsapp || contact.telefone || '',
+        email: contact.email || '',
+        sol,
+        lua,
+        ascendente: asc,
+        casaAtivada: 10,
+        generoCalibrado,
+        idadeCalibrada,
+        faixaEtaria,
+        focoMensal: focoProf,
+        focoPrimeiraQuinzena: focoProf,
+        focoSegundaQuinzena: focoProf,
+        cuidados: cuidadosProf,
+        diasAstrais: `Dossiê 11 págs · ${b8?.duracaoTotal || '4 meses'} (${b8?.horasSemanaLabel || '2h a 5h/sem'}).`,
+        diasAtencao: `Drenos mapeados: ${q8}.`,
+        direcionamentoPratico: passosProf,
+        perguntaDiario: `Qual é o menor experimento prático que você pode fazer nesta semana para avançar na sua decisão profissional?`,
+        palavraOrdem: 'Direção',
+        gerarStatus: 'gerado',
+        gerarFlag: 'S',
+        ...(briefing ? { briefingSnapshot: briefing } : {})
+      };
+    }
+
+    // Bússola de Reconexão (Voltar para Si — 10 páginas)
+    const r1 = resolveAnswerLabels('reconexao', 'r1', briefing?.answers?.r1) || 'carregar sobrecarga em silêncio';
+    const r2 = String(briefing?.answers?.r2 || 'clareza emocional, descanso e limites na rotina');
+    const r3 = String(briefing?.answers?.r3 || 'como voltar para o meu eixo com gentileza');
+
+    const focoRec = `${apelido}, sua Bússola de Reconexão (Voltar para Si, 10 páginas) traduz Lua em ${lua}, Sol em ${sol} e Ascendente em ${asc} em um GPS prático de cuidado. Olhando para o que você deseja recuperar agora (${r2.slice(0, 120)}), o guia organiza 4 eixos personalizados, Plano em 3 Momentos e Plano suave de 7 Dias.`;
+    const cuidadosRec = [
+      `Perceber cedo quando entra no padrão de ${r1.toLowerCase()}`,
+      'Não tentar resolver toda a rotina de uma só vez sob pressão',
+      'Proteger pausas reais longe de telas para acalmar o sistema nervoso'
+    ].join('\n');
+    const passosRec = [
+      'Momento 1 (Acolher): reservar dez minutos diários de pausa consciente sem telas',
+      'Momento 2 (Reorganizar): escolher apenas três prioridades reais por manhã',
+      'Momento 3 (Retomar): seguir o Plano de 7 Dias e usar o Roteiro de Resgate'
+    ].join('\n');
+
+    return {
+      id,
+      tipo,
+      competencia: transit.competencia,
+      clienteId: contact.id,
+      nomeCliente: nomeCompleto,
+      apelidoCliente: apelido,
+      whatsapp: contact.whatsapp || contact.telefone || '',
+      email: contact.email || '',
+      sol,
+      lua,
+      ascendente: asc,
+      casaAtivada: 6,
+      generoCalibrado,
+      idadeCalibrada,
+      faixaEtaria,
+      focoMensal: focoRec,
+      focoPrimeiraQuinzena: focoRec,
+      focoSegundaQuinzena: focoRec,
+      cuidados: cuidadosRec,
+      diasAstrais: `Guia 10 págs · Lua em ${lua}, Casa 6 e Casa 12 + Plano de 7 Dias.`,
+      diasAtencao: `Sinal de alerta mapeado: ${r1}.`,
+      direcionamentoPratico: passosRec,
+      perguntaDiario: `Qual é o menor gesto possível de cuidado comigo hoje para responder com calma à questão: ${r3.slice(0, 90)}?`,
+      palavraOrdem: 'Acolhimento',
+      gerarStatus: 'gerado',
+      gerarFlag: 'S',
+      ...(briefing ? { briefingSnapshot: briefing } : {})
+    };
+  }
 
   const transitSourceText = `${transit.interpretacaoMes || ''} ${transit.aspectosRaw || ''}`.trim() ||
     `${transit.primeiraQuinzena || ''} ${transit.segundaQuinzena || ''}`.trim();

@@ -673,25 +673,479 @@ export function renderNatalMapDocumentHTML(params: {
 }
 
 /**
- * Abre janela formatada para download/impressão do PDF Oficial do Mapa Natal completo
+ * Gera um arquivo PDF real (.pdf) em A4 Retrato via jsPDF com paginação controlada bloco a bloco:
+ * - Página 1: Capa Oficial + Dados Natais + Tríade + Balanço de Elementos e Modalidades
+ * - Página 2: Planetas + Cúspides das 12 Casas (100% dentro da mesma página, sem cortes!)
+ * - Página 3: Matriz de Aspectos Principais
+ * - Páginas seguintes: Interpretações Cósmicas + Análise da Bianca (Índice e Checkpoints),
+ *   medindo a altura de cada bloco antes de desenhar para NUNCA cortar nenhum cartão ao meio!
  */
-export function downloadNatalMapPDF(
+export async function generateNatalMapPdfFile(
   chartData: NatalChartData,
   analysis: NatalMapAnalysisRecord | null
-): void {
-  const html = renderNatalMapDocumentHTML({ chartData, analysis, forEmail: false });
-  const win = window.open('', '_blank', 'width=940,height=1050');
-  if (!win) {
-    alert('Permita pop-ups no navegador para gerar o PDF oficial do Mapa Natal.');
-    return;
+): Promise<{ file: File; blob: Blob; fileName: string }> {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  const NOITE: [number, number, number] = [43, 37, 102]; // #2B2566
+  const SOL: [number, number, number] = [240, 184, 94]; // #F0B85E
+  const LUA: [number, number, number] = [244, 239, 230]; // #F4EFE6
+  const GRAFITE: [number, number, number] = [39, 39, 42];
+  const CINZA: [number, number, number] = [110, 103, 138];
+
+  const cleanTxt = (s: string) => (s || '').replace(/\s*[—–]\s*/g, ', ').replace(/\s+/g, ' ').trim();
+  const safeSlug = (chartData.clientName || 'Cliente')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+  const fileName = `Mapa_Natal_${safeSlug}.pdf`;
+
+  let pageNumber = 1;
+  const drawPageChrome = (title: string, subtitle?: string) => {
+    doc.setFillColor(...LUA);
+    doc.rect(0, 0, 210, 297, 'F');
+
+    doc.setFillColor(...NOITE);
+    doc.rect(0, 0, 210, 22, 'F');
+    doc.setFillColor(...SOL);
+    doc.rect(0, 22, 210, 1.2, 'F');
+
+    doc.setTextColor(...SOL);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text('CASA 6  ·  BIANCA TOFOLI  ·  MAPA NATAL OFICIAL', 16, 9);
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('times', 'bold');
+    doc.setFontSize(13.5);
+    doc.text(cleanTxt(title), 16, 17);
+
+    if (subtitle) {
+      doc.setTextColor(220, 216, 238);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text(cleanTxt(subtitle), 194, 17, { align: 'right' });
+    }
+
+    doc.setTextColor(...CINZA);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.text(`Casa 6 · Bianca Tofoli · ${cleanTxt(chartData.clientName)}`, 16, 290);
+    doc.text(`Página ${pageNumber}`, 194, 290, { align: 'right' });
+  };
+
+  // ==================== PÁGINA 1: CAPA + SÍNTESE + ELEMENTOS ====================
+  doc.setFillColor(...NOITE);
+  doc.rect(0, 0, 210, 108, 'F');
+  doc.setFillColor(...SOL);
+  doc.rect(0, 108, 210, 2, 'F');
+  doc.setFillColor(...LUA);
+  doc.rect(0, 110, 210, 187, 'F');
+
+  doc.setDrawColor(...SOL);
+  doc.setLineWidth(0.5);
+  doc.rect(10, 10, 190, 90);
+
+  doc.setTextColor(...SOL);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text('CASA 6  ·  BIANCA TOFOLI  ·  ASTROLOGIA & AUTOCONHECIMENTO', 105, 26, { align: 'center' });
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(26);
+  doc.text('MAPA NATAL OFICIAL', 105, 44, { align: 'center' });
+
+  doc.setTextColor(...SOL);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(20);
+  doc.text(cleanTxt(chartData.clientName), 105, 62, { align: 'center' });
+
+  doc.setTextColor(230, 226, 244);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10.5);
+  const birthLine = `Nascimento: ${chartData.birthDateStr} às ${chartData.birthTimeStr || '12:00'}  ·  ${chartData.city || 'São Paulo'} - ${chartData.state || 'SP'}`;
+  doc.text(cleanTxt(birthLine), 105, 76, { align: 'center' });
+  doc.setFontSize(9);
+  doc.text(`Sistema de Casas Placidus  ·  Tempo Sideral: ${chartData.siderealTime}`, 105, 86, { align: 'center' });
+
+  // Bloco Tríade Principal + Meio do Céu
+  let y = 122;
+  doc.setTextColor(...NOITE);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(14);
+  doc.text('Síntese do Mapa (Tríade Principal & Meio do Céu)', 16, y);
+  y += 6;
+
+  const big4 = [
+    { label: 'SOL (Essência)', val: chartData.sunSign },
+    { label: 'LUA (Emoções)', val: chartData.moonSign },
+    { label: 'ASCENDENTE (Capa)', val: chartData.ascendantSign },
+    { label: 'MEIO DO CÉU (Legado)', val: chartData.midheavenSign }
+  ];
+  const cardW = 42.5;
+  big4.forEach((b, idx) => {
+    const cx = 16 + idx * (cardW + 2.6);
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(229, 222, 201);
+    doc.roundedRect(cx, y, cardW, 24, 3, 3, 'FD');
+    doc.setFillColor(...SOL);
+    doc.rect(cx, y, cardW, 1.5, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...CINZA);
+    doc.text(b.label, cx + cardW / 2, y + 9, { align: 'center' });
+    doc.setFont('times', 'bold');
+    doc.setFontSize(13);
+    doc.setTextColor(...NOITE);
+    doc.text(b.val || '—', cx + cardW / 2, y + 18, { align: 'center' });
+  });
+  y += 34;
+
+  // Bloco Balanço de 4 Elementos
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(229, 222, 201);
+  doc.roundedRect(16, y, 178, 52, 4, 4, 'FD');
+  doc.setFillColor(...NOITE);
+  doc.rect(16, y, 2, 52, 'F');
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12.5);
+  doc.setTextColor(...NOITE);
+  doc.text(`Distribuição dos 4 Elementos (Dominante: ${chartData.elementsBalance.dominant})`, 23, y + 10);
+
+  const elems = [
+    { name: 'Fogo (Iniciativa)', pct: chartData.elementsBalance.fogo.percentage, color: [239, 68, 68] as [number, number, number] },
+    { name: 'Terra (Concretização)', pct: chartData.elementsBalance.terra.percentage, color: [16, 185, 129] as [number, number, number] },
+    { name: 'Ar (Mente & Trocas)', pct: chartData.elementsBalance.ar.percentage, color: [245, 158, 11] as [number, number, number] },
+    { name: 'Água (Sensibilidade)', pct: chartData.elementsBalance.agua.percentage, color: [59, 130, 246] as [number, number, number] }
+  ];
+  elems.forEach((el, i) => {
+    const ey = y + 18 + i * 8;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...GRAFITE);
+    doc.text(el.name, 23, ey);
+    doc.setFillColor(238, 234, 226);
+    doc.roundedRect(70, ey - 3.2, 100, 3.6, 1.5, 1.5, 'F');
+    doc.setFillColor(...el.color);
+    doc.roundedRect(70, ey - 3.2, Math.max(2, el.pct), 3.6, 1.5, 1.5, 'F');
+    doc.text(`${el.pct}%`, 175, ey);
+  });
+  y += 60;
+
+  // Bloco Modalidades
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(229, 222, 201);
+  doc.roundedRect(16, y, 178, 30, 4, 4, 'FD');
+  doc.setFillColor(...SOL);
+  doc.rect(16, y, 2, 30, 'F');
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(...NOITE);
+  doc.text(`Ritmos e Modalidades (Dominante: ${chartData.modalitiesBalance.dominant})`, 23, y + 10);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(...GRAFITE);
+  doc.text(
+    `Cardinal (Iniciativa): ${chartData.modalitiesBalance.cardinal.percentage}%     |     Fixo (Constância): ${chartData.modalitiesBalance.fixo.percentage}%     |     Mutável (Flexibilidade): ${chartData.modalitiesBalance.mutavel.percentage}%`,
+    23,
+    y + 21
+  );
+
+  doc.setTextColor(...CINZA);
+  doc.setFontSize(8);
+  doc.text('Casa 6 · Bianca Tofoli · casa6.com.br', 16, 290);
+  doc.text('Página 1', 194, 290, { align: 'right' });
+
+  // ==================== PÁGINA 2: PLANETAS E CÚSPIDES DAS 12 CASAS (SEMPRE INTEIRA NA PÁGINA 2!) ====================
+  doc.addPage();
+  pageNumber++;
+  drawPageChrome('Planetas e Cúspides das 12 Casas', 'Posições Exatas · Sistema Placidus');
+
+  let y2 = 31;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(...NOITE);
+  doc.text('1. Posições Planetárias no Mapa Natal', 16, y2);
+  y2 += 5;
+
+  // Cabeçalho da tabela de planetas
+  doc.setFillColor(...NOITE);
+  doc.rect(16, y2, 178, 7.5, 'F');
+  doc.setTextColor(...SOL);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
+  doc.text('PLANETA', 19, y2 + 5.2);
+  doc.text('SIGNO', 64, y2 + 5.2);
+  doc.text('GRAU', 102, y2 + 5.2);
+  doc.text('CASA', 124, y2 + 5.2);
+  doc.text('ELEMENTO', 146, y2 + 5.2);
+  doc.text('MOVIMENTO', 171, y2 + 5.2);
+  y2 += 7.5;
+
+  const rowH = 8.2;
+  chartData.planets.forEach((p, idx) => {
+    doc.setFillColor(idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 245);
+    doc.rect(16, y2, 178, rowH, 'F');
+    doc.setDrawColor(235, 229, 218);
+    doc.line(16, y2 + rowH, 194, y2 + rowH);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.8);
+    doc.setTextColor(...NOITE);
+    doc.text(cleanTxt(p.name), 19, y2 + 5.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...GRAFITE);
+    doc.text(p.sign, 64, y2 + 5.5);
+    doc.text(`${p.signDegree}°${String(p.signMinute).padStart(2, '0')}'`, 102, y2 + 5.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(184, 115, 20);
+    doc.text(`Casa ${p.house}`, 124, y2 + 5.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...GRAFITE);
+    doc.text(p.element, 146, y2 + 5.5);
+    doc.setTextColor(p.isRetrograde ? 185 : 4, p.isRetrograde ? 28 : 120, p.isRetrograde ? 28 : 87);
+    doc.text(p.isRetrograde ? 'Retrógrado' : 'Direto', 171, y2 + 5.5);
+
+    y2 += rowH;
+  });
+
+  // Cúspides das 12 Casas (3 colunas x 4 linhas, garantindo 100% dentro da Página 2!)
+  y2 += 10;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(...NOITE);
+  doc.text('2. Cúspides das 12 Casas Astrológicas', 16, y2);
+  y2 += 5;
+
+  const colW = 57.5;
+  const hBoxH = 15.5;
+  chartData.houses.slice(0, 12).forEach((h, idx) => {
+    const col = idx % 3;
+    const row = Math.floor(idx / 3);
+    const hx = 16 + col * (colW + 2.75);
+    const hy = y2 + row * (hBoxH + 2.8);
+
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(229, 222, 201);
+    doc.roundedRect(hx, hy, colW, hBoxH, 2.5, 2.5, 'FD');
+    doc.setFillColor(...(h.houseNumber === 1 || h.houseNumber === 10 ? NOITE : SOL));
+    doc.rect(hx, hy, 1.6, hBoxH, 'F');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.2);
+    doc.setTextColor(184, 115, 20);
+    const houseTitle = `Casa ${h.roman}${h.houseNumber === 1 ? ' (ASC)' : h.houseNumber === 10 ? ' (MC)' : ''}`;
+    doc.text(houseTitle, hx + 4.5, hy + 5.8);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...NOITE);
+    doc.text(`${h.sign} ${h.degree}°${String(h.minute).padStart(2, '0')}'`, hx + 4.5, hy + 11.8);
+  });
+
+  // ==================== PÁGINA 3: MATRIZ DE ASPECTOS PRINCIPAIS ====================
+  doc.addPage();
+  pageNumber++;
+  drawPageChrome('Matriz de Aspectos Principais', `${chartData.aspects.length} aspectos calculados`);
+
+  let y3 = 31;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(...NOITE);
+  doc.text('Aspectos Planetários Relevantes', 16, y3);
+  y3 += 6;
+
+  const aspectsToDraw = chartData.aspects.slice(0, 22);
+  aspectsToDraw.forEach((asp) => {
+    const descLines = doc.splitTextToSize(cleanTxt(asp.description || `${asp.planet1} em ${asp.type} com ${asp.planet2}`), 166);
+    const boxH = Math.max(14, 8 + descLines.length * 4.3);
+    if (y3 + boxH > 278) {
+      doc.addPage();
+      pageNumber++;
+      drawPageChrome('Matriz de Aspectos (Continuação)');
+      y3 = 31;
+    }
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(232, 223, 209);
+    doc.roundedRect(16, y3, 178, boxH, 2.5, 2.5, 'FD');
+    doc.setFillColor(...(asp.isHarmonious ? ([16, 185, 129] as [number, number, number]) : ([217, 148, 38] as [number, number, number])));
+    doc.rect(16, y3, 1.8, boxH, 'F');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...NOITE);
+    doc.text(`${asp.planet1}  ${asp.type}  ${asp.planet2}`, 21, y3 + 5.8);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...CINZA);
+    doc.text(`Orbe ${asp.orb.toFixed(1)}°`, 190, y3 + 5.8, { align: 'right' });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...GRAFITE);
+    doc.text(descLines, 21, y3 + 11);
+    y3 += boxH + 3.2;
+  });
+
+  // ==================== PÁGINA 4+: INTERPRETAÇÕES CÓSMICAS (SEM CORTES DE CARD!) ====================
+  doc.addPage();
+  pageNumber++;
+  drawPageChrome('Interpretações Cósmicas do Mapa Natal', 'Leitura Estrutural');
+
+  let y4 = 32;
+  const interpBlocks = [
+    { title: 'Essência e Identidade (Sol)', text: chartData.interpretations.essence },
+    { title: 'Mundo Emocional e Acolhimento (Lua)', text: chartData.interpretations.emotions },
+    { title: 'Postura e Caminho de Vida (Ascendente)', text: chartData.interpretations.ascendant },
+    { title: 'Mente e Comunicação (Mercúrio)', text: chartData.interpretations.mind },
+    { title: 'Afeto, Valores e Vínculos (Vênus)', text: chartData.interpretations.relationships },
+    { title: 'Ação, Coragem e Iniciativa (Marte)', text: chartData.interpretations.drive },
+    { title: 'Expansão e Oportunidades (Júpiter)', text: chartData.interpretations.expansion },
+    { title: 'Estrutura e Maturidade (Saturno)', text: chartData.interpretations.lessons },
+    { title: 'Ferida Curadora e Dom (Quíron)', text: chartData.interpretations.woundsAndHealing },
+    { title: 'Vocação e Legado (Meio do Céu)', text: chartData.interpretations.vocation }
+  ].filter((b) => b.text && b.text.trim().length > 0);
+
+  interpBlocks.forEach((blk) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    const lines = doc.splitTextToSize(cleanTxt(blk.text), 166);
+    const cardH = Math.max(20, 11 + lines.length * 4.6 + 4);
+    if (y4 + cardH > 278) {
+      doc.addPage();
+      pageNumber++;
+      drawPageChrome('Interpretações Cósmicas (Continuação)');
+      y4 = 32;
+    }
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(232, 223, 209);
+    doc.roundedRect(16, y4, 178, cardH, 3, 3, 'FD');
+    doc.setFillColor(...SOL);
+    doc.rect(16, y4, 1.8, cardH, 'F');
+
+    doc.setFont('times', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(...NOITE);
+    doc.text(blk.title, 22, y4 + 7.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...GRAFITE);
+    doc.text(lines, 22, y4 + 13.5);
+    y4 += cardH + 4.5;
+  });
+
+  // ==================== ANÁLISE DA BIANCA (ÍNDICE + CHECKPOINTS SEM CORTES) ====================
+  const checkpoints = analysis?.checkpoints || [];
+  if (checkpoints.length > 0) {
+    doc.addPage();
+    pageNumber++;
+    drawPageChrome('Análise da Bianca (Índice & Checkpoints)', `${checkpoints.length} checkpoints`);
+
+    let y5 = 32;
+
+    // Bloco Índice
+    const idxH = 14 + checkpoints.length * 6;
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(229, 217, 197);
+    doc.roundedRect(16, y5, 178, idxH, 3, 3, 'FD');
+    doc.setFillColor(...NOITE);
+    doc.rect(16, y5, 2, idxH, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(184, 115, 20);
+    doc.text('ÍNDICE DA ANÁLISE DA BIANCA', 22, y5 + 7.5);
+    checkpoints.forEach((cp, i) => {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.2);
+      doc.setTextColor(...NOITE);
+      doc.text(`${String(cp.order).padStart(2, '0')}. ${cleanTxt(cp.title)}`, 22, y5 + 14 + i * 5.8);
+    });
+    y5 += idxH + 7;
+
+    checkpoints.forEach((cp) => {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.6);
+      const itemWrapped: string[] = [];
+      cp.items.forEach((it) => {
+        const sp = doc.splitTextToSize(`• ${cleanTxt(it)}`, 164);
+        itemWrapped.push(...sp);
+      });
+      const cpH = Math.max(22, 13 + itemWrapped.length * 4.7 + 4);
+      if (y5 + cpH > 276) {
+        doc.addPage();
+        pageNumber++;
+        drawPageChrome('Análise da Bianca (Continuação)');
+        y5 = 32;
+      }
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(232, 223, 209);
+      doc.roundedRect(16, y5, 178, cpH, 3, 3, 'FD');
+      doc.setFillColor(...SOL);
+      doc.rect(16, y5, 2, cpH, 'F');
+
+      doc.setFont('times', 'bold');
+      doc.setFontSize(11.5);
+      doc.setTextColor(...NOITE);
+      doc.text(`CHECKPOINT ${String(cp.order).padStart(2, '0')} · ${cleanTxt(cp.title)}`, 22, y5 + 8);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.6);
+      doc.setTextColor(...GRAFITE);
+      doc.text(itemWrapped, 22, y5 + 14.5);
+      y5 += cpH + 5;
+    });
+
+    // Mensagem de encerramento
+    const closing = cleanTxt(
+      analysis?.closingMessage ||
+        'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha do seu caminho.'
+    );
+    const clLines = doc.splitTextToSize(closing, 162);
+    const clH = 22 + clLines.length * 5;
+    if (y5 + clH > 278) {
+      doc.addPage();
+      pageNumber++;
+      drawPageChrome('Encerramento · Bianca Tofoli');
+      y5 = 32;
+    }
+    doc.setFillColor(...NOITE);
+    doc.roundedRect(16, y5, 178, clH, 4, 4, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('times', 'italic');
+    doc.setFontSize(10.8);
+    doc.text(clLines, 24, y5 + 10);
+    doc.setTextColor(...SOL);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.text('Com carinho, Bianca Tofoli · Casa 6 · casa6.com.br', 24, y5 + clH - 6);
   }
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  setTimeout(() => {
-    win.focus();
-    win.print();
-  }, 500);
+
+  const blob = doc.output('blob');
+  const file = new File([blob], fileName, { type: 'application/pdf' });
+  return { file, blob, fileName };
+}
+
+/**
+ * Baixa diretamente o arquivo PDF oficial (.pdf) do Mapa Natal sem cortes de seções
+ */
+export async function downloadNatalMapPDF(
+  chartData: NatalChartData,
+  analysis: NatalMapAnalysisRecord | null
+): Promise<string> {
+  const { blob, fileName } = await generateNatalMapPdfFile(chartData, analysis);
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+  return fileName;
 }
 
 /**
@@ -786,44 +1240,66 @@ export async function sendNatalMapByEmail(params: {
 }
 
 /**
- * Gera o PDF formatado + abre o WhatsApp da cliente com a síntese do Mapa Natal e os Checkpoints da Bianca
+ * Gera o arquivo PDF oficial (.pdf) sem cortes e envia para o WhatsApp da cliente:
+ * - Em dispositivos com compartilhamento nativo de arquivos (mobile/tablet), compartilha o .pdf anexado.
+ * - No desktop, baixa o arquivo .pdf automaticamente e abre o WhatsApp da cliente com a mensagem pronta para anexar.
  */
 export async function sendNatalMapByWhatsApp(params: {
   contact: CRMContactDetail;
   chartData: NatalChartData;
   analysis: NatalMapAnalysisRecord;
-}): Promise<NatalMapAnalysisRecord> {
+}): Promise<{ record: NatalMapAnalysisRecord; fileName: string; mode: 'native_share' | 'download_and_whatsapp' }> {
   const { contact, chartData, analysis } = params;
-
-  // Abre o PDF formatado pronto para salvar/anexar
-  downloadNatalMapPDF(chartData, analysis);
+  const { file, blob, fileName } = await generateNatalMapPdfFile(chartData, analysis);
 
   const cleanPhone = (contact.whatsapp || analysis.clientWhatsapp || '').replace(/\D/g, '');
   const phoneWithCountry = cleanPhone ? (cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`) : '';
 
-  const checkpointsBlock =
-    analysis.checkpoints.length > 0
-      ? `\n\n📌 *ÍNDICE DA ANÁLISE DA BIANCA:*\n` +
-        analysis.checkpoints
-          .map(
-            (cp) =>
-              `\n*${String(cp.order).padStart(2, '0')}. ${cp.title}*\n` +
-              cp.items.map((it) => `• ${it}`).join('\n')
-          )
-          .join('\n')
-      : '';
-
-  const msg = `✨ *MAPA NATAL OFICIAL + ANÁLISE — CASA 6* ✨
-Olá, ${contact.apelido || contact.nome}! Segue o seu PDF formatado com o Mapa Natal completo e os checkpoints da nossa reunião:
+  const msg = `✨ *MAPA NATAL OFICIAL + ANÁLISE · CASA 6* ✨
+Olá, ${contact.apelido || contact.nome}! Segue em anexo o PDF oficial do seu Mapa Natal completo junto com a síntese da nossa análise:
 
 ☀️ *Sol:* ${chartData.sunSign}
 🌙 *Lua:* ${chartData.moonSign}
 ⬆️ *Ascendente:* ${chartData.ascendantSign}
 👑 *Meio do Céu:* ${chartData.midheavenSign}
-🔥 *Elemento Dominante:* ${chartData.elementsBalance.dominant}${checkpointsBlock}
 
 Com carinho e direção,
-_Bianca Tofoli • Casa 6_ 🪐`;
+_Bianca Tofoli · Casa 6_ 🪐`;
+
+  const updatedRecord = await saveNatalAnalysisRecord({
+    ...analysis,
+    sentWhatsappAt: new Date().toLocaleDateString('pt-BR')
+  });
+
+  if (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function'
+  ) {
+    try {
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: `Mapa Natal Oficial - ${chartData.clientName}`,
+          text: msg
+        });
+        return { record: updatedRecord, fileName, mode: 'native_share' };
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        return { record: updatedRecord, fileName, mode: 'native_share' };
+      }
+    }
+  }
+
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
 
   const encoded = encodeURIComponent(msg);
   window.open(
@@ -831,8 +1307,5 @@ _Bianca Tofoli • Casa 6_ 🪐`;
     '_blank'
   );
 
-  return saveNatalAnalysisRecord({
-    ...analysis,
-    sentWhatsappAt: new Date().toLocaleDateString('pt-BR')
-  });
+  return { record: updatedRecord, fileName, mode: 'download_and_whatsapp' };
 }

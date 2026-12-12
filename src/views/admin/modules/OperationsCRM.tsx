@@ -72,11 +72,13 @@ import {
   cleanPhone
 } from '../../../utils/astroEngine';
 import { AstroChartMandala } from '../../../components/AstroChartMandala';
+import { CRMBirthdaysTab } from './CRMBirthdaysTab';
 
-export type CRMSubTab = 'geral' | 'patota' | 'bussola' | 'mapas';
+export type CRMSubTab = 'geral' | 'patota' | 'bussola' | 'mapas' | 'aniversariantes';
 
 interface OperationsCRMProps {
   patotaOnly?: boolean;
+  onOpenNatalMapForContact?: (contactId: string) => void;
 }
 
 type SortColumn =
@@ -109,12 +111,70 @@ type SortColumn =
 
 type SortOrder = 'asc' | 'desc';
 
-export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false }) => {
+export const OperationsCRM: React.FC<OperationsCRMProps> = ({
+  patotaOnly = false,
+  onOpenNatalMapForContact
+}) => {
   const [contacts, setContacts] = useState<CRMContactDetail[]>([]);
   const [patotaOrders, setPatotaOrders] = useState<OrderRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState<{ current: number; total: number } | null>(null);
+
+  // Aniversariantes do mês regente (contador na guia)
+  const currentMonthBirthdaysCount = useMemo(() => {
+    const curMonth = new Date().getMonth() + 1;
+    return contacts.filter((c) => {
+      if (c.mesNumero === curMonth) return true;
+      const p = parseDate(c.dataNascimento);
+      return p?.month === curMonth;
+    }).length;
+  }, [contacts]);
+
+  // Adicionar ou Remover manualmente a tag/participação na Patota Astral (sem apagar o cadastro do CRM Geral!)
+  const handleTogglePatotaTag = async (contact: CRMContactDetail) => {
+    const isCurrentlyInPatota =
+      contact.patotaStatus === 'Ativo' ||
+      contact.patotaStatus === 'Inativo' ||
+      (contact.tags || []).includes('Patota Ativa');
+
+    if (isCurrentlyInPatota) {
+      if (!window.confirm(`Remover "${contact.fullName}" da lista/tag da Patota Astral? O cadastro continuará salvo no CRM Geral.`)) {
+        return;
+      }
+      const nextTags = (contact.tags || []).filter(
+        (t) => t !== 'Patota Ativa' && t !== 'Patota Inativa' && t !== 'Patota'
+      );
+      await saveCRMContactDetail({
+        ...contact,
+        patotaStatus: 'Não Assinante',
+        patotaAssinatura: '—',
+        patotaWhatsAppStatus: 'Removido',
+        tags: nextTags
+      });
+      setNotification({
+        type: 'success',
+        text: `"${contact.fullName}" foi removida(o) da Patota Astral (mantida no CRM Geral).`
+      });
+    } else {
+      const todayBr = new Date().toLocaleDateString('pt-BR');
+      const nextTags = Array.from(new Set([...(contact.tags || []), 'Patota Ativa']));
+      await saveCRMContactDetail({
+        ...contact,
+        patotaStatus: 'Ativo',
+        patotaAssinatura: contact.patotaAssinatura && contact.patotaAssinatura !== '—' ? contact.patotaAssinatura : 'Anual',
+        patotaWhatsAppStatus: 'Pendente',
+        clienteDesde: contact.clienteDesde || todayBr,
+        tags: nextTags
+      });
+      setNotification({
+        type: 'success',
+        text: `"${contact.fullName}" adicionada(o) manualmente à Patota Astral!`
+      });
+    }
+    const updated = await getCRMContactsList();
+    setContacts(updated);
+  };
 
   // Sub-Aba Ativa: se patotaOnly (Larissa), fixa em Patota / Compras Patota
   const [activeSubTab, setActiveSubTab] = useState<CRMSubTab>(patotaOnly ? 'patota' : 'geral');
@@ -976,6 +1036,28 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
               </span>
             </button>
           )}
+
+          {/* Sub-Aba 5: Aniversariantes do Mês */}
+          {!patotaOnly && (
+            <button
+              onClick={() => setActiveSubTab('aniversariantes')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-heading font-bold text-xs transition-all cursor-pointer ${
+                activeSubTab === 'aniversariantes'
+                  ? 'bg-[#D99426] text-white shadow-sm'
+                  : 'bg-white text-[#554F70] hover:bg-[#F3EFEA] border border-[#E5E0D8]'
+              }`}
+            >
+              <Cake className={`h-4 w-4 ${activeSubTab === 'aniversariantes' ? 'text-white' : 'text-[#D99426]'}`} />
+              <span>Aniversariantes</span>
+              <span
+                className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  activeSubTab === 'aniversariantes' ? 'bg-[#22205A] text-[#F0B55E]' : 'bg-[#EFECE6] text-[#68638C]'
+                }`}
+              >
+                {currentMonthBirthdaysCount}
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Informação contextual */}
@@ -994,8 +1076,16 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
           {activeSubTab === 'mapas' && (
             <span>Motor nativo Astro.com: clique na ação para abrir a Mandala Astrológica oficial.</span>
           )}
+          {activeSubTab === 'aniversariantes' && (
+            <span>Aniversariantes do mês regente (ou qualquer mês) com envio manual de WhatsApp e modelos salvos.</span>
+          )}
         </div>
       </div>
+
+      {activeSubTab === 'aniversariantes' ? (
+        <CRMBirthdaysTab contacts={contacts} onOpenNatalMapForContact={onOpenNatalMapForContact} />
+      ) : (
+      <>
 
       {/* Cards de Métricas em Destaque */}
       {patotaOnly ? (
@@ -1994,6 +2084,39 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
                           )
                         )}
 
+                        {/* Botão compacto para Remover da tag/lista Patota (nas abas Patota e Bússola) */}
+                        {(activeSubTab === 'patota' || activeSubTab === 'bussola') && (
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePatotaTag(contact)}
+                            title="Remover pessoa da tag/lista da Patota (mantém o cadastro salvo no CRM Geral)"
+                            className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer transition-colors"
+                          >
+                            <UserMinus className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+
+                        {/* No Cadastro Geral: botão compacto para adicionar ou remover a tag Patota manualmente */}
+                        {activeSubTab === 'geral' && (
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePatotaTag(contact)}
+                            title={
+                              contact.patotaStatus === 'Ativo'
+                                ? 'Remover manualmente da Patota Astral'
+                                : 'Adicionar manualmente à Patota Astral'
+                            }
+                            className={`px-2 py-1 rounded-lg border text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
+                              contact.patotaStatus === 'Ativo'
+                                ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-800'
+                                : 'bg-white border-[#DCD6CC] text-[#68638C] hover:border-[#F0B55E] hover:text-[#22205A]'
+                            }`}
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            <span>{contact.patotaStatus === 'Ativo' ? 'Patota ✓' : '+ Patota'}</span>
+                          </button>
+                        )}
+
                         {/* Se estiver em Mapas Astrais ou Bússola: Botão para abrir Mandala Astrológica oficial */}
                         {(activeSubTab === 'mapas' || activeSubTab === 'bussola') && contact.dataNascimento && (
                           <button
@@ -2113,6 +2236,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({ patotaOnly = false
           </div>
         </div>
       </div>
+      </>
+      )}
 
       {/* MODAL DE MANDALA E MAPA ASTRAL COMPLETO (MOTOR ASTRO.COM) */}
       {mandalaContact && activeMandalaChartData && (

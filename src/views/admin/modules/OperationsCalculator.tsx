@@ -68,12 +68,15 @@ type CalculatorMainTab = 'mapa_natal' | 'bussola';
 type NatalWorkflowStep = 'mapa_crm' | 'analise_bianca' | 'mapa_envio';
 type NatalTechnicalSubTab = 'mandala' | 'planetas' | 'aspectos' | 'interpretacoes';
 
-export const OperationsCalculator: React.FC = () => {
+export const OperationsCalculator: React.FC<{
+  initialContactId?: string;
+  initialMainTab?: CalculatorMainTab;
+}> = ({ initialContactId, initialMainTab }) => {
   const [contacts, setContacts] = useState<CRMContactDetail[]>([]);
-  const [selectedContactId, setSelectedContactId] = useState<string>('');
+  const [selectedContactId, setSelectedContactId] = useState<string>(initialContactId || '');
   const [crmSearch, setCrmSearch] = useState<string>('');
 
-  const [mainTab, setMainTab] = useState<CalculatorMainTab>('mapa_natal');
+  const [mainTab, setMainTab] = useState<CalculatorMainTab>(initialMainTab || 'mapa_natal');
   const [natalStep, setNatalStep] = useState<NatalWorkflowStep>('mapa_crm');
   const [natalTechTab, setNatalTechTab] = useState<NatalTechnicalSubTab>('mandala');
 
@@ -296,9 +299,13 @@ export const OperationsCalculator: React.FC = () => {
     );
   };
 
-  const handleDownloadOfficialPDF = () => {
+  const handleDownloadOfficialPDF = async () => {
     if (!chartData) return;
-    downloadNatalMapPDF(chartData, activeAnalysisRecord);
+    const fileName = await downloadNatalMapPDF(chartData, activeAnalysisRecord);
+    setNotification({
+      type: 'success',
+      text: `Arquivo PDF "${fileName}" gerado com paginação limpa (sem cortes de seções)!`
+    });
   };
 
   const handleDeliverEmail = async () => {
@@ -323,15 +330,18 @@ export const OperationsCalculator: React.FC = () => {
   const handleDeliverWhatsApp = async () => {
     if (!currentContact || !chartData || !activeAnalysisRecord) return;
     const persisted = await saveNatalAnalysisRecord(activeAnalysisRecord);
-    const updated = await sendNatalMapByWhatsApp({
+    const res = await sendNatalMapByWhatsApp({
       contact: currentContact,
       chartData,
       analysis: persisted
     });
-    setAnalysesMap((prev) => ({ ...prev, [updated.contactId]: updated }));
+    setAnalysesMap((prev) => ({ ...prev, [res.record.contactId]: res.record }));
     setNotification({
       type: 'success',
-      text: `PDF formatado gerado e WhatsApp aberto para "${currentContact.fullName || currentContact.nome}"!`
+      text:
+        res.mode === 'native_share'
+          ? `Arquivo PDF "${res.fileName}" pronto para compartilhamento no WhatsApp!`
+          : `PDF "${res.fileName}" baixado e WhatsApp de "${currentContact.fullName || currentContact.nome}" aberto! Basta anexar o arquivo na conversa.`
     });
   };
 

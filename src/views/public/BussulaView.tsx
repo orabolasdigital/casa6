@@ -39,7 +39,19 @@ import { trackAnalyticsEvent } from '../../services/analytics';
 import { lookupCRMContactByEmail } from '../../services/formValidation';
 import { DEFAULT_BUSSOLA_CMS, getBussolaCMS } from '../../services/siteServicesCMS';
 import { BussolaBriefingQuizModal } from '../../components/bussola/BussolaBriefingQuizModal';
-import { BussolaLineType } from '../../services/bussolaBriefingService';
+import {
+  BussolaBriefingSubmission,
+  BussolaLineType,
+  BUSSOLA_GUIDELINES,
+  TratamentoPreferido,
+  HorarioOrigem,
+  getQuestionsForBussola,
+  resolveAnswerLabels,
+  saveBussolaBriefingToCRM
+} from '../../services/bussolaBriefingService';
+import { SITE_CONFIG } from '../../config/site';
+import { getEmailAutomationSettings } from '../../services/adminConfigService';
+import { enqueueAndDispatchEmails } from '../../services/emailAutomationService';
 
 interface BussulaViewProps {
   onOpenBooking?: (serviceId?: string) => void;
@@ -93,11 +105,19 @@ const RevealOnScroll: React.FC<{
 };
 
 export const BussulaView: React.FC<BussulaViewProps> = () => {
-  // Estado da Bússola Selecionada no Formulário (4 Bússolas oficiais da Casa 6)
+  // Estado da Bússola Selecionada e Fluxo Invertido: 1. Quiz → 2. Dados do Mapa → 3. Pagamento → 4. Envio WhatsApp & E-mail
   const [selectedBussola, setSelectedBussola] = useState<BussolaLineType>('profissional');
+  const [wizardStep, setWizardStep] = useState<'quiz' | 'dados_mapa' | 'concluido'>('quiz');
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, string | string[]>>({});
+  const [tratamento, setTratamento] = useState<TratamentoPreferido>('feminino');
+  const [origemHorario, setOrigemHorario] = useState<HorarioOrigem>('certidao');
+  const [apelido, setApelido] = useState('');
+  const [consentimentoLGPD, setConsentimentoLGPD] = useState(false);
+
   const [quizModalOpen, setQuizModalOpen] = useState(false);
   const [quizTipo, setQuizTipo] = useState<BussolaLineType>('profissional');
   const [lastOrderId, setLastOrderId] = useState<string | undefined>(undefined);
+  const [emailAutoSent, setEmailAutoSent] = useState(false);
 
   // Dados Cadastrais e Astrais
   const [firstName, setFirstName] = useState('');
@@ -162,10 +182,73 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
 
   const handleSelectBussolaAndScroll = (id: BussolaLineType) => {
     setSelectedBussola(id);
+    setWizardStep('quiz');
+    setQuizAnswers({});
+    setErrorMessage('');
     const el = document.getElementById('secao-contratacao-bussola');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
     }
+  };
+
+  const activeQuizQuestions = getQuestionsForBussola(selectedBussola);
+
+  const toggleQuizMulti = (qId: string, val: string, maxSel?: number) => {
+    setQuizAnswers((prev) => {
+      const curr = Array.isArray(prev[qId]) ? (prev[qId] as string[]) : [];
+      if (curr.includes(val)) return { ...prev, [qId]: curr.filter((x) => x !== val) };
+      if (maxSel && curr.length >= maxSel) return prev;
+      return { ...prev, [qId]: [...curr, val] };
+    });
+  };
+
+  const handleAdvanceFromQuiz = () => {
+    setErrorMessage('');
+    for (const q of activeQuizQuestions) {
+      if (!q.required) continue;
+      const v = quizAnswers[q.id];
+      if (q.type === 'multi') {
+        if (!Array.isArray(v) || v.length === 0) {
+          setErrorMessage(`Responda a pergunta obrigatória do Quiz: ${q.label}`);
+          return;
+        }
+      } else if (!v || String(v).trim() === '') {
+        setErrorMessage(`Responda a pergunta obrigatória do Quiz: ${q.label}`);
+        return;
+      }
+    }
+    setWizardStep('dados_mapa');
+    const el = document.getElementById('secao-contratacao-bussola');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleSendAllToWhatsApp = () => {
+    const spec = BUSSOLA_GUIDELINES[selectedBussola];
+    const birthDateStr = `${birthDay.padStart(2, '0')}/${birthMonth.padStart(2, '0')}/${birthYear}`;
+    const birthTimeStr = origemHorario === 'nao_sei' ? 'Não sei' : `${birthHour.padStart(2, '0')}:${birthMinute.padStart(2, '0')}`;
+    const answersText = activeQuizQuestions
+      .map((q) => {
+        const lbl = resolveAnswerLabels(selectedBussola, q.id, quizAnswers[q.id]);
+        return lbl ? `• *${q.label}*\n  ${lbl}` : '';
+      })
+      .filter(Boolean)
+      .join('\n');
+
+    const msg = `✨ *NOVA CONTRATAÇÃO · ${spec.nomeOficial.toUpperCase()}* ✨
+${lastOrderId ? `*Pedido:* ${lastOrderId}\n` : ''}*Nome:* ${firstName} ${lastName} (${apelido || firstName})
+*Tratamento:* ${tratamento}
+*E-mail:* ${email}
+*WhatsApp:* ${whatsapp}
+
+🪐 *DADOS DO MAPA ASTRAL:*
+• *Nascimento:* ${birthDateStr} às ${birthTimeStr} (${origemHorario})
+• *Local:* ${city} - ${state.toUpperCase()}
+
+📋 *RESPOSTAS DO QUIZ:*
+${answersText}`;
+
+    const targetPhone = (SITE_CONFIG.whatsappNumber || '5511999999999').replace(/\D/g, '');
+    window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
   const handleOpenQuizDirectly = (tipo: BussolaLineType) => {
@@ -628,6 +711,43 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
                 </div>
               </div>
 
+              {/* Stepper Visual do Novo Fluxo: 1. Quiz → 2. Dados do Mapa → 3. Pagamento → 4. WhatsApp & E-mail */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-3 border-b border-[#EADBCC]/60 text-[11px] font-bold">
+                {[
+                  { id: 'quiz', num: '1', label: 'Quiz da Bússola' },
+                  { id: 'dados_mapa', num: '2', label: 'Dados do Mapa' },
+                  { id: 'pagamento', num: '3', label: 'Pagamento' },
+                  { id: 'concluido', num: '4', label: 'WhatsApp & E-mail' }
+                ].map((s) => {
+                  const isCurrent =
+                    (s.id === 'quiz' && wizardStep === 'quiz') ||
+                    (s.id === 'dados_mapa' && wizardStep === 'dados_mapa' && !checkoutOpen) ||
+                    (s.id === 'pagamento' && checkoutOpen) ||
+                    (s.id === 'concluido' && wizardStep === 'concluido');
+                  const isDone =
+                    (s.id === 'quiz' && (wizardStep === 'dados_mapa' || wizardStep === 'concluido')) ||
+                    (s.id === 'dados_mapa' && (checkoutOpen || wizardStep === 'concluido')) ||
+                    (s.id === 'pagamento' && wizardStep === 'concluido');
+                  return (
+                    <div
+                      key={s.id}
+                      className={`px-3 py-2 rounded-xl border flex items-center gap-2 ${
+                        isCurrent
+                          ? 'bg-[#2B2566] text-[#F0B55E] border-[#2B2566]'
+                          : isDone
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-[#FAF8F5] text-[#8C87A3] border-[#EADBCC]'
+                      }`}
+                    >
+                      <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px] font-black shrink-0">
+                        {isDone ? '✓' : s.num}
+                      </span>
+                      <span className="truncate">{s.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
               {/* Mensagem de Erro de Validação */}
               {errorMessage && (
                 <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
@@ -635,12 +755,120 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
                 </div>
               )}
 
-              {/* Formulário de Identificação & Dados Astrais */}
+              {/* ETAPA 1: QUIZ PERSONALIZADO DA BÚSSOLA ESCOLHIDA */}
+              {wizardStep === 'quiz' && (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-[#F4EFE6] border border-[#EADBCC] text-xs text-[#423C7B]">
+                    <strong>Etapa 1 · Quiz de {BUSSOLA_GUIDELINES[selectedBussola].nomeOficial}:</strong> responda as perguntas abaixo para personalizarmos o seu PDF antes de informar os dados do mapa astral e finalizar o pagamento.
+                  </div>
+
+                  <div className="space-y-3.5">
+                    {activeQuizQuestions.map((q) => {
+                      const val = quizAnswers[q.id];
+                      const multi = Array.isArray(val) ? val : [];
+                      return (
+                        <div key={q.id} className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EADBCC]/80 space-y-2">
+                          <div>
+                            <label className="text-xs font-bold text-[#2B2566] block">
+                              {q.label} {q.required && <span className="text-rose-600">*</span>}
+                            </label>
+                            {q.helper && <span className="text-[11px] text-[#68638C]">{q.helper}</span>}
+                          </div>
+
+                          {q.type === 'text' && (
+                            <input
+                              type="text"
+                              value={typeof val === 'string' ? val : ''}
+                              onChange={(e) => setQuizAnswers((p) => ({ ...p, [q.id]: e.target.value }))}
+                              placeholder={q.placeholder}
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DAD2C4] bg-white text-xs"
+                            />
+                          )}
+
+                          {q.type === 'textarea' && (
+                            <textarea
+                              rows={3}
+                              value={typeof val === 'string' ? val : ''}
+                              onChange={(e) => setQuizAnswers((p) => ({ ...p, [q.id]: e.target.value }))}
+                              placeholder={q.placeholder}
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DAD2C4] bg-white text-xs"
+                            />
+                          )}
+
+                          {q.type === 'single' && q.options && (
+                            <div className="space-y-1.5">
+                              {q.options.map((opt) => (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() => setQuizAnswers((p) => ({ ...p, [q.id]: opt.value }))}
+                                  className={`w-full text-left px-3.5 py-2 rounded-xl border text-xs cursor-pointer transition-all ${
+                                    val === opt.value
+                                      ? 'bg-[#2B2566] text-white border-[#2B2566] font-semibold'
+                                      : 'bg-white text-[#423C7B] border-[#EADBCC] hover:border-[#F0B55E]'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          {q.type === 'multi' && q.options && (
+                            <div className="space-y-1.5">
+                              {q.options.map((opt) => {
+                                const sel = multi.includes(opt.value);
+                                const dis = !sel && Boolean(q.maxSelections && multi.length >= q.maxSelections);
+                                return (
+                                  <button
+                                    key={opt.value}
+                                    type="button"
+                                    disabled={dis}
+                                    onClick={() => toggleQuizMulti(q.id, opt.value, q.maxSelections)}
+                                    className={`w-full text-left px-3.5 py-2 rounded-xl border text-xs cursor-pointer transition-all disabled:opacity-45 ${
+                                      sel
+                                        ? 'bg-[#2B2566] text-white border-[#2B2566] font-semibold'
+                                        : 'bg-white text-[#423C7B] border-[#EADBCC] hover:border-[#F0B55E]'
+                                    }`}
+                                  >
+                                    {sel ? '✓ ' : ''}{opt.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleAdvanceFromQuiz}
+                    className="w-full py-4 px-6 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-extrabold text-sm uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Avançar para Dados do Mapa Astral</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* ETAPA 2: DADOS DE CONTATO & MAPA ASTRAL → PAGAMENTO */}
+              {wizardStep === 'dados_mapa' && (
               <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="space-y-2">
-                  <span className="text-xs font-bold text-[#2B2566] uppercase tracking-wider block">
-                    2. Seus Dados de Contato para Entrega:
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#2B2566] uppercase tracking-wider">
+                    2. Seus Dados de Contato e Nascimento para o Mapa Astral:
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setWizardStep('quiz')}
+                    className="text-xs font-bold text-[#B87314] underline cursor-pointer"
+                  >
+                    ← Editar Quiz
+                  </button>
+                </div>
+                <div className="space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-1">
                       <label className="text-xs font-semibold text-[#2B2566]">Nome *</label>
@@ -767,25 +995,82 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
                   </div>
                 </div>
 
-                <div className="pt-4 space-y-3">
+                <label className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F4EFE6] border border-[#EADBCC] text-xs text-[#423C7B] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={consentimentoLGPD}
+                    onChange={(e) => setConsentimentoLGPD(e.target.checked)}
+                    className="mt-0.5 accent-[#2B2566]"
+                  />
+                  <span>
+                    Autorizo a casa6 a usar meus dados de nascimento e respostas do quiz exclusivamente para preparar a minha Bússola personalizada.
+                  </span>
+                </label>
+
+                <div className="pt-2 space-y-3">
                   <button
                     type="submit"
                     className="w-full py-4 px-6 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-extrabold text-sm uppercase tracking-wider shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
                   >
                     <Sparkles className="h-5 w-5 text-[#F0B55E]" />
                     <span>
-                      CONTRATAR {selectedBussola === 'profissional' ? 'BÚSSOLA PROFISSIONAL' : selectedBussola === 'amorosa' ? 'BÚSSOLA AMOROSA' : selectedBussola === 'reconexao' ? 'BÚSSOLA DE RECONEXÃO' : 'BÚSSOLA PESSOAL'} (R$ 47,00)
+                      IR PARA PAGAMENTO · {BUSSOLA_GUIDELINES[selectedBussola].nomeOficial.toUpperCase()} (R$ 47,00)
                     </span>
                     <ArrowRight className="h-4 w-4 text-[#F0B55E]" />
                   </button>
 
                   <div className="flex items-center justify-center gap-2 text-xs text-[#8C987F]">
                     <ShieldCheck className="h-4 w-4 text-[#25D366]" />
-                    <span>Pagamento Seguro via Mercado Pago Oficial. Cartão de Crédito ou Pix.</span>
+                    <span>Pagamento Seguro. Cartão de Crédito ou Pix.</span>
                   </div>
                 </div>
 
               </form>
+              )}
+
+              {/* ETAPA 4 (ÚLTIMA TELA): ENVIO DE TODAS AS INFORMAÇÕES POR WHATSAPP + E-MAIL AUTOMÁTICO */}
+              {wizardStep === 'concluido' && (
+                <div className="py-6 text-center space-y-5">
+                  <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center">
+                    <CheckCircle2 className="h-9 w-9" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="font-heading text-2xl font-bold text-[#2B2566]">
+                      Pedido Confirmado, {apelido || firstName}!
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#423C7B] max-w-lg mx-auto leading-relaxed">
+                      Seu pagamento foi aprovado, suas respostas do Quiz e dados do Mapa Astral foram salvos no seu cadastro{emailAutoSent ? ` e enviamos um e-mail automático de confirmação para ${email}` : ''}.
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EADBCC] max-w-md mx-auto text-left text-xs space-y-1.5 text-[#423C7B]">
+                    <div><strong>Bússola:</strong> {BUSSOLA_GUIDELINES[selectedBussola].nomeOficial}</div>
+                    {lastOrderId && <div><strong>Pedido:</strong> {lastOrderId}</div>}
+                    <div><strong>Nascimento:</strong> {birthDay}/{birthMonth}/{birthYear} às {birthHour}:{birthMinute} ({city} - {state.toUpperCase()})</div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSendAllToWhatsApp}
+                    className="w-full max-w-md mx-auto py-4 px-6 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white font-extrabold text-sm uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Smartphone className="h-5 w-5" />
+                    <span>Enviar Todas as Informações pelo WhatsApp</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWizardStep('quiz');
+                      setQuizAnswers({});
+                    }}
+                    className="text-xs font-bold text-[#68638C] hover:text-[#2B2566] underline cursor-pointer block mx-auto"
+                  >
+                    Contratar outra Bússola
+                  </button>
+                </div>
+              )}
             </div>
 
           </div>
@@ -862,12 +1147,65 @@ export const BussulaView: React.FC<BussulaViewProps> = () => {
             state
           }
         }}
-        onSuccess={(orderId) => {
+        onSuccess={async (orderId) => {
           trackAnalyticsEvent('checkout_complete', { service: 'bussula', bussola: selectedBussola, orderId });
           setLastOrderId(orderId);
           setCheckoutOpen(false);
-          setQuizTipo(selectedBussola);
-          setQuizModalOpen(true);
+
+          // Salva o Quiz + Dados do Mapa no CRM automaticamente
+          const submission: BussolaBriefingSubmission = {
+            tipo: selectedBussola,
+            submittedAt: new Date().toISOString(),
+            orderId,
+            id1NomeCapa: `${firstName} ${lastName}`.trim(),
+            id2Apelido: apelido.trim() || firstName.trim(),
+            id3Tratamento: tratamento,
+            id4DataNascimento: `${birthDay.padStart(2, '0')}/${birthMonth.padStart(2, '0')}/${birthYear}`,
+            id5HorarioNascimento:
+              origemHorario === 'nao_sei' ? 'não sei' : `${birthHour.padStart(2, '0')}:${birthMinute.padStart(2, '0')}`,
+            id6OrigemHorario: origemHorario,
+            id7LocalNascimento: `${city} - ${state.toUpperCase()}`,
+            answers: quizAnswers,
+            consentimentoLGPD: true
+          };
+
+          try {
+            await saveBussolaBriefingToCRM({
+              email,
+              fullName: `${firstName} ${lastName}`.trim(),
+              whatsapp,
+              submission
+            });
+          } catch (err) {
+            console.warn('[BussulaView] Erro ao salvar quiz no CRM:', err);
+          }
+
+          // Dispara e-mail automático de confirmação para a cliente
+          try {
+            const emailSettings = await getEmailAutomationSettings();
+            await enqueueAndDispatchEmails(
+              [
+                {
+                  templateId: 'compra_bussola',
+                  to: email.trim().toLowerCase(),
+                  recipientName: `${firstName} ${lastName}`.trim(),
+                  cc: emailSettings.copyToBianca ? emailSettings.biancaNotificationEmail : undefined,
+                  variables: {
+                    nome: apelido.trim() || firstName.trim(),
+                    servico: BUSSOLA_GUIDELINES[selectedBussola].nomeOficial,
+                    valor: 'R$ 47,00',
+                    link: 'https://casa6.com.br/membros'
+                  }
+                }
+              ],
+              { settingsOverride: emailSettings }
+            );
+            setEmailAutoSent(true);
+          } catch {
+            setEmailAutoSent(false);
+          }
+
+          setWizardStep('concluido');
         }}
       />
 

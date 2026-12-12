@@ -82,6 +82,7 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
 
   // Item ativo inicial direto na tela (Sem tela de Hub Geral)
   const [activeItem, setActiveItem] = useState<AdminItemKey>('operacoes_cadastros');
+  const [calculatorTargetContactId, setCalculatorTargetContactId] = useState<string | undefined>(undefined);
 
   // Estado dos Menus Suspensos / Accordions da Lateral (Simplificado em 3 seções)
   const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({
@@ -611,8 +612,20 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
         ) : (
           <>
             {/* 1. OPERAÇÕES */}
-            {activeItem === 'operacoes_cadastros' && <OperationsCRM />}
-            {activeItem === 'operacoes_calculadora' && <OperationsCalculator />}
+            {activeItem === 'operacoes_cadastros' && (
+              <OperationsCRM
+                onOpenNatalMapForContact={(contactId) => {
+                  setCalculatorTargetContactId(contactId);
+                  setActiveItem('operacoes_calculadora');
+                }}
+              />
+            )}
+            {activeItem === 'operacoes_calculadora' && (
+              <OperationsCalculator
+                key={calculatorTargetContactId || 'default'}
+                initialContactId={calculatorTargetContactId}
+              />
+            )}
             {activeItem === 'operacoes_agenda' && <OperationsAgenda />}
             {activeItem === 'operacoes_fluxo_caixa' && <OperationsCashflow />}
 

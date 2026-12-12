@@ -378,16 +378,28 @@ export const BussolaEngineManager: React.FC = () => {
     });
   };
 
-  // Etapa 2: Gerar a Base de Textos Mensais obrigatoriamente a partir da Análise da Bianca
+  // Etapa 2: Gerar a Base de Bússolas (Pessoal exige Análise da Bianca; Amorosa/Profissional/Reconexão usam suas Fichas Técnicas e Quizzes!)
   const handleGenerateFromBiancaAnalysis = async () => {
-    if (!activeBiancaAnalysis || !hasValidBiancaAnalysis) {
+    const isPersonalMonthly = selectedBussolaType === 'pessoal';
+    if (isPersonalMonthly && (!activeBiancaAnalysis || !hasValidBiancaAnalysis)) {
       setNotification({
         type: 'error',
-        text: `Cadastre e salve primeiro a Análise da Bianca para ${competencia} na aba "1. Análise da Bianca" antes de gerar as bússolas.`
+        text: `Cadastre e salve primeiro a Análise da Bianca para ${competencia} na aba "1. Análise da Bianca" antes de gerar a Bússola Pessoal.`
       });
       setActiveSubTab('analise_bianca');
       return;
     }
+
+    const [mmStr, yyyyStr] = competencia.split('/');
+    const transitToUse: AstrologicalTransitMonth = activeBiancaAnalysis || {
+      ano: parseInt(yyyyStr, 10) || new Date().getFullYear(),
+      mes: parseInt(mmStr, 10) || new Date().getMonth() + 1,
+      competencia,
+      interpretacaoMes: 'Geração baseada na Ficha Técnica oficial e Briefing personalizado do CRM.',
+      primeiraQuinzena: '',
+      segundaQuinzena: '',
+      aspectosRaw: ''
+    };
 
     const targetContacts = assinantesContatos.length > 0 ? assinantesContatos : contacts.slice(0, 42);
     if (targetContacts.length === 0) {
@@ -400,7 +412,7 @@ export const BussolaEngineManager: React.FC = () => {
 
     setIsGenerating(true);
     try {
-      const batchItems = generateBussolaBatch(targetContacts, activeBiancaAnalysis, selectedBussolaType);
+      const batchItems = generateBussolaBatch(targetContacts, transitToUse, selectedBussolaType);
       let validCount = 0;
 
       batchItems.forEach((generated, idx) => {
@@ -1498,27 +1510,30 @@ export const BussolaEngineManager: React.FC = () => {
                               <button
                                 onClick={() => downloadBussolaPDF(item, findContactForItem(item))}
                                 title="Baixar PDF Oficial Personalizado (com respostas do Quiz)"
-                                className="p-1.5 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#FAF8F5] text-[#22205A] cursor-pointer"
+                                className="px-2 py-1 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#FAF8F5] text-[#22205A] text-[10px] font-bold flex items-center gap-1 cursor-pointer"
                               >
-                                <Download className="h-3.5 w-3.5 text-blue-600" />
+                                <Download className="h-3 w-3 text-blue-600" />
+                                <span>Baixar PDF</span>
                               </button>
 
-                              {/* Enviar WhatsApp (escolher PDF ou Texto) */}
-                              <button
-                                onClick={() => handleSendWhatsApp(item)}
-                                title="Enviar pelo WhatsApp (escolher Arquivo PDF ou Texto Corrido)"
-                                className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
-                              >
-                                <Send className="h-3.5 w-3.5" />
-                              </button>
-
-                              {/* Disparar E-mail */}
+                              {/* Enviar E-mail Automático */}
                               <button
                                 onClick={() => handleSendEmail(item)}
-                                title="Disparar para o E-mail de cadastro"
-                                className="p-1.5 rounded-lg bg-[#22205A] hover:bg-[#1B1948] text-white cursor-pointer"
+                                title="Enviar E-mail Automático para o cadastro"
+                                className="px-2 py-1 rounded-lg bg-[#22205A] hover:bg-[#1B1948] text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer"
                               >
-                                <Mail className="h-3.5 w-3.5" />
+                                <Mail className="h-3 w-3 text-[#F0B55E]" />
+                                <span>E-mail</span>
+                              </button>
+
+                              {/* Enviar PDF WhatsApp */}
+                              <button
+                                onClick={() => handleSendWhatsApp(item)}
+                                title="Gerar arquivo PDF e enviar pelo WhatsApp"
+                                className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                              >
+                                <Send className="h-3 w-3" />
+                                <span>PDF WhatsApp</span>
                               </button>
                             </div>
                           </td>
