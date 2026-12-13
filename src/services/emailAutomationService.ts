@@ -392,8 +392,8 @@ export function resolveActiveSmtpCredentials(
     provider: 'gmail_native',
     user,
     appPassword,
-    // Trava obrigatória de segurança do Gmail nativo: 400/dia (teto máximo 450 para proteger o limite de 500)
-    dailyLimit: Math.min(450, Math.max(10, Number(settings.dailyLimit) || 400)),
+    // Trava obrigatória de segurança do Gmail nativo: máximo absoluto de 400/dia (protegendo o limite de 500 do Gmail)
+    dailyLimit: Math.min(400, Math.max(10, Number(settings.dailyLimit) || 400)),
     isConfigured: Boolean(user && appPassword.length >= 12)
   };
 }

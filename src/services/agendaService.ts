@@ -311,6 +311,69 @@ export function generateGoogleCalendarUrl(apt: AppointmentItem): string {
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${datesParam}&details=${details}&location=${location}`;
 }
 
+export function buildBulkIcsCalendar(
+  appointments: AppointmentItem[],
+  organizerEmail = 'bianca.tofoli@gmail.com',
+  organizerName = 'Bianca Tofoli • Casa 6'
+): string {
+  const esc = (s = '') =>
+    String(s)
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\r?\n/g, '\\n');
+
+  const fmtUtc = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const nowUtc = fmtUtc(new Date());
+
+  const events = appointments
+    .filter((a) => a.date && a.status !== 'cancelado')
+    .map((apt) => {
+      const [y, m, d] = apt.date.split('-').map(Number);
+      const [hh, mm] = (apt.time || '14:00').split(':').map(Number);
+      // Horário de Brasília (UTC-3) -> soma 3h para UTC
+      const startUtc = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1, (hh || 14) + 3, mm || 0, 0));
+      const endUtc = new Date(startUtc.getTime() + (Number(apt.durationMinutes) || 90) * 60000);
+      const summary = `${apt.serviceName} - ${apt.clientName} (Casa 6)`;
+      const desc = [
+        'Atendimento Casa 6 com Bianca Tofoli',
+        `Cliente: ${apt.clientName}`,
+        apt.clientEmail ? `E-mail: ${apt.clientEmail}` : '',
+        apt.clientWhatsapp ? `WhatsApp: ${apt.clientWhatsapp}` : '',
+        `Status: ${apt.status}`,
+        apt.amount ? `Valor: R$ ${Number(apt.amount).toFixed(2).replace('.', ',')}` : '',
+        apt.meetLink ? `Link Meet: ${apt.meetLink}` : '',
+        apt.notes ? `Observações: ${apt.notes}` : ''
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      return [
+        'BEGIN:VEVENT',
+        `UID:${apt.externalUid || `${apt.id}@casa6.com.br`}`,
+        `DTSTAMP:${nowUtc}`,
+        `DTSTART:${fmtUtc(startUtc)}`,
+        `DTEND:${fmtUtc(endUtc)}`,
+        `SUMMARY:${esc(summary)}`,
+        `DESCRIPTION:${esc(desc)}`,
+        `LOCATION:${esc(apt.meetLink || 'Online - Google Meet')}`,
+        `ORGANIZER;CN=${esc(organizerName)}:mailto:${organizerEmail}`,
+        'STATUS:CONFIRMED',
+        'END:VEVENT'
+      ].join('\r\n');
+    });
+
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Casa 6 Bianca Tofoli//Agenda Completa//PT-BR',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    ...events,
+    'END:VCALENDAR'
+  ].join('\r\n');
+}
+
 export async function deleteAppointmentItem(id: string): Promise<void> {
   const currentList = await getAppointmentsList();
   const filtered = currentList.filter((a) => a.id !== id);

@@ -20,7 +20,8 @@ import {
   Send,
   Trash2,
   Edit2,
-  RefreshCw
+  RefreshCw,
+  Download
 } from 'lucide-react';
 import {
   AppointmentItem,
@@ -29,7 +30,8 @@ import {
   syncGoogleCalendarFromIcs,
   saveAppointmentItem,
   deleteAppointmentItem,
-  generateGoogleCalendarUrl
+  generateGoogleCalendarUrl,
+  buildBulkIcsCalendar
 } from '../../../services/agendaService';
 import { getEmailAutomationSettings } from '../../../services/adminConfigService';
 import { CRMContactDetail, getCRMContactsList } from '../../../services/crmService';
@@ -210,6 +212,29 @@ export const OperationsAgenda: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => {
+              const ics = buildBulkIcsCalendar(appointments, primaryGmail || 'bianca.tofoli@gmail.com');
+              const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `agenda-casa6-${new Date().toISOString().split('T')[0]}.ics`;
+              a.click();
+              URL.revokeObjectURL(url);
+              setNotification({
+                type: 'success',
+                text: `Arquivo .ics gerado com ${appointments.filter((x) => x.status !== 'cancelado').length} eventos! Importe em Google Agenda > Configurações > Importar e exportar.`
+              });
+            }}
+            className="py-2.5 px-3.5 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#DCD6CC] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+            title="Baixar arquivo .ics com todos os agendamentos para importar no Google Calendar"
+          >
+            <Download className="h-4 w-4 text-[#22205A]" />
+            <span>Exportar .ICS</span>
+          </button>
+
           <button
             type="button"
             onClick={() => handleSyncGoogleNow(false)}

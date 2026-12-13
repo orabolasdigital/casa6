@@ -197,7 +197,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
     preheader: 'Seu acesso ao grupo VIP no WhatsApp e à Área de Membros está liberado.',
     headline: 'Boas-vindas à Patota Astral!',
     greeting: 'Olá, {nome}!',
-    body: 'Sua assinatura da Patota Astral ({plano}) no valor de {valor} foi confirmada com sucesso.\n\nA partir de agora, você faz parte da nossa comunidade VIP no WhatsApp com previsões diárias, encontros mensais ao vivo, materiais exclusivos e trocas acolhedoras.\n\nUse o botão abaixo para entrar no nosso grupo oficial no WhatsApp. Caso tenha escolhido o Plano Anual, lembre-se de que você também ganha a sua Bússola Pessoal de presente.',
+    body: 'Sua assinatura da Patota Astral ({plano}) no valor de {valor} foi confirmada com sucesso.\n\nA partir de agora, você faz parte da nossa comunidade VIP no WhatsApp com previsões diárias, materiais exclusivos, sorteios e trocas acolhedoras.\n\nUse o botão abaixo para entrar no nosso grupo oficial no WhatsApp. Caso tenha escolhido o Plano Anual, lembre-se de que você também ganha a sua Bússola Pessoal de presente.',
     ctaLabel: 'Entrar no Grupo VIP no WhatsApp',
     ctaUrl: '{link_grupo}',
     footerNote: 'Te espero no grupo, Bianca Tofoli',
@@ -554,7 +554,7 @@ function mergeEmailAutomationSettings(raw?: Partial<EmailAutomationSettings>): E
     senderGmail,
     biancaNotificationEmail,
     calendarEmail,
-    dailyLimit: Number(raw.dailyLimit) || 400,
+    dailyLimit: Math.min(400, Math.max(10, Number(raw.dailyLimit) || 400)),
     workspaceDailyLimit: Number(raw.workspaceDailyLimit) || 1500,
     templates: mergedTemplates
   };
