@@ -127,7 +127,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
   const benefits = cms.benefits;
   const patotaWhatsappTestimonials = cms.whatsappTestimonials;
 
-  // 8 Perguntas e Respostas do Site Antigo
+  // Perguntas e Respostas da Patota Astral
   const faqs = [
     {
       q: 'PRECISO ENTENDER MUITO SOBRE ASTROLOGIA PARA PARTICIPAR?',
@@ -135,15 +135,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
     },
     {
       q: 'A PATOTA ASTRAL É UM GRUPO NO WHATSAPP?',
-      a: 'Sim! Todo o conteúdo diário, áudios com os trânsitos da Lua e links dos encontros são enviados diretamente em um grupo exclusivo no WhatsApp, garantindo facilidade e rapidez para ouvir na sua rotina.'
-    },
-    {
-      q: 'QUANDO E COMO SERÃO OS ENCONTROS AO VIVO?',
-      a: 'Os encontros acontecem mensalmente de forma online (via Google Meet ou Zoom), com datas e horários avisados com antecedência no grupo. É um momento de troca sincera, aprofundamento e espaço para perguntas.'
-    },
-    {
-      q: 'E SE EU NÃO PUDER ASSISTIR AO VIVO?',
-      a: 'Sem problemas! Todos os encontros são gravados na íntegra e disponibilizados na sua Área de Membros exclusiva no site da Casa 6. Você poderá assistir quando e quantas vezes quiser.'
+      a: 'Sim! Todo o conteúdo diário e áudios com os trânsitos da Lua são enviados diretamente em um grupo exclusivo no WhatsApp, garantindo facilidade e rapidez para ouvir na sua rotina.'
     },
     {
       q: 'O QUE ACONTECE DEPOIS QUE EU FAÇO A MINHA ASSINATURA?',
@@ -151,7 +143,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
     },
     {
       q: 'QUAL PLANO DE ASSINATURA É MAIS VANTAJOSO PARA MIM?',
-      a: 'O Plano Anual é o mais vantajoso, pois oferece a maior economia, saindo por apenas cerca de R$ 1,50 por dia (R$ 47,00/mês na renovação anual), garante sua presença contínua em todos os 12 encontros e lunações do ano e ainda inclui a Bússola Pessoal de presente.'
+      a: 'O Plano Anual é o mais vantajoso, pois oferece a maior economia, saindo por apenas cerca de R$ 1,50 por dia (R$ 47,00/mês na renovação anual), acompanha todas as lunações do ano e ainda inclui a Bússola Pessoal de presente.'
     },
     {
       q: 'TENHO UMA DÚVIDA OU PRECISO DE AJUDA COM MINHA ASSINATURA. O QUE FAÇO?',
@@ -292,7 +284,7 @@ export const PatotaAstralView: React.FC<PatotaAstralViewProps> = () => {
               </h2>
             </div>
 
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 -mx-4 px-4 scrollbar-none sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-5">
+            <div className={`flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 -mx-4 px-4 scrollbar-none sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 ${benefits.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} sm:gap-5`}>
               {benefits.map((item, bIdx) => (
                 <div
                   key={bIdx}

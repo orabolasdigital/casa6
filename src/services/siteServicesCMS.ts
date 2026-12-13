@@ -17,8 +17,8 @@ import { AtendimentoProduct, CATALOG_ATENDIMENTOS } from './catalogService';
 
 const CMS_COLLECTION = 'servicos_cms';
 const CMS_SCHEMA_VERSION = 2;
-const TEXT_CLEANUP_SCHEMA_VERSION = 4;
-const PATOTA_SCHEMA_VERSION = 5;
+const TEXT_CLEANUP_SCHEMA_VERSION = 5;
+const PATOTA_SCHEMA_VERSION = 6;
 
 const LS_KEYS = {
   atendimentos: 'casa6_cms_v2_atendimentos',
@@ -298,7 +298,6 @@ export const DEFAULT_PALESTRAS_CMS: PalestrasCMSData = {
       iconType: 'experience',
       photos: [
         'https://static.wixstatic.com/media/02c8e0_52b04367cbc24a7395a276e2a45765d4~mv2.jpg',
-        'https://static.wixstatic.com/media/02c8e0_0d06d38508b84be984180bb28bca7e6~mv2.jpg',
         'https://static.wixstatic.com/media/02c8e0_e08601306b76494286c59895a002e9da~mv2.jpg'
       ]
     }
@@ -613,13 +612,12 @@ export const DEFAULT_PATOTA_CMS: PatotaCMSData = {
   aboutTitle: 'O que é a Patota Astral?',
   aboutParagraphs: [
     'A Patota Astral é um grupo VIP no WhatsApp, criado por mim, Bianca Tofoli, para pessoas que desejam navegar pela vida com mais leveza, integrando a astrologia à sua rotina diária. Esse grupo é perfeito para quem deseja entender melhor o clima do céu, como as energias do dia influenciam nosso humor, decisões, relacionamentos, trabalho e crescimento pessoal.',
-    'Você receberá diariamente insights astrológicos sobre os trânsitos planetários e a lua do dia, além de orientações práticas sobre como usar essas energias a seu favor para decisões mais assertivas.',
-    'Além disso, a cada mês, você poderá participar de um encontro ao vivo comigo, onde exploraremos temas específicos do momento e seus significados. Teremos espaço para perguntas, orientações e conversas sinceras sobre os aprendizados trazidos pelos astros no mês específico.'
+    'Você receberá diariamente insights astrológicos sobre os trânsitos planetários e a lua do dia, além de orientações práticas sobre como usar essas energias a seu favor para decisões mais assertivas.'
   ],
   encountersBadge: 'CONEXÃO ALÉM DA TELA • ENCONTROS PRESENCIAIS',
   encountersTitle: 'A Patota também se encontra fora do WhatsApp',
   encountersParagraphs: [
-    'Mais do que um grupo de mensagens diárias no WhatsApp, a Patota Astral é uma comunidade viva de pessoas que caminham juntas. Além da rotina de áudios e encontros online, promovemos encontros presenciais pensados para que quem participa da Patota possa se conhecer olho no olho, compartilhar histórias e fortalecer os laços criados no dia a dia.',
+    'Mais do que um grupo de mensagens diárias no WhatsApp, a Patota Astral é uma comunidade viva de pessoas que caminham juntas. Além da rotina de áudios diários, promovemos encontros presenciais pensados para que quem participa da Patota possa se conhecer olho no olho, compartilhar histórias e fortalecer os laços criados no dia a dia.',
     'São momentos cheios de leveza, abraços sinceros, risadas e trocas genuínas, onde a astrologia vira ponto de encontro para novas amizades e conversas que aquecem o coração.'
   ],
   encounterPhotos: [
@@ -684,19 +682,9 @@ export const DEFAULT_PATOTA_CMS: PatotaCMSData = {
       desc: 'Áudios matinais com os trânsitos da Lua, aspectos do céu e orientações práticas para seu dia.'
     },
     {
-      icon3d: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Tear-off%20calendar/3D/tear-off_calendar_3d.png',
-      title: 'Encontros Online Mensais',
-      desc: 'Sessões ao vivo no Google Meet com a Bianca para discutir os ciclos do mês, com gravações salvas.'
-    },
-    {
       icon3d: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Page%20facing%20up/3D/page_facing_up_3d.png',
       title: 'Materiais Exclusivos em PDF',
       desc: 'Rituais de lunação, guias astrológicos e tabelas práticas disponíveis para download.'
-    },
-    {
-      icon3d: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Speech%20balloon/3D/speech_balloon_3d.png',
-      title: 'Espaço para Perguntas',
-      desc: 'Tire suas dúvidas diretamente nos encontros e entenda como as energias celestes se manifestam.'
     },
     {
       icon3d: 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@latest/assets/Wrapped%20gift/3D/wrapped_gift_3d.png',

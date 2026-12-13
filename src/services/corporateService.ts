@@ -86,7 +86,6 @@ export const INITIAL_PALESTRAS: PalestraItem[] = [
     logoUrl: '',
     fotos: [
       'https://static.wixstatic.com/media/02c8e0_52b04367cbc24a7395a276e2a45765d4~mv2.jpg',
-      'https://static.wixstatic.com/media/02c8e0_0d06d38508b84be984180bb28bca7e6~mv2.jpg',
       'https://static.wixstatic.com/media/02c8e0_e08601306b76494286c59895a002e9da~mv2.jpg'
     ],
     duracao: 'Formato Sob Medida',

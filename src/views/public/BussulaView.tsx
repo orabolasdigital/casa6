@@ -247,7 +247,7 @@ ${lastOrderId ? `*Pedido:* ${lastOrderId}\n` : ''}*Nome:* ${firstName} ${lastNam
 📋 *RESPOSTAS DO QUIZ:*
 ${answersText}`;
 
-    const targetPhone = (SITE_CONFIG.whatsappNumber || '5511999999999').replace(/\D/g, '');
+    const targetPhone = (SITE_CONFIG.whatsappNumberRaw || '5511999999999').replace(/\D/g, '');
     window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
@@ -1186,7 +1186,7 @@ ${answersText}`;
             await enqueueAndDispatchEmails(
               [
                 {
-                  templateId: 'compra_bussola',
+                  templateId: 'entrega_bussola',
                   to: email.trim().toLowerCase(),
                   recipientName: `${firstName} ${lastName}`.trim(),
                   cc: emailSettings.copyToBianca ? emailSettings.biancaNotificationEmail : undefined,
