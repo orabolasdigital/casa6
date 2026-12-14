@@ -18,8 +18,7 @@
  * - Disparo de Mensagem Oficial no WhatsApp
  */
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { initMercadoPago, Payment } from '@mercadopago/sdk-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X,
   CheckCircle,
@@ -35,18 +34,22 @@ import {
   ExternalLink,
   Loader2,
   Gift,
-  AlertCircle
+  AlertCircle,
+  CreditCard,
+  QrCode
 } from 'lucide-react';
 import {
-  MERCADO_PAGO_CONFIG,
   createOrderRecord,
   saveCustomerRecord,
-  createPaymentWithBrick,
-  checkPaymentStatus,
   validateCPF,
   generateVoucherCode,
   CustomerRecord
 } from '../../services/mercadopago';
+import {
+  encryptCardWithPagBank,
+  createPagBankOrder,
+  checkPagBankOrderStatus
+} from '../../services/pagbank';
 import {
   sanitizeName,
   validateName,
@@ -126,15 +129,20 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
   const [birthCity, setBirthCity] = useState('');
   const [birthState, setBirthState] = useState('');
 
-  // 5. Etapa 3: Payment Brick & Estados de Transação
-  const [isBrickReady, setIsBrickReady] = useState(false);
+  // 5. Etapa 3: PagBank Checkout Transparente (PIX e Cartão de Crédito)
+  const [pagbankMethod, setPagbankMethod] = useState<'pix' | 'credit_card'>('pix');
+  const [cardHolderName, setCardHolderName] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvv, setCardCvv] = useState('');
+  const [cardInstallments, setCardInstallments] = useState<number>(1);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [stepError, setStepError] = useState('');
 
   // 6. Pix Pendente & Polling Redundante
-  const [pendingPaymentId, setPendingPaymentId] = useState<string | number | null>(null);
+  const [pendingPaymentId, setPendingPaymentId] = useState<string | null>(null);
   const [pixQrCode, setPixQrCode] = useState<string>('');
-  const [pixQrCodeBase64, setPixQrCodeBase64] = useState<string>('');
+  const [pixQrCodeUrl, setPixQrCodeUrl] = useState<string>('');
   const [copiedPix, setCopiedPix] = useState(false);
   const [isPollingActive, setIsPollingActive] = useState(false);
 
@@ -151,15 +159,6 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
   }>({ show: false, existingWhatsapp: '', newWhatsapp: '' });
 
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
-
-  // 8. Inicialização do SDK do Mercado Pago
-  useEffect(() => {
-    try {
-      initMercadoPago(MERCADO_PAGO_CONFIG.production.publicKey, { locale: 'pt-BR' });
-    } catch (err) {
-      console.warn('[Mercado Pago SDK React Init]', err);
-    }
-  }, []);
 
   // 9. Sincronização inicial de dados ao abrir o modal
   useEffect(() => {
@@ -181,25 +180,37 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
       setCurrentStep(1);
       setPendingPaymentId(null);
       setPixQrCode('');
-      setPixQrCodeBase64('');
-      setIsBrickReady(false);
+      setPixQrCodeUrl('');
+      setPagbankMethod('pix');
+      setCardHolderName('');
+      setCardNumber('');
+      setCardExpiry('');
+      setCardCvv('');
+      setCardInstallments(1);
       setIsPollingActive(false);
     }
   }, [isOpen, customerData]);
 
-  // 10. Polling Ativo a cada 3 segundos (Canal de Fallback Redundante do Blueprint)
+  // 10. Polling Ativo a cada 3 segundos no PagBank (/api/pagbank/status)
   useEffect(() => {
     if (isPollingActive && pendingPaymentId && currentStep === 3) {
       pollingIntervalRef.current = setInterval(async () => {
         try {
-          const statusRes = await checkPaymentStatus(pendingPaymentId);
+          const statusRes = await checkPagBankOrderStatus(pendingPaymentId);
           if (statusRes.status === 'approved') {
             setIsPollingActive(false);
             if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current);
             setCurrentStep(4);
+            if (onSuccess && confirmedOrderId) {
+              try {
+                onSuccess(confirmedOrderId);
+              } catch {
+                // ignora
+              }
+            }
           }
         } catch (pollErr) {
-          console.warn('[Polling Status Warning]', pollErr);
+          console.warn('[PagBank Polling Status Warning]', pollErr);
         }
       }, 3000);
     }
@@ -209,45 +220,25 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
         clearInterval(pollingIntervalRef.current);
       }
     };
-  }, [isPollingActive, pendingPaymentId, currentStep]);
+  }, [isPollingActive, pendingPaymentId, currentStep, onSuccess, confirmedOrderId]);
 
-  // 11. Configuração de Inicialização do Payment Brick
-  const brickInitialization = useMemo(() => ({
-    amount: Number(amount.toFixed(2)),
-    payer: {
-      email: (email || 'cliente@casa6.com.br').trim().toLowerCase(),
-    }
-  }), [amount, email]);
-
-  // 12. Métodos e Customização do Payment Brick (Exclusivo: Pix e Cartão de Crédito)
-  const brickCustomization = useMemo(() => ({
-    paymentMethods: {
-      creditCard: "all" as const,
-      bankTransfer: "all" as const,
-      types: {
-        excluded: ["ticket", "atm", "debitCard"] as ("ticket" | "atm" | "debitCard")[]
-      }
-    },
-    visual: {
-      style: {
-        theme: 'default' as const,
-        customVariables: {
-          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
-        }
-      }
-    }
-  }), []);
-
-  // 13. Submissão do Pagamento pelo Brick (com Tokenização Segura e Anti-Fraude)
-  const handleBrickSubmit = useCallback(async (brickParam: any) => {
-    const { formData } = brickParam;
+  // 11. Submissão do Pagamento Transparente via PagBank (PIX ou Cartão Criptografado)
+  const handlePagBankSubmit = useCallback(async (methodOverride?: 'pix' | 'credit_card') => {
+    const activeMethod = methodOverride || pagbankMethod;
     setIsProcessingPayment(true);
     setStepError('');
 
     try {
       const cleanEmail = email.trim().toLowerCase();
       const fullName = `${firstName.trim()} ${lastName.trim()}`;
-      const cleanCpf = cpf.trim() || (serviceType === 'loja' ? '000.000.000-00' : '123.456.789-00');
+
+      if (!validateCPF(cpf)) {
+        setIsProcessingPayment(false);
+        setStepError('Informe um CPF válido (11 dígitos) para concluir o pagamento pelo PagBank.');
+        return;
+      }
+
+      const cleanCpf = cpf.trim();
 
       const shippingPayload: ShippingAddress | undefined = serviceType === 'loja'
         ? {
@@ -274,26 +265,55 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
           }
         : undefined;
 
-      // Chama a rota de pagamento backend protegida contra manipulação de preço
-      const result = await createPaymentWithBrick({
-        formData,
-        payerConfig: {
-          itemTitle,
-          amount,
-          serviceType,
-          customerName: fullName,
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          email: cleanEmail,
-          whatsapp,
-          cpf: cleanCpf,
-          shippingAddress: shippingPayload,
-          birthData: birthDataPayload
+      let cardPayload:
+        | { encrypted: string; securityCode: string; holderName: string; installments: number }
+        | undefined;
+
+      if (activeMethod === 'credit_card') {
+        const holder = (cardHolderName || fullName).trim();
+        const digitsNum = cardNumber.replace(/\D/g, '');
+        const [expMonthRaw = '', expYearRaw = ''] = cardExpiry.split('/');
+        const cleanCvv = cardCvv.replace(/\D/g, '');
+
+        if (!holder || digitsNum.length < 13 || !expMonthRaw || !expYearRaw || cleanCvv.length < 3) {
+          setIsProcessingPayment(false);
+          setStepError('Preencha corretamente o nome no cartão, número, validade (MM/AA) e CVV.');
+          return;
         }
+
+        const encryptedCard = await encryptCardWithPagBank({
+          holder,
+          number: digitsNum,
+          expMonth: expMonthRaw,
+          expYear: expYearRaw,
+          securityCode: cleanCvv
+        });
+
+        cardPayload = {
+          encrypted: encryptedCard,
+          securityCode: cleanCvv,
+          holderName: holder,
+          installments: cardInstallments
+        };
+      }
+
+      const result = await createPagBankOrder({
+        paymentMethod: activeMethod,
+        amount,
+        itemTitle,
+        serviceType,
+        customer: {
+          name: fullName,
+          email: cleanEmail,
+          cpf: cleanCpf,
+          whatsapp
+        },
+        card: cardPayload,
+        shippingAddress: shippingPayload
       });
 
-      const orderVoucher = result.voucherCode || generateVoucherCode(cleanCpf);
-      const bonusCode = result.bonusConsumacao || `BEMVINDA-${orderVoucher}`;
+      const orderVoucher = generateVoucherCode(cleanCpf);
+      const bonusCode = `BEMVINDA-${orderVoucher}`;
 
       // Salva no banco de dados (/customers e /orders)
       const customerRecord: CustomerRecord = {
@@ -320,7 +340,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
         serviceType,
         itemTitle,
         amount,
-        paymentMethod: formData.payment_method_id === 'pix' ? 'pix' : 'credit_card',
+        paymentMethod: activeMethod,
         voucherCode: orderVoucher,
         bonusConsumacao: bonusCode,
         birthData: birthDataPayload,
@@ -335,7 +355,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
           itemTitle,
           amount,
           customerName: fullName.trim(),
-          paymentMethod: formData.payment_method_id === 'pix' ? 'pix' : 'credit_card',
+          paymentMethod: activeMethod,
           voucherCode: orderVoucher
         });
       } catch (cfErr) {
@@ -347,7 +367,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
       setConfirmedBonus(bonusCode);
 
       // Se for assinatura da Patota Astral, ativa no CRM na aba Patota com status de WhatsApp pendente para envio do link
-      if (isPatota) {
+      if (serviceType === 'patota') {
         try {
           await saveCRMContactDetail({
             nome: firstName.trim(),
@@ -394,11 +414,11 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
               status: 'agendado',
               gmailAccount: emailSettings.calendarEmail || emailSettings.senderGmail || 'bianca.tofoli@gmail.com',
               amount,
-              notes: `Compra realizada pelo site (Pedido ${result.orderId}, Voucher ${orderVoucher}).`
+              notes: `Compra realizada pelo site via PagBank (Pedido ${result.orderId}, Voucher ${orderVoucher}).`
             },
             { sendCalendarInvite: true }
           );
-        } else if (isPatota) {
+        } else if (serviceType === 'patota') {
           await enqueueAndDispatchEmails(
             [
               {
@@ -458,7 +478,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
         console.warn('[Checkout Auto Email Warning]', autoEmailErr);
       }
 
-      // (A) Canal Síncrono Aprovado Imediato: Mantém na modal e avança para a Etapa 4
+      // (A) Aprovado Imediato (Cartão de Crédito)
       if (result.status === 'approved') {
         setIsProcessingPayment(false);
         setCurrentStep(4);
@@ -472,20 +492,16 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
         return;
       }
 
-      // (B) Canal Pix Pendente ou Análise da Operadora
-      if (result.status === 'pending' || result.status === 'in_process') {
+      // (B) PIX Pendente ou Análise
+      if (result.status === 'pending') {
         setIsProcessingPayment(false);
-        if (formData.payment_method_id === 'pix' || result.point_of_interaction?.transaction_data?.qr_code) {
+        if (activeMethod === 'pix' && (result.pix?.qrCodeText || result.pix?.qrCodePngUrl)) {
           setPendingPaymentId(result.id);
-          const qr = result.point_of_interaction?.transaction_data?.qr_code || '';
-          const qrBase64 = result.point_of_interaction?.transaction_data?.qr_code_base64 || '';
-
-          setPixQrCode(qr);
-          setPixQrCodeBase64(qrBase64);
+          setPixQrCode(result.pix?.qrCodeText || '');
+          setPixQrCodeUrl(result.pix?.qrCodePngUrl || '');
           setIsPollingActive(true);
           return;
         } else {
-          // Cartão de crédito em análise da operadora: vai para a Etapa 4 confirmando a transação
           setCurrentStep(4);
           return;
         }
@@ -494,16 +510,21 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
       // (C) Rejeitado pela Operadora
       if (result.status === 'rejected') {
         setIsProcessingPayment(false);
-        setStepError('A operadora do cartão não autorizou a transação. Verifique o limite disponível, os dados digitados ou tente via Pix.');
+        setStepError(
+          result.statusDetail
+            ? `Pagamento não autorizado pelo PagBank (${result.statusDetail}). Verifique os dados do cartão ou tente via Pix.`
+            : 'A operadora do cartão não autorizou a transação. Verifique o limite disponível, os dados digitados ou tente via Pix.'
+        );
       }
     } catch (err: any) {
-      console.error('[Mercado Pago Brick Submit Error]', err);
+      console.error('[PagBank Submit Error]', err);
       setIsProcessingPayment(false);
-      setStepError(err.message || 'Falha ao processar o pagamento com o Mercado Pago.');
+      setStepError(err.message || 'Falha ao processar o pagamento com o PagBank.');
     } finally {
       setIsProcessingPayment(false);
     }
   }, [
+    pagbankMethod,
     email,
     firstName,
     lastName,
@@ -524,6 +545,11 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
     birthMinute,
     birthCity,
     birthState,
+    cardHolderName,
+    cardNumber,
+    cardExpiry,
+    cardCvv,
+    cardInstallments,
     itemTitle,
     amount,
     whatsapp,
@@ -800,7 +826,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
                 Processando Transação...
               </h4>
               <p className="text-xs text-[#423C7B] leading-relaxed">
-                Estamos validando os dados com a operadora do seu cartão e o Mercado Pago. Por favor, <strong>não feche nem recarregue esta janela</strong>.
+                Estamos validando os dados com a operadora do seu cartão e o PagBank. Por favor, <strong>não feche nem recarregue esta janela</strong>.
               </p>
             </div>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#12BB40] bg-green-50 px-3.5 py-1.5 rounded-full border border-green-200 shadow-xs">
@@ -1411,10 +1437,10 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
               <div className="border-b border-[#E2DCCF] pb-2.5">
                 <h3 className="text-sm sm:text-base font-semibold text-[#2B2566] flex items-center gap-2 tracking-normal font-sans">
                   <ShieldCheck className="h-4 w-4 text-[#12BB40]" />
-                  <span>3. Pagamento Transparente Mercado Pago</span>
+                  <span>3. Pagamento Transparente PagBank</span>
                 </h3>
                 <p className="text-xs text-[#423C7B] mt-0.5">
-                  Preencha diretamente no modal seguro (Cartão de Crédito ou Pix Instantâneo).
+                  Pague com Pix Instantâneo ou Cartão de Crédito (até 12x) diretamente no ambiente seguro PagBank.
                 </p>
               </div>
 
@@ -1452,26 +1478,26 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
                     <span>Aguardando Pagamento Pix (Sincronização em Tempo Real)</span>
                   </div>
 
-                  {pixQrCodeBase64 ? (
-                    <div className="w-40 h-40 mx-auto bg-white p-2 rounded-sm border border-[#E2DCCF] flex items-center justify-center">
+                  {pixQrCodeUrl ? (
+                    <div className="w-44 h-44 mx-auto bg-white p-2 rounded-sm border border-[#E2DCCF] flex items-center justify-center">
                       <img
-                        src={`data:image/png;base64,${pixQrCodeBase64}`}
-                        alt="QR Code Pix Oficial"
+                        src={pixQrCodeUrl}
+                        alt="QR Code Pix PagBank"
                         className="w-full h-full object-contain"
                       />
                     </div>
                   ) : pixQrCode ? (
-                    <div className="w-40 h-40 mx-auto bg-white p-2 rounded-sm border border-[#E2DCCF] flex items-center justify-center">
+                    <div className="w-44 h-44 mx-auto bg-white p-2 rounded-sm border border-[#E2DCCF] flex items-center justify-center">
                       <img
-                        src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(pixQrCode)}`}
-                        alt="QR Code Pix Oficial"
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(pixQrCode)}`}
+                        alt="QR Code Pix PagBank"
                         className="w-full h-full object-contain"
                       />
                     </div>
                   ) : null}
 
                   <p className="text-xs text-[#423C7B]">
-                    Escaneie o QR Code no seu banco ou use a chave Copia e Cola:
+                    Escaneie o QR Code no aplicativo do seu banco ou use a chave Copia e Cola:
                   </p>
 
                   {pixQrCode && (
@@ -1490,45 +1516,204 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
                       type="button"
                       onClick={async () => {
                         setIsProcessingPayment(true);
-                        const statusRes = await checkPaymentStatus(pendingPaymentId);
+                        const statusRes = await checkPagBankOrderStatus(pendingPaymentId);
                         setIsProcessingPayment(false);
                         if (statusRes.status === 'approved') {
                           setCurrentStep(4);
+                          if (onSuccess && confirmedOrderId) onSuccess(confirmedOrderId);
                         } else {
-                          setStepError('O pagamento ainda consta como pendente no banco. Se já pagou, aguarde alguns segundos.');
+                          setStepError('O pagamento ainda consta como pendente no PagBank. Se já pagou, aguarde alguns segundos.');
                         }
                       }}
                       className="w-full py-2.5 px-4 rounded-sm bg-[#12BB40] hover:bg-[#0fa437] text-white text-xs font-bold uppercase tracking-wider shadow-xs cursor-pointer transition-colors"
                     >
-                      {isProcessingPayment ? 'Verificando com o Banco...' : 'Já Realizei o Pagamento / Confirmar'}
+                      {isProcessingPayment ? 'Verificando com o PagBank...' : 'Já Realizei o Pagamento / Confirmar'}
                     </button>
                   </div>
                 </div>
               )}
 
-              {/* Renderização do Checkout Bricks Oficial (@mercadopago/sdk-react) */}
+              {/* Checkout Transparente PagBank (PIX + Cartão de Crédito com Criptografia RSA PCI-DSS) */}
               {!pendingPaymentId && (
-                <div className="relative min-h-[300px]">
-                  {!isBrickReady && (
-                    <div className="py-8 text-center space-y-2">
-                      <Loader2 className="h-5 w-5 animate-spin text-[#F0B55E] mx-auto" />
-                      <p className="text-xs text-[#68638C]">
-                        Carregando ambiente seguro de pagamento Mercado Pago...
-                      </p>
+                <div className="space-y-4">
+                  {/* CPF obrigatório no PagBank caso o cliente tenha vindo da Lojinha (Etapa 2 foi endereço) */}
+                  {isLoja && (
+                    <div>
+                      <label className="block text-xs font-semibold text-[#2B2566] mb-1">
+                        CPF do Titular (obrigatório PagBank) *
+                      </label>
+                      <input
+                        type="text"
+                        value={cpf}
+                        onChange={(e) => setCpf(formatCpf(e.target.value))}
+                        placeholder="000.000.000-00"
+                        maxLength={14}
+                        className="w-full px-3 py-2.5 rounded-sm border border-[#D5CEBF] bg-white text-sm text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
+                      />
                     </div>
                   )}
 
-                  <div className={isBrickReady ? 'block' : 'opacity-0'}>
-                    <Payment
-                      initialization={brickInitialization}
-                      customization={brickCustomization}
-                      onSubmit={handleBrickSubmit}
-                      onReady={() => setIsBrickReady(true)}
-                      onError={(err) => {
-                        console.error('[Mercado Pago Brick Error]', err);
+                  {/* Seletor de Forma de Pagamento */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPagbankMethod('pix');
+                        setStepError('');
                       }}
-                    />
+                      className={`p-3 rounded-sm border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                        pagbankMethod === 'pix'
+                          ? 'bg-[#2B2566] text-white border-[#2B2566] shadow-xs'
+                          : 'bg-white text-[#2B2566] border-[#D5CEBF] hover:bg-[#F4EFE6]'
+                      }`}
+                    >
+                      <QrCode className={`h-5 w-5 shrink-0 ${pagbankMethod === 'pix' ? 'text-[#F0B55E]' : 'text-[#12BB40]'}`} />
+                      <div>
+                        <div className="text-xs font-bold uppercase tracking-wider">Pix Instantâneo</div>
+                        <div className={`text-[10px] ${pagbankMethod === 'pix' ? 'text-white/80' : 'text-[#68638C]'}`}>
+                          Aprovação na hora
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPagbankMethod('credit_card');
+                        setStepError('');
+                      }}
+                      className={`p-3 rounded-sm border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                        pagbankMethod === 'credit_card'
+                          ? 'bg-[#2B2566] text-white border-[#2B2566] shadow-xs'
+                          : 'bg-white text-[#2B2566] border-[#D5CEBF] hover:bg-[#F4EFE6]'
+                      }`}
+                    >
+                      <CreditCard className={`h-5 w-5 shrink-0 ${pagbankMethod === 'credit_card' ? 'text-[#F0B55E]' : 'text-[#2B2566]'}`} />
+                      <div>
+                        <div className="text-xs font-bold uppercase tracking-wider">Cartão de Crédito</div>
+                        <div className={`text-[10px] ${pagbankMethod === 'credit_card' ? 'text-white/80' : 'text-[#68638C]'}`}>
+                          Em até 12x no PagBank
+                        </div>
+                      </div>
+                    </button>
                   </div>
+
+                  {/* Painel PIX */}
+                  {pagbankMethod === 'pix' && (
+                    <div className="p-4 rounded-sm bg-white border border-[#E2DCCF] space-y-3 text-center">
+                      <p className="text-xs text-[#423C7B] leading-relaxed">
+                        Clique abaixo para gerar o <strong>QR Code Pix oficial do PagBank</strong> no valor de{' '}
+                        <strong className="text-[#2B2566]">R$ {amount.toFixed(2).replace('.', ',')}</strong>. A confirmação é automática em segundos.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={isProcessingPayment}
+                        onClick={() => handlePagBankSubmit('pix')}
+                        className="w-full py-3 px-4 rounded-sm bg-[#12BB40] hover:bg-[#0fa437] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                      >
+                        <QrCode className="h-4 w-4" />
+                        <span>Gerar QR Code Pix PagBank</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Painel Cartão de Crédito */}
+                  {pagbankMethod === 'credit_card' && (
+                    <div className="p-4 rounded-sm bg-white border border-[#E2DCCF] space-y-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#2B2566] mb-1">
+                          Nome impresso no cartão *
+                        </label>
+                        <input
+                          type="text"
+                          value={cardHolderName}
+                          onChange={(e) => setCardHolderName(e.target.value.toUpperCase())}
+                          placeholder={`${firstName} ${lastName}`.toUpperCase() || 'NOME COMPLETO'}
+                          className="w-full px-3 py-2.5 rounded-sm border border-[#D5CEBF] bg-white text-sm text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[#2B2566] mb-1">
+                          Número do cartão *
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={cardNumber}
+                          onChange={(e) => {
+                            const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+                            setCardNumber(digits.replace(/(\d{4})(?=\d)/g, '$1 '));
+                          }}
+                          placeholder="0000 0000 0000 0000"
+                          maxLength={19}
+                          className="w-full px-3 py-2.5 rounded-sm border border-[#D5CEBF] bg-white text-sm font-mono text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-[#2B2566] mb-1">
+                            Validade (MM/AA) *
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={cardExpiry}
+                            onChange={(e) => {
+                              const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                              setCardExpiry(digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits);
+                            }}
+                            placeholder="12/29"
+                            maxLength={5}
+                            className="w-full px-3 py-2.5 rounded-sm border border-[#D5CEBF] bg-white text-sm font-mono text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-[#2B2566] mb-1">
+                            CVV *
+                          </label>
+                          <input
+                            type="password"
+                            inputMode="numeric"
+                            value={cardCvv}
+                            onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                            placeholder="123"
+                            maxLength={4}
+                            className="w-full px-3 py-2.5 rounded-sm border border-[#D5CEBF] bg-white text-sm font-mono text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[#2B2566] mb-1">
+                          Parcelamento
+                        </label>
+                        <select
+                          value={cardInstallments}
+                          onChange={(e) => setCardInstallments(Number(e.target.value))}
+                          className="w-full px-3 py-2.5 rounded-sm border border-[#D5CEBF] bg-white text-sm text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
+                        >
+                          {Array.from({ length: 12 }, (_, idx) => idx + 1).map((n) => (
+                            <option key={n} value={n}>
+                              {n}x de R$ {(amount / n).toFixed(2).replace('.', ',')} {n === 1 ? '(à vista)' : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isProcessingPayment}
+                        onClick={() => handlePagBankSubmit('credit_card')}
+                        className="w-full py-3 px-4 rounded-sm bg-[#2B2566] hover:bg-[#1E194D] text-[#F0B55E] text-xs font-bold uppercase tracking-wider shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                      >
+                        <Lock className="h-4 w-4" />
+                        <span>Pagar R$ {amount.toFixed(2).replace('.', ',')} com PagBank</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 

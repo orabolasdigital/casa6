@@ -113,9 +113,9 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
     if (!paymentConfig) return;
     try {
       await savePaymentCredentials(paymentConfig);
-      setNotification({ type: 'success', text: 'Chaves e modo de pagamento do Mercado Pago salvos com sucesso!' });
+      setNotification({ type: 'success', text: 'Credenciais do PagBank salvas com sucesso!' });
     } catch {
-      setNotification({ type: 'error', text: 'Erro ao salvar Mercado Pago.' });
+      setNotification({ type: 'error', text: 'Erro ao salvar credenciais do PagBank.' });
     }
   };
 
@@ -215,7 +215,7 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
           {activeTab === 'fluxo_mensagens' && 'Mensagens WhatsApp'}
           {activeTab === 'fluxo_automacoes' && 'Automações & E-mail'}
           {activeTab === 'fluxo_blog' && 'Blog (Caderno Astral)'}
-          {activeTab === 'fluxo_pagamento' && 'Pagamentos (Mercado Pago)'}
+          {activeTab === 'fluxo_pagamento' && 'Pagamentos (PagBank)'}
           {activeTab === 'fluxo_vinculacoes' && 'Vinculações & Pixels'}
           {activeTab === 'fluxo_acessos' && 'Usuários do Painel'}
         </h2>
@@ -406,23 +406,23 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
       )}
 
       {/* =========================================================================
-          4. PAGAMENTOS (MERCADO PAGO)
+          4. PAGAMENTOS (PAGBANK API v4)
           ========================================================================= */}
       {activeTab === 'fluxo_pagamento' && paymentConfig && (
         <form onSubmit={handleSavePayment} className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-5 max-w-2xl">
           <div className="border-b border-[#F0EBE1] pb-3">
             <h3 className="font-heading text-base font-bold text-[#22205A] flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-[#D99426]" />
-              Credenciais do Mercado Pago (Checkout Transparente)
+              Credenciais do PagBank (Checkout Transparente PIX & Cartão)
             </h3>
             <p className="text-xs text-[#68638C]">
-              Chaves oficiais para processar assinaturas da Patota, Bússolas e compras da Lojinha.
+              Token de produção e chave pública RSA do PagBank para processar Patota, Bússolas, Atendimentos e Lojinha.
             </p>
           </div>
 
           <div className="space-y-3">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-[#22205A]">Public Key (Chave Pública)</label>
+              <label className="text-xs font-bold text-[#22205A]">Chave Pública RSA PagBank (Criptografia de Cartão)</label>
               <input
                 type="text"
                 value={paymentConfig.publicKey}
@@ -433,7 +433,7 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#22205A]">Access Token (Chave de Acesso Segura)</label>
+                <label className="text-xs font-bold text-[#22205A]">Token de API PagBank (Bearer Token)</label>
                 <button
                   type="button"
                   onClick={() => setShowAccessToken(!showAccessToken)}
