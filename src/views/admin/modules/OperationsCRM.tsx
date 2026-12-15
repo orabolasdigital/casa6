@@ -761,15 +761,20 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       if (contact.patotaStatus === 'Ativo') {
         addTag('Patota Astral', 'produto');
       }
-      if ((contact.tags || []).includes('Assinante Bússola')) {
-        addTag('Assinante Bússola', 'produto');
-      }
 
-      // 4. Tags manuais do contato (filtrando flags internos)
+      // 4. Filtra apenas tags manuais que correspondem a produtos/serviços reais (remove "Sol em ...", UFs como "SP/SC", "Assinante Bússola", etc.)
       (contact.tags || []).forEach((t) => {
-        const norm = normalizeMatchKey(t);
-        if (norm && !INTERNAL_CRM_TAGS.has(norm)) {
-          addTag(t, 'manual');
+        const clean = String(t || '').trim();
+        const norm = normalizeMatchKey(clean);
+        if (!norm || INTERNAL_CRM_TAGS.has(norm)) return;
+        if (/^sol em /i.test(clean) || /^lua em /i.test(clean) || /^asc/i.test(clean)) return;
+        if (/^[A-Z]{2}$/.test(clean)) return; // UF (SP, RJ, SC...)
+        const isProductTag =
+          /bússola|bussola|patota|mapa natal|mapa astral|revolução|revolucao|pronto socorro|combo|oráculo|oraculo|box|atendimento/i.test(
+            clean
+          );
+        if (isProductTag) {
+          addTag(clean, 'produto');
         }
       });
 
@@ -2164,10 +2169,10 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       </div>
                     </th>
 
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-[#FAF6EE] whitespace-nowrap min-w-[270px]">
+                    <th className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#FAF6EE] whitespace-nowrap min-w-[190px]">
                       <div className="flex items-center gap-1.5 text-[#22205A]">
                         <Tag className="h-3.5 w-3.5 text-[#D99426]" />
-                        <span>Tags (Bússolas · Mapas · Produtos)</span>
+                        <span>Produtos</span>
                       </div>
                     </th>
                   </>
@@ -2366,11 +2371,11 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                   </>
                 )}
 
-                {/* Coluna Tag (Controle unificado de abas: Patota, Bússola, Mapa Natal) */}
-                {!patotaOnly && (
-                  <th className="py-3 px-3 border-r border-[#EAE5DC] bg-[#F7F4EE] whitespace-nowrap min-w-[190px]">
-                    <div className="flex items-center gap-1.5 text-[#22205A]">
-                      <Sparkles className="h-3.5 w-3.5 text-[#D99426]" />
+                {/* Coluna Tag (Exibida apenas em Patota, Bússola e Mapa Natal — nunca duplicada na aba Geral) */}
+                {!patotaOnly && (activeSubTab === 'patota' || activeSubTab === 'bussola' || activeSubTab === 'mapas') && (
+                  <th className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#F7F4EE] whitespace-nowrap min-w-[165px]">
+                    <div className="flex items-center gap-1 text-[#22205A]">
+                      <Sparkles className="h-3 w-3 text-[#D99426]" />
                       <span>Tag</span>
                     </div>
                   </th>
@@ -2521,8 +2526,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                           )}
                         </td>
 
-                        {/* Coluna Tags (Bússolas Geradas, Mapas Natais e Produtos Contratados) */}
-                        <td className="py-2 px-3 border-r border-[#EAE5DC] max-w-[340px]">
+                        {/* Coluna Produtos (Apenas produtos/serviços comprados, visual super compacto) */}
+                        <td className="py-1.5 px-2.5 border-r border-[#EAE5DC] max-w-[260px]">
                           {(() => {
                             const cTags = contactTagsMap.get(contact.id) || [];
                             if (cTags.length === 0) {
@@ -2537,9 +2542,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                       ? 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
                                       : tag.category === 'mapa'
                                       ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-                                      : tag.category === 'produto'
-                                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                                      : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+                                      : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
                                   return (
                                     <button
                                       key={`${contact.id}-tag-${tag.label}`}
@@ -2553,7 +2556,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                           ? `Clique para remover "${tag.label}" do filtro`
                                           : `Clique para filtrar pessoas com "${tag.label}"`
                                       }
-                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border whitespace-nowrap transition-all cursor-pointer ${
+                                      className={`inline-flex items-center px-1.5 py-[1px] rounded text-[9.5px] leading-tight font-semibold border whitespace-nowrap transition-all cursor-pointer ${
                                         isSelected
                                           ? 'bg-[#22205A] text-[#F0B55E] border-[#22205A] ring-1 ring-[#F0B55E]'
                                           : colorClass
@@ -2769,10 +2772,10 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       </>
                     )}
 
-                    {/* Coluna Tag (Adiciona/Remove Patota, Bússola, Mapa Natal em 1 clique) */}
-                    {!patotaOnly && (
+                    {/* Coluna Tag (Compacta — exibida apenas em Patota, Bússola e Mapa Natal) */}
+                    {!patotaOnly && (activeSubTab === 'patota' || activeSubTab === 'bussola' || activeSubTab === 'mapas') && (
                       <td
-                        className="py-2 px-3 border-r border-[#EAE5DC] bg-[#FCFAF7]"
+                        className="py-1.5 px-2.5 border-r border-[#EAE5DC] bg-[#FCFAF7]"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {(() => {
@@ -2799,7 +2802,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                             }
                           ];
                           return (
-                            <div className="flex flex-wrap items-center gap-1 min-w-[175px]">
+                            <div className="flex flex-wrap items-center gap-1 min-w-[155px]">
                               {tagConfigs.map((tg) => (
                                 <button
                                   key={tg.key}
@@ -2810,7 +2813,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                       ? `Clique para remover da aba ${tg.key} (mantém no Geral)`
                                       : `Clique para incluir na aba ${tg.key}`
                                   }
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-all cursor-pointer whitespace-nowrap ${
+                                  className={`inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded text-[9.5px] leading-tight font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                                     tg.active
                                       ? `${tg.activeClass} hover:opacity-80`
                                       : 'bg-white text-[#9D98B3] border-dashed border-[#D8D2C6] hover:border-[#22205A] hover:text-[#22205A]'
