@@ -144,7 +144,7 @@ export const OperationsCalculator: React.FC<{
     [contacts, selectedContactId]
   );
 
-  // Recalcula o Mapa Natal e carrega a Análise salva sempre que o cliente selecionado mudar
+  // Recalcula o Mapa Natal sempre que o cliente selecionado ou seus dados de nascimento mudarem
   useEffect(() => {
     if (!currentContact) {
       setChartData(null);
@@ -160,7 +160,19 @@ export const OperationsCalculator: React.FC<{
     );
     setChartData(calculated);
     setSelectedPlanetDetail(calculated.planets[0] || null);
+  }, [
+    currentContact?.id,
+    currentContact?.fullName,
+    currentContact?.nome,
+    currentContact?.dataNascimento,
+    currentContact?.horarioNascimento,
+    currentContact?.cidade,
+    currentContact?.uf
+  ]);
 
+  // Carrega a Análise salva da Bianca apenas quando trocar o cliente selecionado
+  useEffect(() => {
+    if (!currentContact) return;
     const saved = analysesMap[currentContact.id];
     if (saved) {
       setRawMeetingNotes(saved.rawMeetingNotes || '');
@@ -1296,7 +1308,7 @@ export const OperationsCalculator: React.FC<{
         isOpen={avulsoModalOpen}
         onClose={() => setAvulsoModalOpen(false)}
         mode="mapa_natal"
-        onCreated={(savedContact) => {
+        onCreated={(savedContact, opts) => {
           setContacts((prev) => {
             const exists = prev.some((c) => c.id === savedContact.id);
             const next = exists ? prev.map((c) => (c.id === savedContact.id ? savedContact : c)) : [savedContact, ...prev];
@@ -1304,9 +1316,15 @@ export const OperationsCalculator: React.FC<{
           });
           setSelectedContactId(savedContact.id);
           setNatalStep('mapa_crm');
+          const actionMsg =
+            opts?.actionType === 'reused'
+              ? `Cadastro existente de "${savedContact.fullName}" utilizado sem alterações e Mapa Natal gerado na hora!`
+              : opts?.actionType === 'updated'
+              ? `Cadastro de "${savedContact.fullName}" atualizado no CRM e Mapa Natal gerado na hora!`
+              : `Cadastro avulso "${savedContact.fullName}" salvo no banco CRM com tag Avulso e Mapa Natal gerado na hora!`;
           setNotification({
             type: 'success',
-            text: `Cadastro avulso "${savedContact.fullName}" salvo no banco CRM com tag Avulso e Mapa Natal gerado na hora!`
+            text: actionMsg
           });
         }}
       />

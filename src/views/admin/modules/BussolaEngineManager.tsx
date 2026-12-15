@@ -2042,6 +2042,16 @@ export const BussolaEngineManager: React.FC = () => {
         mode="bussola"
         defaultBussolaType={selectedBussolaType}
         onCreated={async (savedContact, opts) => {
+          setContacts((prev) => {
+            const exists = prev.some((c) => c.id === savedContact.id);
+            const next = exists
+              ? prev.map((c) => (c.id === savedContact.id ? savedContact : c))
+              : [savedContact, ...prev];
+            return next.sort((a, b) =>
+              (a.fullName || a.nome || '').localeCompare(b.fullName || b.nome || '', 'pt-BR')
+            );
+          });
+
           const targetTipo: BussolaType = opts?.bussolaType || selectedBussolaType;
           const [mmStr, yyyyStr] = competencia.split('/');
           const transitForGen: AstrologicalTransitMonth =
@@ -2066,9 +2076,16 @@ export const BussolaEngineManager: React.FC = () => {
           setAllBussolaItems(mergedAll);
           setSelectedBussolaType(targetTipo);
           setActiveSubTab('bussolas_envio');
+          const bussolaName = getBussolaTypeLabel(targetTipo);
+          const actionMsg =
+            opts?.actionType === 'reused'
+              ? `Cadastro existente de "${savedContact.fullName}" utilizado sem alterações e ${bussolaName} gerada na hora!`
+              : opts?.actionType === 'updated'
+              ? `Cadastro de "${savedContact.fullName}" atualizado no CRM e ${bussolaName} gerada na hora!`
+              : `Cadastro avulso "${savedContact.fullName}" salvo no CRM (tag Avulso) e ${bussolaName} gerada na hora!`;
           setNotification({
             type: 'success',
-            text: `Cadastro avulso "${savedContact.fullName}" salvo no CRM (tag Avulso) e ${getBussolaTypeLabel(targetTipo)} gerada na hora!`
+            text: actionMsg
           });
           if (opts?.openQuizAfter) {
             setBriefingContactModal(savedContact);
