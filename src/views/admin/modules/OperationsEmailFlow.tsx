@@ -30,7 +30,12 @@ import {
   saveCRMContactDetail,
   subscribeCRMContacts
 } from '../../../services/crmService';
-import { enqueueAndDispatchEmails } from '../../../services/emailAutomationService';
+import {
+  EmailQueueItem,
+  enqueueAndDispatchEmails,
+  purgeEmailQueueByFilter,
+  subscribeEmailQueue
+} from '../../../services/emailAutomationService';
 import {
   EmailDispatchCandidate,
   EmailDispatchConfirmModal,
@@ -51,6 +56,7 @@ export const OperationsEmailFlow: React.FC = () => {
   } | null>(null);
 
   const [welcomeModalOpen, setWelcomeModalOpen] = useState<boolean>(false);
+  const [queueItems, setQueueItems] = useState<EmailQueueItem[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -67,10 +73,16 @@ export const OperationsEmailFlow: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const unsub = subscribeCRMContacts((list) => {
+    const unsubContacts = subscribeCRMContacts((list) => {
       setContacts(list);
     });
-    return () => unsub();
+    const unsubQueue = subscribeEmailQueue((items) => {
+      setQueueItems(items);
+    });
+    return () => {
+      unsubContacts();
+      unsubQueue();
+    };
   }, []);
 
   useEffect(() => {
@@ -78,6 +90,16 @@ export const OperationsEmailFlow: React.FC = () => {
     const t = setTimeout(() => setNotification(null), 6500);
     return () => clearTimeout(t);
   }, [notification]);
+
+  const sentWelcomeEmailsMap = useMemo(() => {
+    const map = new Map<string, string>();
+    queueItems.forEach((q) => {
+      if (q.templateId === 'boas_vindas_novo_site' && q.status === 'sent' && q.to) {
+        map.set(q.to.trim().toLowerCase(), q.sentAt || q.updatedAt || new Date().toISOString());
+      }
+    });
+    return map;
+  }, [queueItems]);
 
   // Candidatos da Campanha Geral "Bem-vindo ao Nosso Novo Site" (deduplicados por e-mail)
   const welcomeCandidates: EmailDispatchCandidate[] = useMemo(() => {
@@ -101,13 +123,13 @@ export const OperationsEmailFlow: React.FC = () => {
         ]
           .filter(Boolean)
           .join(' • ') || 'Cadastro CRM Casa 6',
-        alreadySentAt: c.welcomeSiteEmailSentAt,
+        alreadySentAt: c.welcomeSiteEmailSentAt || (email ? sentWelcomeEmailsMap.get(email) : undefined),
         hasValidEmail
       });
     });
 
     return list;
-  }, [contacts]);
+  }, [contacts, sentWelcomeEmailsMap]);
 
   const validWelcomeCount = useMemo(
     () => welcomeCandidates.filter((c) => c.hasValidEmail).length,
@@ -135,6 +157,17 @@ export const OperationsEmailFlow: React.FC = () => {
     let failed = 0;
 
     const latestConfig = await getEmailAutomationSettings();
+
+    // Remove qualquer item pendente/com falha anterior de boas_vindas_novo_site dos selecionados para evitar duplicidade
+    const selectedEmailsSet = new Set(
+      targetContacts.map((c) => (c.email || '').trim().toLowerCase()).filter(Boolean)
+    );
+    await purgeEmailQueueByFilter(
+      (it) =>
+        it.templateId === 'boas_vindas_novo_site' &&
+        it.status !== 'sent' &&
+        selectedEmailsSet.has((it.to || '').trim().toLowerCase())
+    );
 
     // Envia em micro-lotes de 10 para atualizar o progresso em tempo real e respeitar a cota diária (400/dia)
     const batchSize = 10;

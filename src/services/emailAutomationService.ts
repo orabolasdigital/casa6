@@ -577,15 +577,26 @@ export async function testSmtpConnection(settings: EmailAutomationSettings): Pro
         verifyOnly: true
       })
     });
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      return { ok: false, message: data.error || 'Falha na verificação SMTP.' };
+    const rawText = await res.text();
+    let data: any = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      data = null;
+    }
+    if (!res.ok || !data?.ok) {
+      return {
+        ok: false,
+        message:
+          data?.error ||
+          `Endpoint /api/email/send indisponível (HTTP ${res.status}). Verifique se o servidor backend está ativo.`
+      };
     }
     return { ok: true, message: data.message || `Conexão validada para ${creds.user}!` };
   } catch (err: any) {
     return {
       ok: false,
-      message: err?.message || 'Não foi possível contactar a API /api/email/send (verifique o deploy na Vercel).'
+      message: err?.message || 'Não foi possível contactar a API /api/email/send (verifique o servidor).'
     };
   }
 }
@@ -685,9 +696,18 @@ async function transmitEmailItem(
       })
     });
 
-    const data = await res.json();
-    if (!res.ok || !data.ok) {
-      const errMsg = data.error || `Erro HTTP ${res.status} ao enviar e-mail.`;
+    const rawText = await res.text();
+    let data: any = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      data = null;
+    }
+
+    if (!res.ok || !data?.ok) {
+      const errMsg =
+        data?.error ||
+        `Servidor de e-mail (/api/email/send) não respondeu JSON válido (HTTP ${res.status}).`;
       const rejected = isSmtpRejectionError(errMsg);
       return {
         ok: false,
@@ -1025,6 +1045,10 @@ export async function enqueueAndDispatchEmails(
         metadata: item.metadata
       });
     }
+    // Pequena pausa em lotes para evitar bloqueio temporário por rajada no SMTP do Gmail
+    if (isBulk && createdItems.length > 1) {
+      await new Promise((r) => setTimeout(r, 120));
+    }
   }
 
   if (updatedResults.length > 0) {
@@ -1139,6 +1163,9 @@ export async function processDueEmailQueue(): Promise<{
         errorMessage: res.error,
         updatedAt: new Date().toISOString()
       });
+    }
+    if (dueItems.length > 1) {
+      await new Promise((r) => setTimeout(r, 120));
     }
   }
 
@@ -1269,6 +1296,40 @@ export async function cancelEmailQueueItem(itemId: string): Promise<void> {
       console.warn('[EmailAutomation] Erro ao remover item da fila no Firestore:', err);
     }
   }
+}
+
+/**
+ * Remove em lote todos os itens da fila que atendam ao filtro informado (Firestore + localStorage).
+ * Útil para cancelar Bússolas pendentes ou limpar falhas anteriores de uma só vez.
+ */
+export async function purgeEmailQueueByFilter(
+  predicate: (item: EmailQueueItem) => boolean
+): Promise<number> {
+  const fullQueue = await getEmailQueueList();
+  const toRemove = fullQueue.filter(predicate);
+  if (toRemove.length === 0) return 0;
+
+  const removeIds = new Set(toRemove.map((it) => it.id));
+  const remaining = fullQueue.filter((it) => !removeIds.has(it.id));
+  saveLocalEmailQueue(remaining);
+
+  if (isFirebaseReady && db) {
+    try {
+      const chunkSize = 400;
+      for (let i = 0; i < toRemove.length; i += chunkSize) {
+        const chunk = toRemove.slice(i, i + chunkSize);
+        const batch = writeBatch(db);
+        chunk.forEach((it) => {
+          batch.delete(doc(db!, FIRESTORE_EMAIL_QUEUE, it.id));
+        });
+        await batch.commit();
+      }
+    } catch (err) {
+      console.warn('[EmailAutomation] Erro ao remover lote da fila no Firestore:', err);
+    }
+  }
+
+  return toRemove.length;
 }
 
 /**
