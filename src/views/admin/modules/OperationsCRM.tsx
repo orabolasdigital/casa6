@@ -965,6 +965,48 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     tagFilterMode
   ]);
 
+  const getCadastroDateTime = (c: CRMContactDetail): { dateText: string; timeText: string; sortTs: number } => {
+    const rawCadastro = String(c.cadastro || '').trim();
+    const embeddedMatch = rawCadastro.match(/^(\d{2}\/\d{2}\/\d{4})\s*(?:às\s*)?(\d{1,2}:\d{2})/);
+    if (embeddedMatch) {
+      const dateText = embeddedMatch[1];
+      const timeText = embeddedMatch[2].padStart(5, '0');
+      const parsed = parseDate(dateText);
+      const [hh, mm] = timeText.split(':').map(Number);
+      const sortTs = parsed ? new Date(parsed.year, parsed.month - 1, parsed.day, hh || 0, mm || 0).getTime() : 0;
+      return { dateText, timeText, sortTs };
+    }
+
+    const dateText = rawCadastro || '14/03/2026';
+    const parsed = parseDate(dateText);
+    const isoCandidates = [c.updatedAt, c.createdAt].filter(
+      (v): v is string => typeof v === 'string' && v.includes('T')
+    );
+
+    let timeText = '';
+    let sortTs = parsed ? new Date(parsed.year, parsed.month - 1, parsed.day).getTime() : 0;
+
+    for (const iso of isoCandidates) {
+      const dt = new Date(iso);
+      if (isNaN(dt.getTime())) continue;
+      const isoDateBr = dt.toLocaleDateString('pt-BR');
+      const isoTimeBr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      if (!rawCadastro || isoDateBr === dateText) {
+        timeText = isoTimeBr;
+        sortTs = dt.getTime();
+        break;
+      }
+      if (!timeText) {
+        timeText = isoTimeBr;
+        if (parsed) {
+          sortTs = new Date(parsed.year, parsed.month - 1, parsed.day, dt.getHours(), dt.getMinutes()).getTime();
+        }
+      }
+    }
+
+    return { dateText, timeText, sortTs };
+  };
+
   const sortedContacts = useMemo(() => {
     const getSortValue = (c: CRMContactDetail): string | number => {
       if (sortColumn === 'produtos') {
@@ -996,7 +1038,10 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
           .filter(Boolean)
           .join(', ');
       }
-      if (sortColumn === 'dataNascimento' || sortColumn === 'cadastro' || sortColumn === 'clienteDesde') {
+      if (sortColumn === 'cadastro') {
+        return getCadastroDateTime(c).sortTs;
+      }
+      if (sortColumn === 'dataNascimento' || sortColumn === 'clienteDesde') {
         const parsed = parseDate(String(c[sortColumn] || ''));
         if (parsed) return parsed.year * 10000 + parsed.month * 100 + parsed.day;
       }
@@ -2447,6 +2492,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
             <tbody className="divide-y divide-[#EAE5DC]">
               {paginatedContacts.map((contact) => {
                 const patotaSub = calculatePatotaSubscriptionState(contact);
+                const cadastroInfo = getCadastroDateTime(contact);
 
                 return (
                   <tr
@@ -2456,11 +2502,16 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       selectedContact?.id === contact.id ? 'bg-[#F5F2EB]' : ''
                     }`}
                   >
-                    {/* 1. COLUNA INICIAL: CADASTRO */}
+                    {/* 1. COLUNA INICIAL: CADASTRO (DATA + HORÁRIO) */}
                     <td className="py-2.5 px-3 border-r border-[#EAE5DC] font-mono text-xs font-bold text-[#22205A] bg-[#FAF6EE] group-hover:bg-[#F3EDE0] sticky left-0 z-10 shadow-xs whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded bg-white/80 border border-[#E2D8C7] text-[#22205A]">
-                        {contact.cadastro || '14/03/2026'}
-                      </span>
+                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-white/80 border border-[#E2D8C7]">
+                        <span className="text-[#22205A]">{cadastroInfo.dateText}</span>
+                        {cadastroInfo.timeText && (
+                          <span className="text-[10px] font-semibold text-[#D99426] border-l border-[#E2D8C7] pl-1.5">
+                            {cadastroInfo.timeText}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Nome (limpo, sem tags) */}
