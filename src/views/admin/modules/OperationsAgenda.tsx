@@ -46,6 +46,10 @@ export const OperationsAgenda: React.FC = () => {
   const [currentMonthDate, setCurrentMonthDate] = useState<Date>(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)
   );
+  const [selectedWeekAnchor, setSelectedWeekAnchor] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  });
   const [filterAccount, setFilterAccount] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -130,6 +134,50 @@ export const OperationsAgenda: React.FC = () => {
     if (filterStatus !== 'all' && apt.status !== filterStatus) return false;
     return true;
   });
+
+  // Cálculo da semana vigente (Domingo a Sábado) para "Próximos Atendimentos"
+  const formatLocalYmd = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  const weekStartDate = new Date(
+    selectedWeekAnchor.getFullYear(),
+    selectedWeekAnchor.getMonth(),
+    selectedWeekAnchor.getDate() - selectedWeekAnchor.getDay()
+  );
+  const weekEndDate = new Date(
+    weekStartDate.getFullYear(),
+    weekStartDate.getMonth(),
+    weekStartDate.getDate() + 6
+  );
+  const weekStartStr = formatLocalYmd(weekStartDate);
+  const weekEndStr = formatLocalYmd(weekEndDate);
+  const todayStr = formatLocalYmd(new Date());
+
+  const formatShortBrDate = (d: Date) =>
+    `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+  const formatAptDateBr = (dateStr: string) => {
+    const [y, m, d] = (dateStr || '').split('-').map(Number);
+    if (!y || !m || !d) return dateStr;
+    const dt = new Date(y, m - 1, d);
+    const weekday = dt.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    const capWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+    return `${capWeekday}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+  };
+
+  const weeklyAppointments = filteredAppointments
+    .filter((apt) => apt.date >= weekStartStr && apt.date <= weekEndStr)
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+
+  const handleShiftWeek = (deltaDays: number) => {
+    setSelectedWeekAnchor((prev) => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + deltaDays));
+  };
+
+  const handleResetToCurrentWeek = () => {
+    const now = new Date();
+    setSelectedWeekAnchor(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+    setCurrentMonthDate(new Date(now.getFullYear(), now.getMonth(), 1));
+  };
 
   const handleOpenNewModal = (dateStr?: string) => {
     setEditingAppointment({
@@ -347,15 +395,25 @@ export const OperationsAgenda: React.FC = () => {
             const dayNum = idx + 1;
             const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
             const dayApts = filteredAppointments.filter((a) => a.date === dateStr);
+            const isInSelectedWeek = dateStr >= weekStartStr && dateStr <= weekEndStr;
+            const isToday = dateStr === todayStr;
 
             return (
               <div
                 key={dateStr}
                 onClick={() => handleOpenNewModal(dateStr)}
-                className="min-h-[105px] p-2 bg-white hover:bg-[#FAF8F5] transition-colors cursor-pointer group flex flex-col justify-between"
+                className={`min-h-[105px] p-2 transition-colors cursor-pointer group flex flex-col justify-between ${
+                  isInSelectedWeek ? 'bg-[#FFFDF7] hover:bg-[#FAF5E8]' : 'bg-white hover:bg-[#FAF8F5]'
+                }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#554F70] group-hover:text-[#22205A]">
+                  <span
+                    className={`text-xs font-bold ${
+                      isToday
+                        ? 'bg-[#22205A] text-[#F0B55E] px-1.5 py-0.5 rounded-full'
+                        : 'text-[#554F70] group-hover:text-[#22205A]'
+                    }`}
+                  >
                     {dayNum}
                   </span>
                   {dayApts.length > 0 && (
@@ -392,26 +450,70 @@ export const OperationsAgenda: React.FC = () => {
         </div>
       </div>
 
-      {/* Lista Rápida dos Próximos Atendimentos */}
+      {/* Lista Rápida dos Próximos Atendimentos da Semana */}
       <div className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-4">
-        <h3 className="font-heading text-base font-bold text-[#22205A] flex items-center gap-2 border-b border-[#F0EBE1] pb-3">
-          <Clock className="h-4 w-4 text-[#D99426]" />
-          Próximos Atendimentos & Ações Rápidas
-        </h3>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#F0EBE1] pb-3">
+          <div>
+            <h3 className="font-heading text-base font-bold text-[#22205A] flex items-center gap-2">
+              <Clock className="h-4 w-4 text-[#D99426]" />
+              Próximos Atendimentos da Semana ({formatShortBrDate(weekStartDate)} a {formatShortBrDate(weekEndDate)})
+            </h3>
+            <p className="text-xs text-[#68638C] mt-0.5">
+              Semana da Bianca (Dom a Sáb) &bull; {weeklyAppointments.length}{' '}
+              {weeklyAppointments.length === 1 ? 'atendimento agendado' : 'atendimentos agendados'}
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredAppointments.slice(0, 6).map((apt) => (
-            <div
-              key={apt.id}
-              className="bg-[#FAF8F5] border border-[#E5E0D8] rounded-xl p-4 space-y-3 hover:border-[#D99426] transition-all flex flex-col justify-between"
+          <div className="flex items-center gap-1.5 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => handleShiftWeek(-7)}
+              title="Semana anterior"
+              className="p-1.5 rounded-lg border border-[#E5E0D8] text-[#22205A] hover:bg-[#FAF8F5] transition-colors cursor-pointer"
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-white text-[#22205A] border border-[#E5E0D8]">
-                    {apt.date} às {apt.time}
-                  </span>
-                  <span className="text-[10px] text-[#68638C]">{apt.durationMinutes} min</span>
-                </div>
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleResetToCurrentWeek}
+              className="px-2.5 py-1 rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] hover:bg-[#F3EDE2] text-[11px] font-bold text-[#22205A] transition-colors cursor-pointer"
+            >
+              Semana Atual
+            </button>
+            <button
+              type="button"
+              onClick={() => handleShiftWeek(7)}
+              title="Próxima semana"
+              className="p-1.5 rounded-lg border border-[#E5E0D8] text-[#22205A] hover:bg-[#FAF8F5] transition-colors cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {weeklyAppointments.length === 0 ? (
+          <div className="bg-[#FAF8F5] border border-dashed border-[#DCD6CC] rounded-xl p-6 text-center space-y-2">
+            <p className="text-sm font-bold text-[#22205A]">
+              Nenhum atendimento agendado nesta semana ({formatShortBrDate(weekStartDate)} a {formatShortBrDate(weekEndDate)})
+            </p>
+            <p className="text-xs text-[#68638C]">
+              Clique em <strong>Novo Agendamento</strong> ou em qualquer dia no calendário acima para registrar um atendimento.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {weeklyAppointments.map((apt) => (
+              <div
+                key={apt.id}
+                className="bg-[#FAF8F5] border border-[#E5E0D8] rounded-xl p-4 space-y-3 hover:border-[#D99426] transition-all flex flex-col justify-between"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#22205A] border border-[#E5E0D8]">
+                      {formatAptDateBr(apt.date)} às {apt.time}
+                    </span>
+                    <span className="text-[10px] text-[#68638C] shrink-0">{apt.durationMinutes} min</span>
+                  </div>
                 <div>
                   <h4 className="text-[#22205A] font-bold text-sm truncate">{apt.clientName}</h4>
                   <p className="text-xs text-[#554F70] font-medium">{apt.serviceName}</p>
@@ -471,6 +573,7 @@ export const OperationsAgenda: React.FC = () => {
             </div>
           ))}
         </div>
+        )}
       </div>
 
       {/* Modal de Criação / Edição */}
