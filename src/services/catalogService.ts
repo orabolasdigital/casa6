@@ -293,13 +293,17 @@ export const CATALOG_ASSINATURAS: AssinaturaProduct[] = [
   }
 ];
 
-// 4. Catálogo Oficial da Lojinha
+// 4. Catálogo Oficial da Lojinha — 9 fotos oficiais atualizadas do Oráculo Sinais dos Signos
 export const ORACULO_SINAIS_PHOTOS = [
-  'https://static.wixstatic.com/media/224d2b_61c6fe47b70047d087eeaf239622e74a~mv2.jpeg',
-  'https://static.wixstatic.com/media/224d2b_84865a84b3ae4b17a6fa718987f915ad~mv2.jpeg',
-  'https://static.wixstatic.com/media/224d2b_9b951d5c7d304401b43a514551583099~mv2.jpeg',
-  'https://static.wixstatic.com/media/224d2b_a8b31ada50ae46e59c0758370b165670~mv2.jpeg',
-  'https://static.wixstatic.com/media/224d2b_473eb5c42fc3485a9683bfc134f651fe~mv2.jpeg'
+  'https://static.wixstatic.com/media/02c8e0_ee3dca6a81824c3e9c89b4e0ee6a394a~mv2.jpg',
+  'https://static.wixstatic.com/media/02c8e0_203a84a252214c48a783cde61fafc0da~mv2.jpg',
+  'https://static.wixstatic.com/media/02c8e0_b3346f6a8c6049ad8c70e7ea1bcdfc22~mv2.jpg',
+  'https://static.wixstatic.com/media/02c8e0_f337f54526174f8787b5de592794a584~mv2.jpg',
+  'https://static.wixstatic.com/media/02c8e0_e950a330d65245ce86561af1bd297328~mv2.jpg',
+  'https://static.wixstatic.com/media/02c8e0_e6e584d079894d86a899d20dba25ea88~mv2.jpg',
+  'https://static.wixstatic.com/media/02c8e0_ecb3081bfe964dbc85e9d41b3098b267~mv2.jpg',
+  'https://static.wixstatic.com/media/02c8e0_3fbf479521e34edc8bab58642c965c91~mv2.jpg',
+  'https://static.wixstatic.com/media/02c8e0_73bdec21caa548e28c0977ed4ef9aaf3~mv2.jpg'
 ];
 
 export const CATALOG_LOJINHA: LojinhaProduct[] = [
@@ -346,15 +350,15 @@ export const CATALOG_LOJINHA: LojinhaProduct[] = [
     ],
     price: 147,
     priceFormatted: 'R$ 147,00',
-    isActive: true,
+    isActive: false,
     status: 'sold_out',
-    statusBadge: 'Esgotado',
+    statusBadge: 'Inativo',
     category: 'lojinha',
     ctaType: 'mercadopago'
   }
 ];
 
-const LOCAL_STORAGE_LOJINHA_KEY = 'casa6_lojinha_products_v1';
+const LOCAL_STORAGE_LOJINHA_KEY = 'casa6_lojinha_products_v2';
 
 function ensureFeaturedLojinhaProducts(items: LojinhaProduct[]): { list: LojinhaProduct[]; added: LojinhaProduct[] } {
   const existingIds = new Set(items.map((p) => p.id));

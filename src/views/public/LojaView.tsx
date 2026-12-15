@@ -214,8 +214,12 @@ export const LojaView: React.FC<LojaViewProps> = ({ onOpenBooking }) => {
     });
   }, []);
 
+  // Sempre usa as 9 fotos oficiais atualizadas do Oráculo se o produto ainda apontar para as fotos antigas (224d2b_*)
+  const hasLegacyOraculoPhotos = Boolean(
+    oraculoProduct.images?.some((u) => u.includes('224d2b_')) || oraculoProduct.image?.includes('224d2b_')
+  );
   const oraculoPhotos =
-    oraculoProduct.images && oraculoProduct.images.length > 0
+    !hasLegacyOraculoPhotos && oraculoProduct.images && oraculoProduct.images.length > 0
       ? oraculoProduct.images
       : ORACULO_SINAIS_PHOTOS;
 
@@ -336,16 +340,16 @@ export const LojaView: React.FC<LojaViewProps> = ({ onOpenBooking }) => {
                       </div>
                     </div>
 
-                    {/* Grid de Miniaturas Clicáveis (5 fotos) */}
-                    <div className="grid grid-cols-5 gap-2">
+                    {/* Grid de Miniaturas Clicáveis (9 fotos) */}
+                    <div className="grid grid-cols-5 sm:grid-cols-9 gap-1.5">
                       {oraculoPhotos.map((thumbUrl, tIdx) => (
                         <button
                           key={tIdx}
                           type="button"
                           onClick={() => setActiveOraculoPhoto(tIdx)}
-                          className={`aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                          className={`aspect-square rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
                             activeOraculoPhoto === tIdx
-                              ? 'border-[#F0B55E] scale-[1.03] shadow-sm'
+                              ? 'border-[#F0B55E] scale-[1.04] shadow-sm'
                               : 'border-[#EADBCC]/80 opacity-65 hover:opacity-100 hover:border-[#2B2566]/40'
                           }`}
                           title={`Ver foto ${tIdx + 1}`}
@@ -442,7 +446,7 @@ export const LojaView: React.FC<LojaViewProps> = ({ onOpenBooking }) => {
 
                       <div className="flex items-center justify-center lg:justify-start gap-1.5 text-[11px] text-[#8C987F]">
                         <ShieldCheck className="h-3.5 w-3.5 text-[#25D366]" />
-                        <span>Pagamento seguro via Mercado Pago (Pix ou Cartão) com código de rastreio.</span>
+                        <span>Pagamento seguro via PagBank (Pix ou Cartão em até 3x) com código de rastreio.</span>
                       </div>
                     </div>
                   </div>
@@ -452,279 +456,85 @@ export const LojaView: React.FC<LojaViewProps> = ({ onOpenBooking }) => {
           )}
 
           {/* ---------------------------------------------------------------------
-              PRODUTO 1: BOX SEMEADURA (ESGOTADO / SLIDESHOW AUTOMÁTICO)
+              COLEÇÃO RITOS DO UNIVERSO: OS 4 BOXES EM UMA ÚNICA LINHA (INATIVOS / APAGADOS)
+              Mantendo foco total no lançamento Oráculo Sinais dos Signos acima
               --------------------------------------------------------------------- */}
-          <RevealOnScroll delayMs={100} className="w-[86vw] sm:w-full shrink-0 snap-center sm:shrink flex flex-col">
-            <div className="bg-white/95 backdrop-blur-xs rounded-[28px] sm:rounded-3xl lg:rounded-[32px] border border-[#EADBCC]/70 shadow-[0_16px_40px_rgba(43,37,102,0.04)] hover:shadow-[0_20px_50px_rgba(43,37,102,0.07)] transition-all duration-500 overflow-hidden p-6 sm:p-8 lg:p-10 h-full flex flex-col justify-between">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
-                
-                {/* Coluna da Imagem & Galeria de Miniaturas com Slideshow Automático */}
-                <div className="lg:col-span-6 space-y-3">
-                  {/* Foto Principal com Slideshow Automático e Crossfade Suave */}
-                  <div className="relative w-full aspect-4/3 rounded-2xl overflow-hidden border border-[#EADBCC]/60 bg-black/5 shadow-sm group">
-                    {BOX_SEMEADURA_PHOTOS.map((photoUrl, pIdx) => (
-                      <img
-                        key={pIdx}
-                        src={photoUrl}
-                        alt={`Box SEMEADURA — Foto ${pIdx + 1}`}
-                        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
-                          activeSemeaduraPhoto === pIdx
-                            ? 'opacity-100 z-1 scale-100'
-                            : 'opacity-0 z-0 scale-102 pointer-events-none'
-                        }`}
-                      />
-                    ))}
-                    
-                    {/* Tag Esgotado em Destaque (Única tag mantida em cima da imagem) */}
-                    <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 bg-[#8C987F] text-white px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-sm">
-                      <span>ESGOTADO</span>
-                    </div>
-
-                    <div className="absolute bottom-2 right-2 z-10 px-2 py-0.5 rounded-md bg-black/50 text-white text-[10px] backdrop-blur-xs">
-                      Foto {activeSemeaduraPhoto + 1} de {BOX_SEMEADURA_PHOTOS.length}
-                    </div>
-                  </div>
-
-                  {/* Grid de Miniaturas Clicáveis Mantidas Abaixo (9 fotos) */}
-                  <div className="grid grid-cols-9 gap-1.5 sm:gap-2">
-                    {BOX_SEMEADURA_PHOTOS.map((thumbUrl, tIdx) => (
-                      <button
-                        key={tIdx}
-                        type="button"
-                        onClick={() => setActiveSemeaduraPhoto(tIdx)}
-                        className={`aspect-square rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
-                          activeSemeaduraPhoto === tIdx
-                            ? 'border-[#F0B55E] scale-105 shadow-sm'
-                            : 'border-[#EADBCC]/70 opacity-60 hover:opacity-100 hover:border-[#2B2566]/40'
-                        }`}
-                        title={`Ver foto ${tIdx + 1}`}
-                      >
-                        <img
-                          src={thumbUrl}
-                          alt={`Miniatura ${tIdx + 1}`}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      </button>
-                    ))}
-                  </div>
+          <RevealOnScroll delayMs={120} className="w-full">
+            <div className="space-y-4 pt-4">
+              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#EADBCC]/70 pb-2.5">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#9A95AD] block">
+                    COLEÇÃO RITOS DO UNIVERSO
+                  </span>
+                  <h3 className="font-heading text-lg sm:text-xl font-bold text-[#6E678A]">
+                    Boxes Sazonais (Temporariamente Indisponíveis)
+                  </h3>
                 </div>
+                <span className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#EFEBE2] text-[#8A849F] border border-[#E2DCCF]">
+                  Edições Inativas
+                </span>
+              </div>
 
-                {/* Coluna de Detalhes, Preço e Botão "Avise-me quando chegar" Suave */}
-                <div className="lg:col-span-6 space-y-4 sm:space-y-5 text-center lg:text-left flex flex-col justify-between">
-                  <div className="space-y-3">
-                    <div className="space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F] block">
-                        COLEÇÃO RITOS DO UNIVERSO
-                      </span>
-                      <h2 className="font-heading text-3xl sm:text-4xl font-bold text-[#2B2566] leading-tight tracking-tight">
-                        Box SEMEADURA
-                      </h2>
-                      
-                      {/* Preço e Tag "Lote Esgotado" em tom cinza suave */}
-                      <div className="flex items-center justify-center lg:justify-start gap-3 pt-1">
-                        <span className="font-heading text-3xl font-extrabold text-[#2B2566]">
-                          R$ 147,00
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {STORE_PRODUCTS.map((box, bIdx) => (
+                  <div
+                    key={box.id}
+                    aria-disabled="true"
+                    className="rounded-2xl bg-[#F4F1EB]/80 border border-[#E2DCCF] p-4 flex flex-col justify-between space-y-3 opacity-55 grayscale-[75%] select-none cursor-not-allowed"
+                  >
+                    <div className="space-y-3">
+                      <div className="relative aspect-4/3 rounded-xl overflow-hidden bg-[#2B2566]/85 border border-[#DCD6CC] flex flex-col items-center justify-center text-center p-4">
+                        {bIdx === 0 ? (
+                          <img
+                            src={BOX_SEMEADURA_PHOTOS[0]}
+                            alt={box.title}
+                            className="absolute inset-0 w-full h-full object-cover opacity-60"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <>
+                            <span className="font-heading tracking-widest text-sm font-bold text-[#F0B55E]/70">
+                              {box.romanNumeral}
+                            </span>
+                            <img
+                              src="https://static.wixstatic.com/media/02c8e0_75b529b0748c4e54adf4e58bfa7c78dc~mv2.png"
+                              alt="Casa 6"
+                              className="w-10 h-10 object-contain opacity-65 my-1.5"
+                              loading="lazy"
+                            />
+                          </>
+                        )}
+                        <span className="relative z-10 inline-flex items-center px-2.5 py-0.5 rounded-full bg-black/55 text-white text-[9px] font-bold uppercase tracking-wider">
+                          {bIdx === 0 ? 'Esgotado' : 'Inativo · Em Breve'}
                         </span>
-                        <span className="text-xs text-[#8C987F] font-bold bg-[#FAF8F5] border border-[#EADBCC] px-2.5 py-0.5 rounded-full">
-                          Lote Esgotado
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-[#8C87A3] block">
+                          {box.collectionName}
                         </span>
+                        <h4 className="font-heading text-base font-bold text-[#4F4A6B] leading-snug">
+                          {box.title}
+                        </h4>
+                        <p className="text-[11px] text-[#7A7592] line-clamp-2 leading-relaxed">
+                          {box.description}
+                        </p>
                       </div>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-[#423C7B] leading-relaxed">
-                      A Box Semeadura é um convite para você semear novos caminhos ritualizando a chegada do ano novo astrológico. Mais do que uma curadoria de produtos, é um portal de autoconhecimento e renovação.
-                    </p>
-
-                    {/* Conteúdo da Box */}
-                    <div className="space-y-2 pt-2 border-t border-[#EADBCC]/50 text-left">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#2B2566] flex items-center gap-1.5">
-                        <Package className="h-3.5 w-3.5 text-[#F0B55E]" />
-                        <span>O QUE ACOMPANHA A BOX:</span>
-                      </p>
-                      <ul className="space-y-1 text-xs text-[#534D6B]">
-                        <li className="flex items-start gap-2">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#8C987F] shrink-0 mt-0.5" />
-                          <span>3 incensos naturais de alecrim (sem carvão) + incensário de citrino</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#8C987F] shrink-0 mt-0.5" />
-                          <span>Kit prosperidade (pirita e citrino) + 2 mini velas laranjas + vela de sal grosso</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#8C987F] shrink-0 mt-0.5" />
-                          <span>Ebook exclusivo com manual ritualístico e playlist personalizada</span>
-                        </li>
-                      </ul>
+                    <div className="pt-2 border-t border-[#E2DCCF] flex items-center justify-between text-[11px]">
+                      <span className="font-heading font-bold text-[#7A7592] line-through">
+                        {box.priceFormatted}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C87A3]">
+                        Indisponível
+                      </span>
                     </div>
                   </div>
-
-                  {/* Botão Oficial: Avise-me quando chegar (Suave, sem tanto destaque, fonte roxa) */}
-                  <div className="pt-4 border-t border-[#EADBCC]/60 space-y-2">
-                    <div className="flex items-center justify-center lg:justify-start gap-2 text-xs text-[#8C987F]">
-                      <Truck className="h-4 w-4 text-[#2B2566]" />
-                      <span>Envio nacional via Correios/Transportadora com rastreamento.</span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleWhatsAppNotify('Box SEMEADURA', true)}
-                      className="w-full py-3.5 px-6 rounded-full border border-[#2B2566]/25 hover:border-[#2B2566] bg-[#FAF8F5] hover:bg-white text-[#2B2566] font-bold text-xs uppercase tracking-wider shadow-xs hover:shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 whitespace-nowrap"
-                    >
-                      <Bell className="h-4 w-4 text-[#2B2566]" />
-                      <span>AVISE-ME QUANDO CHEGAR</span>
-                      <ArrowRight className="h-4 w-4 text-[#2B2566]" />
-                    </button>
-                    <span className="text-[11px] text-[#8C987F] block text-center lg:text-left">
-                      Receba uma notificação em primeira mão pelo WhatsApp quando abrirmos o próximo lote.
-                    </span>
-                  </div>
-
-                </div>
+                ))}
               </div>
             </div>
           </RevealOnScroll>
-
-          {/* ---------------------------------------------------------------------
-              PRODUTOS 2, 3 E 4: BOXES ACOLHIMENTO, CRESCIMENTO E CELEBRAÇÃO
-              (TAG FIXA SEM PULSAÇÃO, SEM A PALAVRA "PREVISÃO", TAG NA MESMA POSIÇÃO)
-              --------------------------------------------------------------------- */}
-          {STORE_PRODUCTS.slice(1).map((item, idx) => (
-            <RevealOnScroll
-              key={item.id}
-              delayMs={140 + idx * 60}
-              className="w-[86vw] sm:w-full shrink-0 snap-center sm:shrink flex flex-col"
-            >
-              <div className="bg-white/95 backdrop-blur-xs rounded-[28px] sm:rounded-3xl lg:rounded-[32px] border border-[#EADBCC]/70 shadow-[0_16px_40px_rgba(43,37,102,0.04)] hover:shadow-[0_20px_50px_rgba(43,37,102,0.07)] transition-all duration-500 overflow-hidden p-6 sm:p-8 lg:p-10 h-full flex flex-col justify-between">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
-                  
-                  {/* Coluna da Imagem: Fundo Oficial da Carta de Tarô da Página Inicial com Tag Fixa */}
-                  <div className="lg:col-span-6 flex items-center justify-center">
-                    <div className="relative w-full aspect-4/3 sm:aspect-16/10 rounded-2xl overflow-hidden shadow-lg border-2 border-[#F0B55E]/40 bg-[#2B2566] text-white flex flex-col items-center justify-center p-6 text-center select-none group">
-                      
-                      {/* Órbitas e Linhas Circulares Sutis do Brand Guide */}
-                      <div className="absolute inset-0 opacity-25 pointer-events-none flex items-center justify-center">
-                        <svg className="w-96 h-96" viewBox="0 0 200 200" fill="none">
-                          <circle cx="100" cy="100" r="90" stroke="#F0B55E" strokeWidth="0.8" strokeDasharray="3 3" />
-                          <circle cx="100" cy="100" r="70" stroke="#F0B55E" strokeWidth="0.5" />
-                          <circle cx="100" cy="100" r="45" stroke="#F0B55E" strokeWidth="0.8" strokeDasharray="2 4" />
-                        </svg>
-                      </div>
-
-                      {/* Borda Dupla Estilizada Clássica de Tarô */}
-                      <div className="absolute inset-2.5 rounded-xl border border-[#F0B55E]/30 pointer-events-none" />
-
-                      {/* Brilho Dourado Sutil Fixo ao Fundo (sem pulsação) */}
-                      <div className="absolute inset-0 bg-radial from-[#F0B55E]/10 via-transparent to-transparent pointer-events-none" />
-
-                      {/* Conteúdo Central da Carta de Tarô */}
-                      <div className="relative z-10 space-y-3 flex flex-col items-center">
-                        {/* Número Romano */}
-                        <span className="font-heading tracking-widest text-lg font-bold text-[#F0B55E]">
-                          {item.romanNumeral}
-                        </span>
-
-                        {/* Favicon da Casa 6 no Centro */}
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/10 backdrop-blur-xs border border-[#F0B55E]/40 p-3 flex items-center justify-center shadow-lg transition-transform duration-500 group-hover:scale-110">
-                          <img
-                            src="https://static.wixstatic.com/media/02c8e0_75b529b0748c4e54adf4e58bfa7c78dc~mv2.png"
-                            alt="Casa 6"
-                            className="w-full h-full object-contain filter drop-shadow-xs"
-                          />
-                        </div>
-
-                        {/* Tag "EM BREVE" Fixa (Sem Animação de Pulsação) */}
-                        <div className="space-y-1">
-                          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#F0B55E] text-[#2B2566] text-xs font-extrabold uppercase tracking-widest shadow-sm">
-                            <Sparkles className="h-3.5 w-3.5 fill-[#2B2566]" />
-                            <span>EM BREVE</span>
-                          </span>
-
-                          <span className="text-[11px] text-[#E6E3F1]/80 block pt-1">
-                            ✦ Logo logo teremos novos produtos aqui!
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Estrelas Decorativas nos Cantos */}
-                      <div className="absolute top-4 left-4 text-[#F0B55E]/50 text-xs">✦</div>
-                      <div className="absolute top-4 right-4 text-[#F0B55E]/50 text-xs">★</div>
-                      <div className="absolute bottom-4 left-4 text-[#F0B55E]/50 text-xs">★</div>
-                      <div className="absolute bottom-4 right-4 text-[#F0B55E]/50 text-xs">✦</div>
-                    </div>
-                  </div>
-
-                  {/* Coluna de Detalhes, Preço e Tag "Próximo Lançamento" na Mesma Posição */}
-                  <div className="lg:col-span-6 space-y-4 sm:space-y-5 text-center lg:text-left flex flex-col justify-between">
-                    <div className="space-y-3">
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F] block">
-                          {item.collectionName}
-                        </span>
-                        <h3 className="font-heading text-3xl sm:text-4xl font-bold text-[#2B2566] leading-tight tracking-tight">
-                          {item.title}
-                        </h3>
-                        
-                        {/* Preço (sem a palavra "Previsão") e Tag "Próximo Lançamento" na mesma linha */}
-                        <div className="flex items-center justify-center lg:justify-start gap-3 pt-1">
-                          <span className="font-heading text-3xl font-extrabold text-[#2B2566]">
-                            {item.priceFormatted}
-                          </span>
-                          <span className="text-xs text-[#8C987F] font-bold bg-[#FAF8F5] border border-[#EADBCC] px-2.5 py-0.5 rounded-full">
-                            Próximo Lançamento
-                          </span>
-                        </div>
-                      </div>
-
-                      <p className="text-xs sm:text-sm text-[#423C7B] leading-relaxed">
-                        {item.description}
-                      </p>
-
-                      {/* Prévia do Conteúdo */}
-                      {item.boxItems && (
-                        <div className="space-y-1.5 pt-2 border-t border-[#EADBCC]/50 text-left">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-[#2B2566] flex items-center gap-1.5">
-                            <Sparkles className="h-3.5 w-3.5 text-[#F0B55E]" />
-                            <span>PRÉVIA DOS ITENS EM CRIAÇÃO:</span>
-                          </p>
-                          <ul className="space-y-1 text-xs text-[#534D6B]">
-                            {item.boxItems.slice(0, 3).map((feat, fIdx) => (
-                              <li key={fIdx} className="flex items-start gap-2">
-                                <span className="text-[#F0B55E] font-bold">•</span>
-                                <span>{feat}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Botão Oficial: Entrar na Lista de Espera */}
-                    <div className="pt-4 border-t border-[#EADBCC]/60 space-y-2">
-                      <div className="flex items-center justify-center lg:justify-start gap-2 text-xs text-[#8C987F]">
-                        <Clock className="h-4 w-4 text-[#F0B55E]" />
-                        <span>{item.teaserText}</span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleWhatsAppNotify(item.title, false)}
-                        className="w-full py-3.5 px-6 rounded-full border border-[#F0B55E] hover:bg-[#F0B55E]/10 text-[#2B2566] font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98 whitespace-nowrap"
-                      >
-                        <MessageCircle className="h-4 w-4 text-[#F0B55E]" />
-                        <span>ENTRAR NA LISTA DE ESPERA VIA WHATSAPP</span>
-                        <ArrowRight className="h-4 w-4 text-[#F0B55E]" />
-                      </button>
-                      <span className="text-[11px] text-[#8C987F] block text-center lg:text-left">
-                        Garanta prioridade de compra e desconto exclusivo no primeiro lote.
-                      </span>
-                    </div>
-
-                  </div>
-                </div>
-              </div>
-            </RevealOnScroll>
-          ))}
 
           {/* Produtos Extras ATIVOS cadastrados pelo Painel (produtos_lojinha) — itens Inativos ficam ocultos */}
           {extraActiveProducts.map((item, idx) => (
