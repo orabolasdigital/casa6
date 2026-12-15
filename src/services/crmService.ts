@@ -5,7 +5,7 @@
  * Coleção Firestore: 'crm_contatos'
  */
 
-import { collection, doc, setDoc, getDocs, deleteDoc, writeBatch, onSnapshot } from 'firebase/firestore';
+import { collection, doc, getDoc, setDoc, getDocs, deleteDoc, writeBatch, onSnapshot } from 'firebase/firestore';
 import { db, isFirebaseReady } from './firebase';
 import importedContactsData from '../data/imported_crm_contacts.json';
 import {
@@ -725,8 +725,117 @@ export async function saveCRMContactDetail(contact: Partial<CRMContactDetail>): 
   return normalized;
 }
 
+const LOCAL_STORAGE_CRM_TRASH_KEY = 'casa6_crm_trash_v1';
+const FIRESTORE_TRASH_COLLECTION = 'admin_config';
+const FIRESTORE_TRASH_DOC = 'crm_trash_v1';
+
+export interface RecoverableCRMContact {
+  contact: CRMContactDetail;
+  source: 'lixeira' | 'base_original' | 'bussolas' | 'mapas' | 'pedidos';
+  deletedAt?: string;
+}
+
+function normalizeMatchText(value?: string): string {
+  return (value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function readCRMTrashEntries(): Promise<Array<{ contact: CRMContactDetail; deletedAt: string }>> {
+  const byId = new Map<string, { contact: CRMContactDetail; deletedAt: string }>();
+
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem(LOCAL_STORAGE_CRM_TRASH_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((entry: any) => {
+            if (entry?.contact?.id) {
+              byId.set(entry.contact.id, {
+                contact: normalizeContact(entry.contact),
+                deletedAt: entry.deletedAt || new Date().toISOString()
+              });
+            }
+          });
+        }
+      }
+    } catch {
+      // ignora
+    }
+  }
+
+  if (isFirebaseReady && db) {
+    try {
+      const snap = await getDoc(doc(db, FIRESTORE_TRASH_COLLECTION, FIRESTORE_TRASH_DOC));
+      if (snap.exists()) {
+        const data = snap.data();
+        if (Array.isArray(data?.entries)) {
+          data.entries.forEach((entry: any) => {
+            if (entry?.contact?.id) {
+              byId.set(entry.contact.id, {
+                contact: normalizeContact(entry.contact),
+                deletedAt: entry.deletedAt || new Date().toISOString()
+              });
+            }
+          });
+        }
+      }
+    } catch (err) {
+      console.warn('[CRMService] Falha ao ler lixeira no Firestore:', err);
+    }
+  }
+
+  return Array.from(byId.values()).sort((a, b) => (b.deletedAt || '').localeCompare(a.deletedAt || ''));
+}
+
+async function writeCRMTrashEntries(entries: Array<{ contact: CRMContactDetail; deletedAt: string }>): Promise<void> {
+  const capped = entries.slice(0, 150);
+
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(LOCAL_STORAGE_CRM_TRASH_KEY, JSON.stringify(capped));
+    } catch {
+      // ignora quota
+    }
+  }
+
+  if (isFirebaseReady && db) {
+    try {
+      await setDoc(
+        doc(db, FIRESTORE_TRASH_COLLECTION, FIRESTORE_TRASH_DOC),
+        {
+          entries: capped,
+          updatedAt: new Date().toISOString()
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.warn('[CRMService] Falha ao salvar lixeira no Firestore:', err);
+    }
+  }
+}
+
 export async function deleteCRMContactDetail(id: string): Promise<void> {
   const currentList = await getCRMContactsList();
+  const target = currentList.find((c) => c.id === id);
+
+  if (target) {
+    try {
+      const existingTrash = await readCRMTrashEntries();
+      const withoutDup = existingTrash.filter((e) => e.contact.id !== target.id);
+      await writeCRMTrashEntries([
+        { contact: target, deletedAt: new Date().toISOString() },
+        ...withoutDup
+      ]);
+    } catch {
+      // backup best-effort
+    }
+  }
+
   const filtered = currentList.filter((c) => c.id !== id);
 
   if (typeof window !== 'undefined') {
@@ -744,4 +853,240 @@ export async function deleteCRMContactDetail(id: string): Promise<void> {
       console.warn('[CRMService] Erro ao deletar no Firestore:', err);
     }
   }
+}
+
+/**
+ * Compara o CRM atual com a lixeira e com a base oficial importada para localizar
+ * contatos excluídos que podem ser restaurados imediatamente.
+ */
+export async function getRecoverableCRMContacts(
+  currentContacts?: CRMContactDetail[]
+): Promise<RecoverableCRMContact[]> {
+  const activeList = currentContacts || (await getCRMContactsList());
+  const activeIds = new Set(activeList.map((c) => c.id));
+  const activeEmails = new Set(
+    activeList
+      .map((c) => (c.email || '').trim().toLowerCase())
+      .filter((e) => e.includes('@'))
+  );
+  const activeNames = new Set(
+    activeList
+      .map((c) => normalizeMatchText(c.fullName || `${c.nome} ${c.sobrenome}`))
+      .filter((n) => n.length >= 3)
+  );
+
+  const isAlreadyActive = (candidate: CRMContactDetail) => {
+    if (activeIds.has(candidate.id)) return true;
+    const email = (candidate.email || '').trim().toLowerCase();
+    if (email.includes('@') && activeEmails.has(email)) return true;
+    const normName = normalizeMatchText(candidate.fullName || `${candidate.nome} ${candidate.sobrenome}`);
+    if (normName.length >= 3 && activeNames.has(normName)) return true;
+    return false;
+  };
+
+  const results: RecoverableCRMContact[] = [];
+  const seenIds = new Set<string>();
+
+  // 1. Contatos na lixeira (exclusões recentes)
+  const trashEntries = await readCRMTrashEntries();
+  trashEntries.forEach((entry) => {
+    if (!isAlreadyActive(entry.contact) && !seenIds.has(entry.contact.id)) {
+      seenIds.add(entry.contact.id);
+      results.push({
+        contact: entry.contact,
+        source: 'lixeira',
+        deletedAt: entry.deletedAt
+      });
+    }
+  });
+
+  // 2. Contatos da base oficial que não estão mais no CRM ativo
+  const masterList = (importedContactsData as any[]).map(normalizeContact);
+  masterList.forEach((contact) => {
+    if (!isAlreadyActive(contact) && !seenIds.has(contact.id)) {
+      seenIds.add(contact.id);
+      results.push({
+        contact,
+        source: 'base_original'
+      });
+    }
+  });
+
+  // Helper para evitar duplicar candidatos por nome/e-mail entre fontes secundárias
+  const seenEmails = new Set(
+    results.map((r) => (r.contact.email || '').trim().toLowerCase()).filter((e) => e.includes('@'))
+  );
+  const seenNames = new Set(
+    results
+      .map((r) => normalizeMatchText(r.contact.fullName || `${r.contact.nome} ${r.contact.sobrenome}`))
+      .filter((n) => n.length >= 3)
+  );
+  const tryPushRecovered = (
+    rawPartial: Partial<CRMContactDetail>,
+    source: 'bussolas' | 'mapas' | 'pedidos'
+  ) => {
+    const candidate = normalizeContact(rawPartial);
+    const fullNameNorm = normalizeMatchText(candidate.fullName || `${candidate.nome} ${candidate.sobrenome}`);
+    if (fullNameNorm.length < 3) return;
+    if (isAlreadyActive(candidate)) return;
+    if (seenIds.has(candidate.id)) return;
+    const em = (candidate.email || '').trim().toLowerCase();
+    if (em.includes('@') && seenEmails.has(em)) return;
+    if (seenNames.has(fullNameNorm)) return;
+    seenIds.add(candidate.id);
+    if (em.includes('@')) seenEmails.add(em);
+    seenNames.add(fullNameNorm);
+    results.push({ contact: candidate, source });
+  };
+
+  // 3. Contatos presentes em Bússolas geradas, Mapas Natais ou Pedidos que foram apagados do CRM
+  if (isFirebaseReady && db) {
+    try {
+      const [bussolaSnap, natalSnap, ordersSnap] = await Promise.all([
+        getDocs(collection(db, 'bussola_itens')),
+        getDocs(collection(db, 'natal_map_analyses')),
+        getDocs(collection(db, 'orders'))
+      ]);
+
+      bussolaSnap.docs.forEach((d) => {
+        const it = d.data() as any;
+        if (!it?.nomeCliente) return;
+        const parts = String(it.nomeCliente).trim().split(/\s+/);
+        tryPushRecovered(
+          {
+            id: it.clienteId || `rec_buss_${d.id}`,
+            nome: parts[0] || '',
+            sobrenome: parts.slice(1).join(' '),
+            fullName: String(it.nomeCliente).trim(),
+            apelido: it.apelidoCliente || parts[0] || '',
+            email: it.email || '',
+            whatsapp: it.whatsapp || '',
+            sol: it.sol || '',
+            lua: it.lua || '',
+            ascendente: it.ascendente || '',
+            tags: ['Recuperado (Bússola)']
+          },
+          'bussolas'
+        );
+      });
+
+      natalSnap.docs.forEach((d) => {
+        const an = d.data() as any;
+        if (!an?.clientName) return;
+        const parts = String(an.clientName).trim().split(/\s+/);
+        tryPushRecovered(
+          {
+            id: an.contactId || `rec_natal_${d.id}`,
+            nome: parts[0] || '',
+            sobrenome: parts.slice(1).join(' '),
+            fullName: String(an.clientName).trim(),
+            apelido: parts[0] || '',
+            email: an.clientEmail || '',
+            whatsapp: an.clientWhatsapp || '',
+            tags: ['Recuperado (Mapa Natal)']
+          },
+          'mapas'
+        );
+      });
+
+      ordersSnap.docs.forEach((d) => {
+        const ord = d.data() as any;
+        if (!ord?.customerName) return;
+        const parts = String(ord.customerName).trim().split(/\s+/);
+        const bd = ord.birthData;
+        const dataNascimento =
+          bd?.birthDay && bd?.birthMonth && bd?.birthYear
+            ? `${String(bd.birthDay).padStart(2, '0')}/${String(bd.birthMonth).padStart(2, '0')}/${bd.birthYear}`
+            : '';
+        const horarioNascimento =
+          bd?.birthHour && bd?.birthMinute
+            ? `${String(bd.birthHour).padStart(2, '0')}:${String(bd.birthMinute).padStart(2, '0')}`
+            : '';
+        tryPushRecovered(
+          {
+            id: `rec_ord_${d.id}`,
+            nome: parts[0] || '',
+            sobrenome: parts.slice(1).join(' '),
+            fullName: String(ord.customerName).trim(),
+            apelido: parts[0] || '',
+            email: ord.memberEmail || '',
+            whatsapp: ord.whatsapp || '',
+            dataNascimento,
+            horarioNascimento,
+            cidade: bd?.city || '',
+            uf: bd?.state || '',
+            patotaStatus: ord.serviceType === 'patota' ? 'Ativo' : 'Não Assinante',
+            tags: ['Recuperado (Pedido)']
+          },
+          'pedidos'
+        );
+      });
+    } catch (err) {
+      console.warn('[CRMService] Falha ao escanear coleções auxiliares para recuperação:', err);
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Restaura contatos excluídos de volta para o CRM (Firestore + localStorage)
+ * e remove os restaurados da lixeira.
+ */
+export async function restoreDeletedCRMContacts(
+  contactIds?: string[]
+): Promise<{ restoredCount: number; contacts: CRMContactDetail[] }> {
+  const recoverable = await getRecoverableCRMContacts();
+  const idFilter = contactIds && contactIds.length > 0 ? new Set(contactIds) : null;
+  const toRestore = idFilter
+    ? recoverable.filter((r) => idFilter.has(r.contact.id))
+    : recoverable;
+
+  if (toRestore.length === 0) {
+    return { restoredCount: 0, contacts: [] };
+  }
+
+  const now = new Date().toISOString();
+  const restoredContacts = toRestore.map((r) =>
+    normalizeContact({
+      ...r.contact,
+      updatedAt: now
+    })
+  );
+
+  if (isFirebaseReady && db) {
+    const chunkSize = 400;
+    for (let i = 0; i < restoredContacts.length; i += chunkSize) {
+      const chunk = restoredContacts.slice(i, i + chunkSize);
+      const batch = writeBatch(db);
+      chunk.forEach((c) => {
+        batch.set(doc(db!, 'crm_contatos', c.id), c, { merge: true });
+      });
+      await batch.commit();
+    }
+  }
+
+  const currentList = await getCRMContactsList();
+  const byId = new Map<string, CRMContactDetail>();
+  currentList.forEach((c) => byId.set(c.id, c));
+  restoredContacts.forEach((c) => byId.set(c.id, c));
+  const mergedList = Array.from(byId.values());
+
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(LOCAL_STORAGE_CRM_KEY, JSON.stringify(mergedList));
+    } catch {
+      // ignora quota
+    }
+  }
+
+  // Remove da lixeira os restaurados
+  const restoredIds = new Set(restoredContacts.map((c) => c.id));
+  const remainingTrash = (await readCRMTrashEntries()).filter((e) => !restoredIds.has(e.contact.id));
+  await writeCRMTrashEntries(remainingTrash);
+
+  return {
+    restoredCount: restoredContacts.length,
+    contacts: restoredContacts
+  };
 }

@@ -9,6 +9,13 @@ import React, { useState, useEffect } from 'react';
 import { User, Lock, Download, FileText, CheckCircle2, Compass, ShieldCheck, LogOut } from 'lucide-react';
 import { OrderRecord } from '../../types';
 import { getOrdersByMember } from '../../services/mercadopago';
+import {
+  MOBILE_PDF_COLORS,
+  MobilePdfBuilder,
+  cleanParagraphs,
+  slugifyPdfName
+} from '../../services/mobilePdfEngine';
+import { getBussolaItemsList, downloadBussolaPDF } from '../../services/bussolaService';
 
 export const MembrosView: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -69,29 +76,74 @@ export const MembrosView: React.FC = () => {
     setSelectedReportOrder(null);
   };
 
-  const handleDownloadPdf = (order: OrderRecord) => {
-    // Abre a visualização de impressão/PDF da janela
-    const printWindow = window.open('', '_blank');
-    if (printWindow && order.reportHtml) {
-      printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <title>Bússola Guia — Casa 6</title>
-            <style>
-              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 20px; background: white; }
-            </style>
-          </head>
-          <body>
-            ${order.reportHtml}
-            <script>
-              window.onload = function() { window.print(); }
-            </script>
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
+  const handleDownloadPdf = async (order: OrderRecord) => {
+    // 1. Se houver uma Bússola oficial gerada para este cliente, baixa o exato mesmo PDF Mobile oficial
+    const emailNorm = (order.memberEmail || '').trim().toLowerCase();
+    const matchedBussola = getBussolaItemsList().find(
+      (b) => emailNorm && (b.email || '').trim().toLowerCase() === emailNorm
+    );
+    if (matchedBussola) {
+      downloadBussolaPDF(matchedBussola);
+      return;
     }
+
+    // 2. Fallback: gera o PDF no MESMO modelo Mobile Casa 6 (116 x 206 mm) a partir do conteúdo do pedido
+    const pdf = await MobilePdfBuilder.create({
+      headerLabel: 'Casa 6 · Área de Membros',
+      clientShortName: order.customerName || 'Consulente',
+      footerLeft: 'Casa 6 · Bianca Tofoli · casa6.com.br'
+    });
+
+    const birthInfo = order.birthData
+      ? `Nasc.: ${order.birthData.birthDay}/${order.birthData.birthMonth}/${order.birthData.birthYear} às ${order.birthData.birthHour}:${order.birthData.birthMinute} · ${order.birthData.city}/${order.birthData.state}`
+      : '';
+
+    pdf.drawCoverHeader({
+      kicker: 'CASA 6 · BIANCA TOFOLI · ÁREA DE MEMBROS',
+      title: order.itemTitle || 'Bússola Guia',
+      subtitle: 'Relatório Astral Personalizado · Modelo Mobile',
+      clientName: order.customerName || 'Consulente',
+      metaLine: birthInfo
+    });
+
+    const plainText = (order.reportHtml || '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<\/(p|div|h1|h2|h3|li|tr)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .trim();
+
+    const paragraphs = cleanParagraphs(plainText);
+    if (paragraphs.length > 0) {
+      pdf.addCard({
+        kicker: 'RELATÓRIO PERSONALIZADO',
+        title: order.itemTitle || 'Bússola Guia',
+        paragraphs,
+        variant: 'white',
+        accent: MOBILE_PDF_COLORS.SOL
+      });
+    }
+
+    pdf.addClosingBanner({
+      kicker: 'CASA 6 · BIANCA TOFOLI',
+      headline: 'Autoconhecimento com Presença',
+      body: 'Consulte este material sempre que precisar alinhar suas escolhas aos seus ciclos vitais.',
+      ctaLabel: 'Acessar Casa 6',
+      ctaUrl: 'https://casa6.com.br/membros',
+      signature: 'Com carinho, Bianca Tofoli · Casa 6 · casa6.com.br'
+    });
+
+    const fileName = `Casa6_${slugifyPdfName(order.customerName || 'Cliente')}_${slugifyPdfName(order.itemTitle || 'Bussola')}.pdf`;
+    const { blob } = await pdf.outputFile(fileName);
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
   };
 
   return (

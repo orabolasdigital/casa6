@@ -19,11 +19,12 @@ import {
   Save,
   CheckCircle2,
   Gift,
-  Calendar
+  Calendar,
+  UserMinus
 } from 'lucide-react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isFirebaseReady } from '../../../services/firebase';
-import { CRMContactDetail } from '../../../services/crmService';
+import { CRMContactDetail, saveCRMContactDetail } from '../../../services/crmService';
 import { MONTH_NAMES, parseDate } from '../../../utils/astroEngine';
 import {
   downloadBussolaPDF,
@@ -31,6 +32,10 @@ import {
   getBussolaTransitosList,
   saveBussolaItemsBatch
 } from '../../../services/bussolaService';
+import {
+  openDirectWhatsAppWindow,
+  resolveNormalizedWhatsAppPhone
+} from '../../../utils/whatsappHelper';
 
 export interface BirthdayMessageTemplate {
   id: string;
@@ -107,11 +112,13 @@ async function persistBirthdayTemplates(items: BirthdayMessageTemplate[]): Promi
 interface CRMBirthdaysTabProps {
   contacts: CRMContactDetail[];
   onOpenNatalMapForContact?: (contactId: string) => void;
+  onContactUpdated?: (updated: CRMContactDetail) => void;
 }
 
 export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
   contacts,
-  onOpenNatalMapForContact
+  onOpenNatalMapForContact,
+  onContactUpdated
 }) => {
   const now = new Date();
   const currentMonth = now.getMonth() + 1;
@@ -126,6 +133,8 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
   const [showTemplateEditor, setShowTemplateEditor] = useState<boolean>(false);
   const [editingTpl, setEditingTpl] = useState<BirthdayMessageTemplate | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [removalTarget, setRemovalTarget] = useState<CRMContactDetail | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   useEffect(() => {
     loadBirthdayTemplates().then((list) => {
@@ -136,6 +145,7 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
 
   const birthdayContacts = useMemo(() => {
     return contacts
+      .filter((c) => !(c.tags || []).includes('Oculto Aniversariantes'))
       .map((c) => {
         const parsed = parseDate(c.dataNascimento);
         const month = c.mesNumero || parsed?.month;
@@ -145,6 +155,23 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
       .filter((x) => x.month === selectedMonth)
       .sort((a, b) => (a.day || 99) - (b.day || 99));
   }, [contacts, selectedMonth]);
+
+  const handleConfirmRemoveFromBirthdays = async () => {
+    if (!removalTarget) return;
+    setIsRemoving(true);
+    try {
+      const nextTags = Array.from(new Set([...(removalTarget.tags || []), 'Oculto Aniversariantes']));
+      const updated = await saveCRMContactDetail({
+        ...removalTarget,
+        tags: nextTags
+      });
+      onContactUpdated?.(updated);
+      setNotice(`"${removalTarget.fullName}" foi removida(o) da guia Aniversariantes (o cadastro segue salvo no CRM Geral).`);
+      setRemovalTarget(null);
+    } finally {
+      setIsRemoving(false);
+    }
+  };
 
   const activeTemplate =
     templates.find((t) => t.id === selectedTemplateId) || templates[0] || DEFAULT_BIRTHDAY_TEMPLATES[0];
@@ -173,18 +200,14 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
   };
 
   const handleSendBirthdayWhatsApp = (contact: CRMContactDetail) => {
-    const rawPhone = (contact.whatsapp || contact.telefone || '').replace(/\D/g, '');
-    const phone = rawPhone ? (rawPhone.startsWith('55') ? rawPhone : `55${rawPhone}`) : '';
+    const phone = resolveNormalizedWhatsAppPhone([contact.whatsapp, contact.telefone], contact.ddd);
     const text = activeTemplate.content
       .replace(/\{nome\}/gi, contact.fullName || contact.nome || 'querida(o)')
       .replace(/\{apelido\}/gi, contact.apelido || contact.nome || 'querida(o)')
       .replace(/\{signo\}/gi, contact.sol || 'seu signo')
       .replace(/\{cupom\}/gi, couponCode.trim() || 'NIVER15');
 
-    window.open(
-      phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`,
-      '_blank'
-    );
+    openDirectWhatsAppWindow(phone, text);
   };
 
   const handleGeneratePersonalBussola = async (contact: CRMContactDetail) => {
@@ -445,6 +468,14 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
                           >
                             <Send className="h-3 w-3" /> Enviar WhatsApp
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => setRemovalTarget(contact)}
+                            title="Remover pessoa da guia Aniversariantes (mantém o cadastro salvo no CRM Geral)"
+                            className="px-2 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                          >
+                            <UserMinus className="h-3 w-3" /> Remover do grupo
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -455,6 +486,48 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
           </div>
         )}
       </div>
+
+      {/* Modal de confirmação de remoção da guia Aniversariantes */}
+      {removalTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-rose-50 text-rose-600 shrink-0">
+                <UserMinus className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-heading text-base font-black text-[#22205A]">
+                  Realmente deseja remover essa pessoa desse grupo?
+                </h3>
+                <p className="text-xs text-[#68638C] leading-relaxed">
+                  <strong>{removalTarget.fullName}</strong> deixará de aparecer na guia{' '}
+                  <strong>Aniversariantes</strong>, mas o cadastro completo continuará salvo normalmente no{' '}
+                  <strong>CRM Geral</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F0EBE1]">
+              <button
+                type="button"
+                disabled={isRemoving}
+                onClick={() => setRemovalTarget(null)}
+                className="px-4 py-2 rounded-xl border border-[#DCD6CC] bg-white hover:bg-[#FAF8F5] text-xs font-bold text-[#554F70] cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isRemoving}
+                onClick={handleConfirmRemoveFromBirthdays}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isRemoving ? 'Removendo...' : 'Sim, remover do grupo'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

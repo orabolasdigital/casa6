@@ -22,6 +22,12 @@ import {
   getEmailAutomationSettings
 } from './adminConfigService';
 
+export interface EmailAttachmentPayload {
+  filename: string;
+  contentBase64: string;
+  contentType?: string;
+}
+
 export interface EmailQueueItem {
   id: string;
   templateId: EmailTemplateId;
@@ -37,6 +43,7 @@ export interface EmailQueueItem {
   errorMessage?: string;
   providerUsed?: 'gmail_native' | 'google_workspace';
   senderEmailUsed?: string;
+  attachmentFileNames?: string[];
   icsEvent?: {
     uid?: string;
     date: string;
@@ -585,7 +592,8 @@ export async function testSmtpConnection(settings: EmailAutomationSettings): Pro
 async function transmitEmailItem(
   item: EmailQueueItem,
   settings: EmailAutomationSettings,
-  isBulk = false
+  isBulk = false,
+  attachments?: EmailAttachmentPayload[]
 ): Promise<{ ok: boolean; error?: string; providerUsed: 'gmail_native' | 'google_workspace'; sender: string }> {
   const creds = resolveActiveSmtpCredentials(settings, isBulk);
 
@@ -614,7 +622,8 @@ async function transmitEmailItem(
         subject: item.subject,
         html: item.html,
         text: item.text,
-        icsEvent: item.icsEvent
+        icsEvent: item.icsEvent,
+        ...(attachments && attachments.length > 0 ? { attachments } : {})
       })
     });
 
@@ -652,6 +661,7 @@ export async function enqueueAndDispatchEmails(
     cc?: string;
     variables: Record<string, string | number | undefined>;
     extraHighlightHtml?: string;
+    attachments?: EmailAttachmentPayload[];
     icsEvent?: EmailQueueItem['icsEvent'];
     metadata?: Record<string, any>;
   }>,
@@ -711,6 +721,8 @@ export async function enqueueAndDispatchEmails(
 
   const nowIso = new Date().toISOString();
   const createdItems: EmailQueueItem[] = [];
+  // Mantém os anexos Base64 apenas em memória durante o disparo (nunca grava PDFs Base64 no Firestore/localStorage)
+  const attachmentsByItemId = new Map<string, EmailAttachmentPayload[]>();
 
   for (const req of validRequests) {
     const template =
@@ -726,8 +738,13 @@ export async function enqueueAndDispatchEmails(
     });
 
     const scheduledDate = allocateDateKey();
+    const itemId = `mail_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    if (req.attachments && req.attachments.length > 0) {
+      attachmentsByItemId.set(itemId, req.attachments);
+    }
+
     const item: EmailQueueItem = {
-      id: `mail_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      id: itemId,
       templateId: req.templateId,
       to: req.to.trim().toLowerCase(),
       recipientName: req.recipientName || 'Cliente',
@@ -739,6 +756,9 @@ export async function enqueueAndDispatchEmails(
       status: 'queued',
       providerUsed: creds.provider,
       senderEmailUsed: creds.user,
+      ...(req.attachments && req.attachments.length > 0
+        ? { attachmentFileNames: req.attachments.map((a) => a.filename) }
+        : {}),
       ...(req.icsEvent ? { icsEvent: req.icsEvent } : {}),
       ...(req.metadata ? { metadata: req.metadata } : {}),
       createdAt: nowIso,
@@ -781,7 +801,7 @@ export async function enqueueAndDispatchEmails(
       continue;
     }
 
-    const sendRes = await transmitEmailItem(item, settings, isBulk);
+    const sendRes = await transmitEmailItem(item, settings, isBulk, attachmentsByItemId.get(item.id));
     if (sendRes.ok) {
       sentNow++;
       await incrementSentCountForDate(todayKey, 1);

@@ -240,7 +240,7 @@ ${lastOrderId ? `*Pedido:* ${lastOrderId}\n` : ''}*Nome:* ${firstName} ${lastNam
 *E-mail:* ${email}
 *WhatsApp:* ${whatsapp}
 
-🪐 *DADOS DO MAPA ASTRAL:*
+⭐ *DADOS DO MAPA ASTRAL:*
 • *Nascimento:* ${birthDateStr} às ${birthTimeStr} (${origemHorario})
 • *Local:* ${city} - ${state.toUpperCase()}
 
@@ -248,7 +248,7 @@ ${lastOrderId ? `*Pedido:* ${lastOrderId}\n` : ''}*Nome:* ${firstName} ${lastNam
 ${answersText}`;
 
     const targetPhone = (SITE_CONFIG.whatsappNumberRaw || '5511999999999').replace(/\D/g, '');
-    window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`, 'casa6_whatsapp_web');
   };
 
   const handleOpenQuizDirectly = (tipo: BussolaLineType) => {

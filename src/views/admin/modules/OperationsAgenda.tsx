@@ -35,6 +35,10 @@ import {
 } from '../../../services/agendaService';
 import { getEmailAutomationSettings } from '../../../services/adminConfigService';
 import { CRMContactDetail, getCRMContactsList } from '../../../services/crmService';
+import {
+  openDirectWhatsAppWindow,
+  resolveNormalizedWhatsAppPhone
+} from '../../../utils/whatsappHelper';
 
 export const OperationsAgenda: React.FC = () => {
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
@@ -186,12 +190,10 @@ export const OperationsAgenda: React.FC = () => {
   };
 
   const handleSendReminderWhatsApp = (apt: AppointmentItem) => {
-    const cleanPhone = apt.clientWhatsapp.replace(/\D/g, '');
-    const phoneWithCountry = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
-    const text = encodeURIComponent(
-      `Olá, ${apt.clientName}! 🪐 Passando para confirmar nosso atendimento de *${apt.serviceName}* agendado para *${apt.date} às ${apt.time}*.\n\nLink do Google Meet: ${apt.meetLink}\n\nQualquer dúvida estou à disposição! — Bianca Tofoli | Casa 6`
-    );
-    window.open(`https://wa.me/${phoneWithCountry}?text=${text}`, '_blank');
+    const phoneWithCountry = resolveNormalizedWhatsAppPhone([apt.clientWhatsapp]);
+    if (!phoneWithCountry) return;
+    const message = `Olá, ${apt.clientName}! ✨ Passando para confirmar nosso atendimento de *${apt.serviceName}* agendado para *${apt.date} às ${apt.time}*.\n\nLink do Google Meet: ${apt.meetLink}\n\nQualquer dúvida estou à disposição! Com carinho, Bianca Tofoli - Casa 6 💛`;
+    openDirectWhatsAppWindow(phoneWithCountry, message);
   };
 
   return (

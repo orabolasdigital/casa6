@@ -107,6 +107,7 @@ export default async function handler(req, res) {
       html,
       text,
       icsEvent,
+      attachments,
       verifyOnly
     } = req.body || {};
 
@@ -172,6 +173,19 @@ export default async function handler(req, res) {
         method: 'REQUEST',
         content: icsContent
       };
+    }
+
+    if (Array.isArray(attachments) && attachments.length > 0) {
+      const validAttachments = attachments
+        .filter((att) => att && att.filename && att.contentBase64)
+        .map((att) => ({
+          filename: String(att.filename),
+          content: Buffer.from(String(att.contentBase64), 'base64'),
+          contentType: att.contentType || 'application/pdf'
+        }));
+      if (validAttachments.length > 0) {
+        mailOptions.attachments = validAttachments;
+      }
     }
 
     const info = await transporter.sendMail(mailOptions);

@@ -45,20 +45,40 @@ import {
   ShoppingBag,
   CreditCard,
   UserMinus,
-  Timer
+  Timer,
+  RotateCcw,
+  Tag
 } from 'lucide-react';
 import {
   CRMContactDetail,
+  RecoverableCRMContact,
   getCRMContactsList,
   subscribeCRMContacts,
   saveCRMContactDetail,
   deleteCRMContactDetail,
+  getRecoverableCRMContacts,
+  restoreDeletedCRMContacts,
   syncAllContactsToFirestore,
   calculatePatotaTenure,
   calculatePatotaSubscriptionState,
   PatotaMilestone
 } from '../../../services/crmService';
-import { getOrdersByService } from '../../../services/mercadopago';
+import {
+  BussolaItem,
+  getBussolaItemsList,
+  subscribeBussolaItems,
+  getBussolaTypeLabel
+} from '../../../services/bussolaService';
+import {
+  NatalMapAnalysisRecord,
+  getLocalNatalAnalysesMap,
+  subscribeNatalAnalyses
+} from '../../../services/natalMapService';
+import {
+  openDirectWhatsAppWindow,
+  resolveNormalizedWhatsAppPhone
+} from '../../../utils/whatsappHelper';
+import { getOrdersByService, getAllOrders } from '../../../services/mercadopago';
 import { OrderRecord } from '../../../types';
 import {
   calculateAstroProfile,
@@ -74,6 +94,48 @@ import {
 } from '../../../utils/astroEngine';
 import { AstroChartMandala } from '../../../components/AstroChartMandala';
 import { CRMBirthdaysTab } from './CRMBirthdaysTab';
+
+type CRMTagCategory = 'bussola' | 'mapa' | 'produto' | 'manual';
+
+interface CRMTagBadge {
+  label: string;
+  category: CRMTagCategory;
+}
+
+const INTERNAL_CRM_TAGS = new Set([
+  'oculto bussola',
+  'oculto bússola',
+  'oculto mapas',
+  'oculto aniversariantes',
+  'novo cadastro',
+  'patota ativa',
+  'patota inativa',
+  'assinante bussola',
+  'assinante bússola'
+]);
+
+function normalizeMatchKey(raw?: string): string {
+  return (raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function formatBussolaTagLabel(item: BussolaItem): string {
+  const baseLabel = getBussolaTypeLabel(item.tipo);
+  const comp = (item.competencia || '').trim();
+  const match = comp.match(/^(\d{4})-(\d{2})$/);
+  if (match) {
+    const monthIdx = parseInt(match[2], 10) - 1;
+    const monthName = MONTH_NAMES[monthIdx];
+    if (monthName) {
+      return `${baseLabel} ${monthName}`;
+    }
+  }
+  return baseLabel;
+}
 
 export type CRMSubTab = 'geral' | 'patota' | 'bussola' | 'mapas' | 'aniversariantes';
 
@@ -118,19 +180,148 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 }) => {
   const [contacts, setContacts] = useState<CRMContactDetail[]>([]);
   const [patotaOrders, setPatotaOrders] = useState<OrderRecord[]>([]);
+  const [allOrders, setAllOrders] = useState<OrderRecord[]>([]);
+  const [bussolaItems, setBussolaItems] = useState<BussolaItem[]>([]);
+  const [natalAnalyses, setNatalAnalyses] = useState<NatalMapAnalysisRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState<{ current: number; total: number } | null>(null);
+
+  // Recuperação de contatos excluídos & modais seguros de remoção
+  const [recoverableContacts, setRecoverableContacts] = useState<RecoverableCRMContact[]>([]);
+  const [isRecoveryModalOpen, setIsRecoveryModalOpen] = useState(false);
+  const [selectedRecoverIds, setSelectedRecoverIds] = useState<string[]>([]);
+  const [isRestoringContacts, setIsRestoringContacts] = useState(false);
+
+  const [groupRemovalTarget, setGroupRemovalTarget] = useState<{
+    contact: CRMContactDetail;
+    group: 'patota' | 'bussola' | 'mapas';
+  } | null>(null);
+  const [isProcessingGroupRemoval, setIsProcessingGroupRemoval] = useState(false);
+
+  const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [isDeletingContact, setIsDeletingContact] = useState(false);
 
   // Aniversariantes do mês regente (contador na guia)
   const currentMonthBirthdaysCount = useMemo(() => {
     const curMonth = new Date().getMonth() + 1;
     return contacts.filter((c) => {
+      if ((c.tags || []).includes('Oculto Aniversariantes')) return false;
       if (c.mesNumero === curMonth) return true;
       const p = parseDate(c.dataNascimento);
       return p?.month === curMonth;
     }).length;
   }, [contacts]);
+
+  // Verifica contatos excluídos recuperáveis (lixeira + base oficial)
+  const refreshRecoverableContacts = async (baseList?: CRMContactDetail[]) => {
+    try {
+      const found = await getRecoverableCRMContacts(baseList);
+      setRecoverableContacts(found);
+      setSelectedRecoverIds(found.map((f) => f.contact.id));
+    } catch {
+      // silencioso
+    }
+  };
+
+  useEffect(() => {
+    if (!patotaOnly && !isLoading) {
+      refreshRecoverableContacts(contacts);
+    }
+  }, [contacts, patotaOnly, isLoading]);
+
+  const handleOpenRecoveryModal = async () => {
+    await refreshRecoverableContacts(contacts);
+    setIsRecoveryModalOpen(true);
+  };
+
+  const handleRestoreContacts = async (ids?: string[]) => {
+    setIsRestoringContacts(true);
+    try {
+      const targetIds = ids && ids.length > 0 ? ids : selectedRecoverIds;
+      const res = await restoreDeletedCRMContacts(targetIds);
+      if (res.restoredCount > 0) {
+        const refreshed = await getCRMContactsList();
+        setContacts(refreshed);
+        await refreshRecoverableContacts(refreshed);
+        setNotification({
+          type: 'success',
+          text: `${res.restoredCount} contato(s) restaurado(s) com sucesso para o CRM Geral!`
+        });
+        if (targetIds.length >= recoverableContacts.length) {
+          setIsRecoveryModalOpen(false);
+        }
+      } else {
+        setNotification({
+          type: 'error',
+          text: 'Selecione ao menos um contato para restaurar.'
+        });
+      }
+    } catch {
+      setNotification({ type: 'error', text: 'Erro ao restaurar contatos excluídos.' });
+    } finally {
+      setIsRestoringContacts(false);
+    }
+  };
+
+  // Confirma remoção apenas do grupo/guia (NUNCA exclui do CRM Geral)
+  const handleConfirmGroupRemoval = async () => {
+    if (!groupRemovalTarget) return;
+    const { contact, group } = groupRemovalTarget;
+    setIsProcessingGroupRemoval(true);
+    try {
+      let updatedPayload: CRMContactDetail = { ...contact };
+      let groupLabel = 'Patota';
+
+      if (group === 'patota') {
+        groupLabel = 'Patota';
+        const nextTags = (contact.tags || []).filter(
+          (t) => t !== 'Patota Ativa' && t !== 'Patota Inativa' && t !== 'Patota'
+        );
+        updatedPayload = {
+          ...contact,
+          patotaStatus: 'Não Assinante',
+          patotaAssinatura: '—',
+          patotaWhatsAppStatus: 'Removido',
+          tags: nextTags
+        };
+      } else if (group === 'bussola') {
+        groupLabel = 'Bússola';
+        const nextTags = Array.from(
+          new Set([...(contact.tags || []).filter((t) => t !== 'Assinante Bússola'), 'Oculto Bússola'])
+        );
+        updatedPayload = {
+          ...contact,
+          tags: nextTags
+        };
+      } else if (group === 'mapas') {
+        groupLabel = 'Mapa Astral (Atendimento)';
+        const nextTags = Array.from(new Set([...(contact.tags || []), 'Oculto Mapas']));
+        updatedPayload = {
+          ...contact,
+          tags: nextTags
+        };
+      }
+
+      const saved = await saveCRMContactDetail(updatedPayload);
+      setContacts((prev) => prev.map((c) => (c.id === saved.id ? saved : c)));
+      if (selectedContact && selectedContact.id === saved.id) {
+        setSelectedContact(saved);
+      }
+      setNotification({
+        type: 'success',
+        text: `"${contact.fullName}" foi removida(o) do grupo ${groupLabel} (mantida salva no CRM Geral).`
+      });
+      setGroupRemovalTarget(null);
+    } catch {
+      setNotification({ type: 'error', text: 'Erro ao remover contato do grupo.' });
+    } finally {
+      setIsProcessingGroupRemoval(false);
+    }
+  };
 
   // Adicionar ou Remover manualmente a tag/participação na Patota Astral (sem apagar o cadastro do CRM Geral!)
   const handleTogglePatotaTag = async (contact: CRMContactDetail) => {
@@ -140,23 +331,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       (contact.tags || []).includes('Patota Ativa');
 
     if (isCurrentlyInPatota) {
-      if (!window.confirm(`Remover "${contact.fullName}" da lista/tag da Patota Astral? O cadastro continuará salvo no CRM Geral.`)) {
-        return;
-      }
-      const nextTags = (contact.tags || []).filter(
-        (t) => t !== 'Patota Ativa' && t !== 'Patota Inativa' && t !== 'Patota'
-      );
-      await saveCRMContactDetail({
-        ...contact,
-        patotaStatus: 'Não Assinante',
-        patotaAssinatura: '—',
-        patotaWhatsAppStatus: 'Removido',
-        tags: nextTags
-      });
-      setNotification({
-        type: 'success',
-        text: `"${contact.fullName}" foi removida(o) da Patota Astral (mantida no CRM Geral).`
-      });
+      setGroupRemovalTarget({ contact, group: 'patota' });
+      return;
     } else {
       const todayBr = new Date().toLocaleDateString('pt-BR');
       const nextTags = Array.from(new Set([...(contact.tags || []), 'Patota Ativa']));
@@ -189,6 +365,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
   const [monthFilter, setMonthFilter] = useState<string>('all');
   const [sunSignFilter, setSunSignFilter] = useState<string>('all');
   const [stateFilter, setStateFilter] = useState<string>('all');
+  const [selectedTagFilters, setSelectedTagFilters] = useState<string[]>([]);
+  const [tagFilterMode, setTagFilterMode] = useState<'all' | 'any'>('all');
 
   // Ordenação
   const [sortColumn, setSortColumn] = useState<SortColumn>('cadastro');
@@ -214,9 +392,16 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
   const loadContacts = async () => {
     setIsLoading(true);
     try {
-      const [list, orders] = await Promise.all([getCRMContactsList(), getOrdersByService('patota')]);
+      const [list, ordersPatota, ordersAll] = await Promise.all([
+        getCRMContactsList(),
+        getOrdersByService('patota'),
+        getAllOrders()
+      ]);
       setContacts(list);
-      setPatotaOrders(orders);
+      setPatotaOrders(ordersPatota);
+      setAllOrders(ordersAll);
+      setBussolaItems(getBussolaItemsList());
+      setNatalAnalyses(Object.values(getLocalNatalAnalysesMap()));
     } finally {
       setIsLoading(false);
     }
@@ -224,11 +409,21 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
   useEffect(() => {
     loadContacts();
-    const unsub = subscribeCRMContacts((liveContacts) => {
+    const unsubContacts = subscribeCRMContacts((liveContacts) => {
       setContacts(liveContacts);
       setIsLoading(false);
     });
-    return () => unsub();
+    const unsubBussolas = subscribeBussolaItems((liveItems) => {
+      setBussolaItems(liveItems);
+    });
+    const unsubNatals = subscribeNatalAnalyses((liveAnalysesMap) => {
+      setNatalAnalyses(Object.values(liveAnalysesMap));
+    });
+    return () => {
+      unsubContacts();
+      unsubBussolas();
+      unsubNatals();
+    };
   }, []);
 
   useEffect(() => {
@@ -295,6 +490,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
     // Critério oficial da Bússola: Assinante Bússola OU (Patota Ativo + > 1 ano de cadastro + data, horário, cidade e UF completos)
     const bussolaElegiveis = contacts.filter((c) => {
+      if (c.tags?.includes('Oculto Bússola')) return false;
       if (c.tags?.includes('Assinante Bússola')) return true;
       if (c.patotaStatus !== 'Ativo') return false;
       const tenure = calculatePatotaTenure(c.clienteDesde, c.apelido || c.nome);
@@ -304,10 +500,15 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     }).length;
 
     // Critério oficial de Mapas Astrais: todos os contatos com mapa natal calculado
-    const comMapaCalculado = contacts.filter((c) => Boolean(c.sol && c.ascendente && c.dataNascimento)).length;
+    const comMapaCalculado = contacts.filter(
+      (c) => !c.tags?.includes('Oculto Mapas') && Boolean(c.sol && c.ascendente && c.dataNascimento)
+    ).length;
 
     const aniversariantesMes = contacts.filter(
-      (c) => c.mesNumero === currentMonthNumber || c.mesNascimento?.toLowerCase().includes(MONTH_NAMES[currentMonthNumber - 1]?.toLowerCase())
+      (c) =>
+        !c.tags?.includes('Oculto Aniversariantes') &&
+        (c.mesNumero === currentMonthNumber ||
+          c.mesNascimento?.toLowerCase().includes(MONTH_NAMES[currentMonthNumber - 1]?.toLowerCase()))
     ).length;
 
     return {
@@ -322,6 +523,192 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       aniversariantesMes
     };
   }, [contacts, currentMonthNumber]);
+
+  // Agregação completa de Tags por contato (Bússolas geradas por tipo + mês, Mapas Natais gerados, Produtos contratados e tags manuais)
+  const { contactTagsMap, availableTags } = useMemo(() => {
+    const map = new Map<string, CRMTagBadge[]>();
+    const tagFrequency = new Map<string, { label: string; category: CRMTagCategory; count: number }>();
+
+    // Pré-indexação para cruzamento ultrarrápido
+    const bussolasByClientId = new Map<string, BussolaItem[]>();
+    const bussolasByEmail = new Map<string, BussolaItem[]>();
+    const bussolasByName = new Map<string, BussolaItem[]>();
+    bussolaItems.forEach((it) => {
+      if (it.clienteId) {
+        const arr = bussolasByClientId.get(it.clienteId) || [];
+        arr.push(it);
+        bussolasByClientId.set(it.clienteId, arr);
+      }
+      const em = normalizeMatchKey(it.email);
+      if (em) {
+        const arr = bussolasByEmail.get(em) || [];
+        arr.push(it);
+        bussolasByEmail.set(em, arr);
+      }
+      const nm = normalizeMatchKey(it.nomeCliente);
+      if (nm) {
+        const arr = bussolasByName.get(nm) || [];
+        arr.push(it);
+        bussolasByName.set(nm, arr);
+      }
+    });
+
+    const natalsByContactId = new Map<string, NatalMapAnalysisRecord[]>();
+    const natalsByEmail = new Map<string, NatalMapAnalysisRecord[]>();
+    const natalsByName = new Map<string, NatalMapAnalysisRecord[]>();
+    natalAnalyses.forEach((an) => {
+      if (an.contactId) {
+        const arr = natalsByContactId.get(an.contactId) || [];
+        arr.push(an);
+        natalsByContactId.set(an.contactId, arr);
+      }
+      const em = normalizeMatchKey(an.clientEmail);
+      if (em) {
+        const arr = natalsByEmail.get(em) || [];
+        arr.push(an);
+        natalsByEmail.set(em, arr);
+      }
+      const nm = normalizeMatchKey(an.clientName);
+      if (nm) {
+        const arr = natalsByName.get(nm) || [];
+        arr.push(an);
+        natalsByName.set(nm, arr);
+      }
+    });
+
+    const ordersByEmail = new Map<string, OrderRecord[]>();
+    const ordersByPhone = new Map<string, OrderRecord[]>();
+    const ordersByName = new Map<string, OrderRecord[]>();
+    allOrders.forEach((ord) => {
+      const em = normalizeMatchKey(ord.memberEmail);
+      if (em) {
+        const arr = ordersByEmail.get(em) || [];
+        arr.push(ord);
+        ordersByEmail.set(em, arr);
+      }
+      const ph = (ord.whatsapp || '').replace(/\D/g, '').slice(-10);
+      if (ph.length >= 8) {
+        const arr = ordersByPhone.get(ph) || [];
+        arr.push(ord);
+        ordersByPhone.set(ph, arr);
+      }
+      const nm = normalizeMatchKey(ord.customerName);
+      if (nm) {
+        const arr = ordersByName.get(nm) || [];
+        arr.push(ord);
+        ordersByName.set(nm, arr);
+      }
+    });
+
+    contacts.forEach((contact) => {
+      const seen = new Set<string>();
+      const tagsList: CRMTagBadge[] = [];
+      const addTag = (rawLabel: string, category: CRMTagCategory) => {
+        const label = (rawLabel || '').trim();
+        if (!label) return;
+        const norm = normalizeMatchKey(label);
+        if (!norm || seen.has(norm)) return;
+        seen.add(norm);
+        tagsList.push({ label, category });
+      };
+
+      const emailKey = normalizeMatchKey(contact.email);
+      const nameKey = normalizeMatchKey(contact.fullName || `${contact.nome} ${contact.sobrenome}`);
+      const phoneKey = (contact.whatsapp || contact.telefone || '').replace(/\D/g, '').slice(-10);
+
+      // 1. Bússolas geradas (ex.: "Bússola Pessoal Janeiro", "Bússola Pessoal Fevereiro", ...)
+      const matchedBussolas = new Map<string, BussolaItem>();
+      [
+        ...(bussolasByClientId.get(contact.id) || []),
+        ...(emailKey ? bussolasByEmail.get(emailKey) || [] : []),
+        ...(nameKey ? bussolasByName.get(nameKey) || [] : [])
+      ].forEach((b) => matchedBussolas.set(b.id, b));
+
+      Array.from(matchedBussolas.values())
+        .sort((a, b) => (a.competencia || '').localeCompare(b.competencia || ''))
+        .forEach((item) => {
+          addTag(formatBussolaTagLabel(item), 'bussola');
+        });
+
+      // 2. Mapas Natais gerados
+      const hasGeneratedNatal =
+        (natalsByContactId.get(contact.id)?.length || 0) > 0 ||
+        (emailKey ? (natalsByEmail.get(emailKey)?.length || 0) > 0 : false) ||
+        (nameKey ? (natalsByName.get(nameKey)?.length || 0) > 0 : false);
+      if (hasGeneratedNatal) {
+        addTag('Mapa Natal Gerado', 'mapa');
+      }
+
+      // 3. Produtos contratados (Pedidos + Histórico de Serviços + Assinaturas ativas)
+      const matchedOrders = new Map<string, OrderRecord>();
+      [
+        ...(emailKey ? ordersByEmail.get(emailKey) || [] : []),
+        ...(phoneKey.length >= 8 ? ordersByPhone.get(phoneKey) || [] : []),
+        ...(nameKey ? ordersByName.get(nameKey) || [] : [])
+      ].forEach((o) => matchedOrders.set(o.id, o));
+
+      matchedOrders.forEach((ord) => {
+        if (ord.itemTitle) {
+          addTag(ord.itemTitle, 'produto');
+        }
+      });
+
+      (contact.servicesHistory || []).forEach((srv) => {
+        if (srv.serviceName) {
+          addTag(srv.serviceName, 'produto');
+        }
+      });
+
+      if (contact.patotaStatus === 'Ativo') {
+        addTag('Patota Astral', 'produto');
+      }
+      if ((contact.tags || []).includes('Assinante Bússola')) {
+        addTag('Assinante Bússola', 'produto');
+      }
+
+      // 4. Tags manuais do contato (filtrando flags internos)
+      (contact.tags || []).forEach((t) => {
+        const norm = normalizeMatchKey(t);
+        if (norm && !INTERNAL_CRM_TAGS.has(norm)) {
+          addTag(t, 'manual');
+        }
+      });
+
+      map.set(contact.id, tagsList);
+
+      tagsList.forEach((tag) => {
+        const norm = normalizeMatchKey(tag.label);
+        const existing = tagFrequency.get(norm);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          tagFrequency.set(norm, { label: tag.label, category: tag.category, count: 1 });
+        }
+      });
+    });
+
+    const categoryRank: Record<CRMTagCategory, number> = {
+      bussola: 0,
+      mapa: 1,
+      produto: 2,
+      manual: 3
+    };
+
+    const sortedAvailable = Array.from(tagFrequency.values()).sort((a, b) => {
+      if (categoryRank[a.category] !== categoryRank[b.category]) {
+        return categoryRank[a.category] - categoryRank[b.category];
+      }
+      return a.label.localeCompare(b.label, 'pt-BR');
+    });
+
+    return { contactTagsMap: map, availableTags: sortedAvailable };
+  }, [contacts, bussolaItems, natalAnalyses, allOrders]);
+
+  const handleToggleTagFilter = (tagLabel: string) => {
+    setSelectedTagFilters((prev) =>
+      prev.includes(tagLabel) ? prev.filter((t) => t !== tagLabel) : [...prev, tagLabel]
+    );
+  };
 
   // Filtragem contextual por Sub-Aba
   const filteredContacts = useMemo(() => {
@@ -358,6 +745,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
       // 2. Sub-Aba: Bússola (Assinante Bússola ou Patota Astral > 1 ano + dados natais completos)
       if (activeSubTab === 'bussola') {
+        if (contact.tags?.includes('Oculto Bússola')) return false;
         const isBussolaSubscriber = contact.tags?.includes('Assinante Bússola');
         if (!isBussolaSubscriber) {
           if (contact.patotaStatus !== 'Ativo') return false;
@@ -369,13 +757,15 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
       // 3. Sub-Aba: Mapas Astrais (Todos com mapa astral calculado)
       if (activeSubTab === 'mapas') {
+        if (contact.tags?.includes('Oculto Mapas')) return false;
         const hasAstroChart = Boolean(contact.sol && contact.ascendente && contact.dataNascimento);
         if (!hasAstroChart) return false;
       }
 
-      // Busca textual genérica
+      // Busca textual genérica (inclui tags do contato)
       const q = searchQuery.toLowerCase().trim();
       if (q) {
+        const contactTags = contactTagsMap.get(contact.id) || [];
         const matchText =
           contact.nome.toLowerCase().includes(q) ||
           contact.sobrenome.toLowerCase().includes(q) ||
@@ -388,7 +778,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
           contact.sol.toLowerCase().includes(q) ||
           contact.lua.toLowerCase().includes(q) ||
           contact.ascendente.toLowerCase().includes(q) ||
-          contact.patotaStatus.toLowerCase().includes(q);
+          contact.patotaStatus.toLowerCase().includes(q) ||
+          contactTags.some((t) => t.label.toLowerCase().includes(q));
 
         if (!matchText) return false;
       }
@@ -408,6 +799,18 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         return false;
       }
 
+      // Filtro por Tags na aba Geral (Bússolas geradas, Mapas Natais, Produtos contratados)
+      if (activeSubTab === 'geral' && selectedTagFilters.length > 0) {
+        const contactTagNorms = new Set(
+          (contactTagsMap.get(contact.id) || []).map((t) => normalizeMatchKey(t.label))
+        );
+        const matchesTags =
+          tagFilterMode === 'all'
+            ? selectedTagFilters.every((sel) => contactTagNorms.has(normalizeMatchKey(sel)))
+            : selectedTagFilters.some((sel) => contactTagNorms.has(normalizeMatchKey(sel)));
+        if (!matchesTags) return false;
+      }
+
       if (sunSignFilter !== 'all' && contact.sol !== sunSignFilter) return false;
       if (stateFilter !== 'all' && contact.uf !== stateFilter) return false;
 
@@ -415,6 +818,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     });
   }, [
     contacts,
+    contactTagsMap,
     activeSubTab,
     searchQuery,
     genderFilter,
@@ -423,7 +827,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     patotaWhatsAppFilter,
     monthFilter,
     sunSignFilter,
-    stateFilter
+    stateFilter,
+    selectedTagFilters,
+    tagFilterMode
   ]);
 
   const sortedContacts = useMemo(() => {
@@ -463,6 +869,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     monthFilter,
     sunSignFilter,
     stateFilter,
+    selectedTagFilters,
+    tagFilterMode,
     pageSize
   ]);
 
@@ -525,28 +933,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     }
   };
 
-  // Ação do botão "Remover do Grupo" quando o plano está vencido/cancelado (status Renovar)
-  const handleRemoveFromPatotaGroup = async (contact: CRMContactDetail) => {
-    const confirmed = window.confirm(
-      `Confirmar remoção de "${contact.fullName}" do grupo VIP da Patota Astral?\n\nO cadastro ficará marcado como cancelado/removido até a renovação.`
-    );
-    if (!confirmed) return;
-
-    try {
-      const updated: CRMContactDetail = {
-        ...contact,
-        patotaStatus: 'Inativo',
-        patotaWhatsAppStatus: 'Removido'
-      };
-      await saveCRMContactDetail(updated);
-      setContacts((prev) => prev.map((c) => (c.id === contact.id ? updated : c)));
-      setNotification({
-        type: 'success',
-        text: `"${contact.nome}" marcada(o) como removida(o) do Grupo VIP da Patota.`
-      });
-    } catch {
-      setNotification({ type: 'error', text: 'Erro ao registrar remoção do grupo.' });
-    }
+  // Ação do botão "Remover do Grupo" na Patota (usa modal com confirmação segura, nunca exclui do CRM Geral)
+  const handleRemoveFromPatotaGroup = (contact: CRMContactDetail) => {
+    setGroupRemovalTarget({ contact, group: 'patota' });
   };
 
   // Disparo do Link Oficial da Patota no WhatsApp com marcação automática de Habilitado
@@ -558,10 +947,14 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     }
 
     const groupInviteUrl = 'https://chat.whatsapp.com/invite/patota-astral-casa6-oficial';
-    const phoneWithCountry = cleanDigits.startsWith('55') ? cleanDigits : `55${cleanDigits}`;
-    const greeting = `Olá, ${contact.apelido || contact.nome}! ✨\n\nQue alegria ter você com a gente na Patota Astral da Casa 6!\n\nSegue o seu link oficial e exclusivo para você acessar o nosso grupo VIP no WhatsApp:\n👉 ${groupInviteUrl}\n\nQualquer dúvida, conte sempre comigo! Um abraço cósmico com muito carinho da Bianca Tófoli.`;
+    const phoneWithCountry = resolveNormalizedWhatsAppPhone([contact.whatsapp, contact.telefone], contact.ddd);
+    if (!phoneWithCountry) {
+      alert('Número de WhatsApp não informado para este cadastro.');
+      return;
+    }
+    const greeting = `Olá, ${contact.apelido || contact.nome}! ✨\n\nQue alegria ter você com a gente na Patota Astral da Casa 6!\n\nSegue o seu link oficial e exclusivo para você acessar o nosso grupo VIP no WhatsApp:\n👉 ${groupInviteUrl}\n\nQualquer dúvida, conte sempre comigo! Um abraço com muito carinho da Bianca Tófoli 💛`;
 
-    window.open(`https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(greeting)}`, '_blank');
+    openDirectWhatsAppWindow(phoneWithCountry, greeting);
 
     // Marca automaticamente como Habilitado
     try {
@@ -665,7 +1058,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         c.meioDoCeu
       ]);
     } else {
-      // Aba Geral: Apenas Sol, Lua e Ascendente conforme solicitado!
+      // Aba Geral: Sol, Lua, Ascendente + Tags (Bússolas, Mapas e Produtos)
       headers = [
         'Cadastro',
         'Nome',
@@ -681,7 +1074,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         'UF',
         'Sol',
         'Lua',
-        'Ascendente'
+        'Ascendente',
+        'Tags (Bússolas / Mapas / Produtos)'
       ];
       rows = sortedContacts.map((c) => [
         c.cadastro,
@@ -698,7 +1092,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         c.uf,
         c.sol,
         c.lua,
-        c.ascendente
+        c.ascendente,
+        (contactTagsMap.get(c.id) || []).map((t) => t.label).join(' | ')
       ]);
     }
 
@@ -725,16 +1120,15 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
   };
 
   const handleOpenWhatsApp = (whatsapp: string, apelidoOrNome: string, customGreeting?: string) => {
-    const cleanDigits = whatsapp.replace(/\D/g, '');
-    if (!cleanDigits) {
+    const phoneWithCountry = resolveNormalizedWhatsAppPhone([whatsapp]);
+    if (!phoneWithCountry) {
       alert('Número de WhatsApp não informado para este cadastro.');
       return;
     }
-    const phoneWithCountry = cleanDigits.startsWith('55') ? cleanDigits : `55${cleanDigits}`;
     const greeting =
       customGreeting ||
-      `Olá, ${apelidoOrNome || 'querida(o)'}! Aqui é a Bianca Tófoli da Casa 6. Tudo bem com você?`;
-    window.open(`https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(greeting)}`, '_blank');
+      `Olá, ${apelidoOrNome || 'querida(o)'}! ✨ Aqui é a Bianca Tófoli da Casa 6. Tudo bem com você?`;
+    openDirectWhatsAppWindow(phoneWithCountry, greeting);
   };
 
   const handleOpenNewModal = () => {
@@ -821,17 +1215,30 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     }
   };
 
-  const handleDeleteContact = async (id: string, name: string) => {
-    if (!window.confirm(`Deseja realmente excluir o cadastro de "${name}" do CRM?`)) return;
+  const handleDeleteContact = (id: string, name: string) => {
+    // Regra de segurança: exclusão definitiva permitida APENAS na guia principal CRM Geral
+    if (activeSubTab !== 'geral' || patotaOnly) return;
+    setDeleteConfirmTarget({ id, name });
+  };
+
+  const handleConfirmDeleteContact = async () => {
+    if (!deleteConfirmTarget || activeSubTab !== 'geral' || patotaOnly) return;
+    setIsDeletingContact(true);
     try {
-      await deleteCRMContactDetail(id);
-      setNotification({ type: 'success', text: `Contato "${name}" removido do CRM.` });
-      if (selectedContact && selectedContact.id === id) {
+      await deleteCRMContactDetail(deleteConfirmTarget.id);
+      setNotification({
+        type: 'success',
+        text: `Contato "${deleteConfirmTarget.name}" excluído do CRM (uma cópia foi arquivada em "Recuperar Excluídos").`
+      });
+      if (selectedContact && selectedContact.id === deleteConfirmTarget.id) {
         setSelectedContact(null);
       }
+      setDeleteConfirmTarget(null);
       await loadContacts();
     } catch {
       setNotification({ type: 'error', text: 'Erro ao remover contato.' });
+    } finally {
+      setIsDeletingContact(false);
     }
   };
 
@@ -879,6 +1286,25 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {/* Recuperar Contatos Excluídos (CRM Geral) */}
+          {!patotaOnly && (
+            <button
+              onClick={handleOpenRecoveryModal}
+              title="Verificar e restaurar contatos excluídos do CRM"
+              className={`py-2.5 px-4 rounded-xl border font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-all cursor-pointer ${
+                recoverableContacts.length > 0
+                  ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900'
+                  : 'bg-white hover:bg-[#FAF8F5] border-[#DCD6CC] text-[#554F70]'
+              }`}
+            >
+              <RotateCcw className="h-4 w-4 text-[#D99426]" />
+              <span>
+                Recuperar Excluídos
+                {recoverableContacts.length > 0 ? ` (${recoverableContacts.length})` : ''}
+              </span>
+            </button>
+          )}
+
           {/* Sincronização em Massa com Firestore (Oculto para acesso restrito Patota) */}
           {!patotaOnly && (
             <button
@@ -1079,7 +1505,13 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       </div>
 
       {activeSubTab === 'aniversariantes' ? (
-        <CRMBirthdaysTab contacts={contacts} onOpenNatalMapForContact={onOpenNatalMapForContact} />
+        <CRMBirthdaysTab
+          contacts={contacts}
+          onOpenNatalMapForContact={onOpenNatalMapForContact}
+          onContactUpdated={(updated) => {
+            setContacts((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+          }}
+        />
       ) : (
       <>
 
@@ -1333,6 +1765,140 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Barra de Filtro por Tags (Bússolas Geradas, Mapas Natais e Produtos Contratados) — CRM Geral */}
+        {activeSubTab === 'geral' && (
+          <div className="pt-3 border-t border-[#EFECE6] flex flex-col gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 text-[#22205A] font-bold text-[11px] uppercase tracking-wider">
+                <Tag className="h-3.5 w-3.5 text-[#D99426]" />
+                <span>Filtrar por Tags:</span>
+              </div>
+
+              <select
+                value=""
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val && !selectedTagFilters.includes(val)) {
+                    setSelectedTagFilters((prev) => [...prev, val]);
+                  }
+                }}
+                className="bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#D99426] rounded-lg px-3 py-1.5 text-[#22205A] text-xs font-medium focus:outline-none min-w-[230px]"
+              >
+                <option value="">
+                  {availableTags.length > 0
+                    ? `+ Adicionar tag ao filtro (${availableTags.length} disponíveis)`
+                    : 'Nenhuma tag registrada ainda'}
+                </option>
+                {availableTags.some((t) => t.category === 'bussola') && (
+                  <optgroup label="Bússolas Geradas">
+                    {availableTags
+                      .filter((t) => t.category === 'bussola' && !selectedTagFilters.includes(t.label))
+                      .map((t) => (
+                        <option key={`opt-b-${t.label}`} value={t.label}>
+                          {t.label} ({t.count})
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
+                {availableTags.some((t) => t.category === 'mapa') && (
+                  <optgroup label="Mapas Natais">
+                    {availableTags
+                      .filter((t) => t.category === 'mapa' && !selectedTagFilters.includes(t.label))
+                      .map((t) => (
+                        <option key={`opt-m-${t.label}`} value={t.label}>
+                          {t.label} ({t.count})
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
+                {availableTags.some((t) => t.category === 'produto') && (
+                  <optgroup label="Produtos Contratados">
+                    {availableTags
+                      .filter((t) => t.category === 'produto' && !selectedTagFilters.includes(t.label))
+                      .map((t) => (
+                        <option key={`opt-p-${t.label}`} value={t.label}>
+                          {t.label} ({t.count})
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
+                {availableTags.some((t) => t.category === 'manual') && (
+                  <optgroup label="Outras Tags">
+                    {availableTags
+                      .filter((t) => t.category === 'manual' && !selectedTagFilters.includes(t.label))
+                      .map((t) => (
+                        <option key={`opt-u-${t.label}`} value={t.label}>
+                          {t.label} ({t.count})
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
+              </select>
+
+              {selectedTagFilters.length > 1 && (
+                <div className="inline-flex items-center rounded-lg border border-[#DCD6CC] bg-[#FAF8F5] p-0.5 text-[11px] font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setTagFilterMode('all')}
+                    className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                      tagFilterMode === 'all' ? 'bg-[#22205A] text-[#F0B55E]' : 'text-[#68638C] hover:text-[#22205A]'
+                    }`}
+                    title="Mostrar apenas pessoas que possuem TODAS as tags selecionadas"
+                  >
+                    Todas (E)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTagFilterMode('any')}
+                    className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                      tagFilterMode === 'any' ? 'bg-[#22205A] text-[#F0B55E]' : 'text-[#68638C] hover:text-[#22205A]'
+                    }`}
+                    title="Mostrar pessoas que possuem QUALQUER uma das tags selecionadas"
+                  >
+                    Qualquer (OU)
+                  </button>
+                </div>
+              )}
+
+              {selectedTagFilters.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTagFilters([])}
+                  className="text-[11px] font-bold text-rose-700 hover:text-rose-900 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                >
+                  Limpar tags ({selectedTagFilters.length})
+                </button>
+              )}
+
+              <span className="text-[11px] text-[#8C87A3] ml-auto">
+                Dica: clique em qualquer tag na planilha para filtrar na hora.
+              </span>
+            </div>
+
+            {selectedTagFilters.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedTagFilters.map((tagLabel) => (
+                  <span
+                    key={`active-tag-${tagLabel}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#22205A] text-[#FAF8F5] text-[11px] font-bold shadow-xs"
+                  >
+                    <Tag className="h-3 w-3 text-[#F0B55E]" />
+                    <span>{tagLabel}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleTagFilter(tagLabel)}
+                      title={`Remover filtro "${tagLabel}"`}
+                      className="text-[#F0B55E] hover:text-white cursor-pointer"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* PLANILHA EXCEL ADAPTATIVA CONFORME A SUB-ABA ATIVA */}
@@ -1494,6 +2060,13 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       <div className="flex items-center justify-between">
                         <span>Ascendente (ASC)</span>
                         {sortColumn === 'ascendente' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
+                      </div>
+                    </th>
+
+                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-[#FAF6EE] whitespace-nowrap min-w-[270px]">
+                      <div className="flex items-center gap-1.5 text-[#22205A]">
+                        <Tag className="h-3.5 w-3.5 text-[#D99426]" />
+                        <span>Tags (Bússolas · Mapas · Produtos)</span>
                       </div>
                     </th>
                   </>
@@ -1836,6 +2409,53 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                             '—'
                           )}
                         </td>
+
+                        {/* Coluna Tags (Bússolas Geradas, Mapas Natais e Produtos Contratados) */}
+                        <td className="py-2 px-3 border-r border-[#EAE5DC] max-w-[340px]">
+                          {(() => {
+                            const cTags = contactTagsMap.get(contact.id) || [];
+                            if (cTags.length === 0) {
+                              return <span className="text-[#8C87A3]">—</span>;
+                            }
+                            return (
+                              <div className="flex flex-wrap gap-1">
+                                {cTags.map((tag) => {
+                                  const isSelected = selectedTagFilters.includes(tag.label);
+                                  const colorClass =
+                                    tag.category === 'bussola'
+                                      ? 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
+                                      : tag.category === 'mapa'
+                                      ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                                      : tag.category === 'produto'
+                                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                                      : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+                                  return (
+                                    <button
+                                      key={`${contact.id}-tag-${tag.label}`}
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleToggleTagFilter(tag.label);
+                                      }}
+                                      title={
+                                        isSelected
+                                          ? `Clique para remover "${tag.label}" do filtro`
+                                          : `Clique para filtrar pessoas com "${tag.label}"`
+                                      }
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border whitespace-nowrap transition-all cursor-pointer ${
+                                        isSelected
+                                          ? 'bg-[#22205A] text-[#F0B55E] border-[#22205A] ring-1 ring-[#F0B55E]'
+                                          : colorClass
+                                      }`}
+                                    >
+                                      <span>{tag.label}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })()}
+                        </td>
                       </>
                     )}
 
@@ -2080,15 +2700,23 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                           )
                         )}
 
-                        {/* Botão compacto para Remover da tag/lista Patota (nas abas Patota e Bússola) */}
-                        {(activeSubTab === 'patota' || activeSubTab === 'bussola') && (
+                        {/* Nas guias de grupo (Patota, Bússola, Mapas): APENAS remover do grupo (NUNCA excluir do CRM!) */}
+                        {((activeSubTab === 'patota' && patotaSub.groupAccessState !== 'renovar') ||
+                          activeSubTab === 'bussola' ||
+                          activeSubTab === 'mapas') && (
                           <button
                             type="button"
-                            onClick={() => handleTogglePatotaTag(contact)}
-                            title="Remover pessoa da tag/lista da Patota (mantém o cadastro salvo no CRM Geral)"
-                            className="p-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer transition-colors"
+                            onClick={() =>
+                              setGroupRemovalTarget({
+                                contact,
+                                group: activeSubTab
+                              })
+                            }
+                            title="Remover essa pessoa apenas deste grupo (mantém o cadastro salvo no CRM Geral)"
+                            className="flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap"
                           >
                             <UserMinus className="h-3.5 w-3.5" />
+                            <span>Remover do grupo</span>
                           </button>
                         )}
 
@@ -2141,13 +2769,16 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
 
-                        <button
-                          onClick={() => handleDeleteContact(contact.id, contact.fullName)}
-                          title="Excluir Cadastro"
-                          className="p-1 text-red-500 hover:text-red-700 rounded hover:bg-white"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {/* Excluir definitivamente: PERMITIDO SOMENTE NA GUIA PRINCIPAL (CRM GERAL) */}
+                        {activeSubTab === 'geral' && !patotaOnly && (
+                          <button
+                            onClick={() => handleDeleteContact(contact.id, contact.fullName)}
+                            title="Excluir Cadastro do CRM Geral"
+                            className="p-1 text-red-500 hover:text-red-700 rounded hover:bg-white cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -2432,6 +3063,45 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
             </button>
           </div>
 
+          {/* Tags de Bússolas, Mapas Natais e Produtos Contratados */}
+          {(() => {
+            const drawerTags = contactTagsMap.get(selectedContact.id) || [];
+            return (
+              <div className="bg-[#FAF8F5] p-4 rounded-xl border border-[#EAE5DC] space-y-2 text-xs">
+                <h4 className="font-bold text-[#22205A] uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                  <Tag className="h-3.5 w-3.5 text-[#D99426]" />
+                  <span>Tags (Bússolas · Mapas · Produtos)</span>
+                </h4>
+                {drawerTags.length === 0 ? (
+                  <p className="text-[#8C87A3] text-[11px]">
+                    Nenhuma Bússola, Mapa Natal ou produto registrado ainda para este cadastro.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {drawerTags.map((tag) => {
+                      const colorClass =
+                        tag.category === 'bussola'
+                          ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                          : tag.category === 'mapa'
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : tag.category === 'produto'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-slate-100 text-slate-700 border-slate-200';
+                      return (
+                        <span
+                          key={`drawer-tag-${tag.label}`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border ${colorClass}`}
+                        >
+                          {tag.label}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* Dados Natais & Astrologia */}
           <div className="bg-[#FAF8F5] p-4 rounded-xl border border-[#EAE5DC] space-y-3 text-xs">
             <div className="flex items-center justify-between border-b border-[#EAE5DC] pb-2">
@@ -2552,16 +3222,26 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
           <div className="pt-3 border-t border-[#F0EBE1] flex gap-2">
             <button
               onClick={() => handleEditContact(selectedContact)}
-              className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#DCD6CC] text-[#22205A] font-bold text-xs uppercase"
+              className="flex-1 py-2.5 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#DCD6CC] text-[#22205A] font-bold text-xs uppercase cursor-pointer"
             >
               Editar Dados
             </button>
-            <button
-              onClick={() => handleDeleteContact(selectedContact.id, selectedContact.fullName)}
-              className="py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs uppercase"
-            >
-              Excluir
-            </button>
+            {activeSubTab === 'geral' && !patotaOnly ? (
+              <button
+                onClick={() => handleDeleteContact(selectedContact.id, selectedContact.fullName)}
+                className="py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs uppercase cursor-pointer"
+              >
+                Excluir
+              </button>
+            ) : (activeSubTab === 'patota' || activeSubTab === 'bussola' || activeSubTab === 'mapas') ? (
+              <button
+                onClick={() => setGroupRemovalTarget({ contact: selectedContact, group: activeSubTab })}
+                className="py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer"
+              >
+                <UserMinus className="h-3.5 w-3.5" />
+                <span>Remover do grupo</span>
+              </button>
+            ) : null}
           </div>
         </div>
       )}
@@ -2839,6 +3519,245 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE CONFIRMAÇÃO: REMOVER DO GRUPO (NUNCA EXCLUI DO CRM GERAL) */}
+      {groupRemovalTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-rose-50 text-rose-600 shrink-0">
+                <UserMinus className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-heading text-base font-black text-[#22205A]">
+                  Realmente deseja remover essa pessoa desse grupo?
+                </h3>
+                <p className="text-xs text-[#68638C] leading-relaxed">
+                  <strong>{groupRemovalTarget.contact.fullName}</strong> será removida(o) apenas da guia{' '}
+                  <strong>
+                    {groupRemovalTarget.group === 'patota'
+                      ? 'Patota'
+                      : groupRemovalTarget.group === 'bussola'
+                      ? 'Bússola'
+                      : 'Mapa Astral'}
+                  </strong>
+                  . O cadastro completo continuará salvo normalmente no <strong>CRM Geral</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#F0EBE1]">
+              <button
+                type="button"
+                disabled={isProcessingGroupRemoval}
+                onClick={() => setGroupRemovalTarget(null)}
+                className="px-4 py-2 rounded-xl border border-[#DCD6CC] bg-white hover:bg-[#FAF8F5] text-xs font-bold text-[#554F70] cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isProcessingGroupRemoval}
+                onClick={handleConfirmGroupRemoval}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isProcessingGroupRemoval ? 'Removendo...' : 'Sim, remover do grupo'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE CONFIRMAÇÃO: EXCLUSÃO DEFINITIVA (SOMENTE CRM GERAL) */}
+      {deleteConfirmTarget && activeSubTab === 'geral' && !patotaOnly && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-red-50 text-red-600 shrink-0">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-heading text-base font-black text-[#22205A]">
+                  Excluir cadastro do CRM Geral?
+                </h3>
+                <p className="text-xs text-[#68638C] leading-relaxed">
+                  Deseja excluir <strong>{deleteConfirmTarget.name}</strong> da base principal do CRM? Uma cópia de
+                  segurança ficará disponível em <strong>Recuperar Excluídos</strong> caso precise restaurar depois.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#F0EBE1]">
+              <button
+                type="button"
+                disabled={isDeletingContact}
+                onClick={() => setDeleteConfirmTarget(null)}
+                className="px-4 py-2 rounded-xl border border-[#DCD6CC] bg-white hover:bg-[#FAF8F5] text-xs font-bold text-[#554F70] cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingContact}
+                onClick={handleConfirmDeleteContact}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isDeletingContact ? 'Excluindo...' : 'Sim, excluir cadastro'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: RECUPERAR CONTATOS EXCLUÍDOS */}
+      {isRecoveryModalOpen && !patotaOnly && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white border border-[#E5E0D8] rounded-2xl w-full max-w-2xl p-6 space-y-4 shadow-2xl max-h-[88vh] flex flex-col">
+            <div className="flex items-center justify-between border-b border-[#F0EBE1] pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-amber-50 text-[#D99426]">
+                  <RotateCcw className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-heading text-lg font-black text-[#22205A]">
+                    Recuperar Contatos Excluídos ({recoverableContacts.length})
+                  </h3>
+                  <p className="text-xs text-[#68638C]">
+                    Compara o CRM atual com a lixeira recente e com a base original cadastrada.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRecoveryModalOpen(false)}
+                className="text-[#68638C] hover:text-[#22205A] text-lg font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {recoverableContacts.length === 0 ? (
+              <div className="py-10 text-center space-y-2">
+                <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
+                <p className="text-sm font-bold text-[#22205A]">
+                  Nenhum contato ausente encontrado na lixeira ou na base original!
+                </p>
+                <p className="text-xs text-[#68638C] max-w-md mx-auto">
+                  Todos os registros da base oficial estão ativos no CRM. A partir de agora, qualquer exclusão futura
+                  também fica salva automaticamente aqui para restauração em 1 clique.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between text-xs bg-[#FAF8F5] border border-[#E5E0D8] rounded-xl px-3.5 py-2.5">
+                  <span className="text-[#554F70] font-semibold">
+                    {selectedRecoverIds.length} de {recoverableContacts.length} selecionado(s) para restaurar
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (selectedRecoverIds.length === recoverableContacts.length) {
+                        setSelectedRecoverIds([]);
+                      } else {
+                        setSelectedRecoverIds(recoverableContacts.map((r) => r.contact.id));
+                      }
+                    }}
+                    className="text-[#22205A] font-bold underline cursor-pointer"
+                  >
+                    {selectedRecoverIds.length === recoverableContacts.length ? 'Desmarcar todos' : 'Selecionar todos'}
+                  </button>
+                </div>
+
+                <div className="overflow-y-auto flex-1 divide-y divide-[#F0EBE1] border border-[#E5E0D8] rounded-xl">
+                  {recoverableContacts.map(({ contact, source, deletedAt }) => {
+                    const checked = selectedRecoverIds.includes(contact.id);
+                    return (
+                      <div
+                        key={contact.id}
+                        className="p-3.5 flex items-center justify-between gap-3 hover:bg-[#FAF8F5] transition-colors"
+                      >
+                        <label className="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedRecoverIds((prev) => Array.from(new Set([...prev, contact.id])));
+                              } else {
+                                setSelectedRecoverIds((prev) => prev.filter((id) => id !== contact.id));
+                              }
+                            }}
+                            className="mt-1 accent-[#22205A]"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-xs text-[#22205A] truncate">{contact.fullName}</span>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                  source === 'lixeira'
+                                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                }`}
+                              >
+                                {source === 'lixeira'
+                                  ? 'Excluído recentemente'
+                                  : source === 'base_original'
+                                  ? 'Base original CRM'
+                                  : source === 'bussolas'
+                                  ? 'Registro de Bússola'
+                                  : source === 'mapas'
+                                  ? 'Registro de Mapa Natal'
+                                  : 'Registro de Pedido'}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-[#68638C] mt-0.5 truncate">
+                              {contact.email || 'Sem e-mail'} · {contact.whatsapp || 'Sem WhatsApp'}
+                              {contact.sol ? ` · Sol em ${contact.sol}` : ''}
+                              {deletedAt ? ` · Excluído em ${new Date(deletedAt).toLocaleDateString('pt-BR')}` : ''}
+                            </div>
+                          </div>
+                        </label>
+                        <button
+                          type="button"
+                          disabled={isRestoringContacts}
+                          onClick={() => handleRestoreContacts([contact.id])}
+                          className="px-3 py-1.5 rounded-lg bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-50"
+                        >
+                          Restaurar
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F0EBE1]">
+                  <button
+                    type="button"
+                    disabled={isRestoringContacts}
+                    onClick={() => setIsRecoveryModalOpen(false)}
+                    className="px-4 py-2.5 rounded-xl border border-[#DCD6CC] bg-white hover:bg-[#FAF8F5] text-xs font-bold text-[#554F70] cursor-pointer"
+                  >
+                    Fechar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isRestoringContacts || selectedRecoverIds.length === 0}
+                    onClick={() => handleRestoreContacts()}
+                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>
+                      {isRestoringContacts
+                        ? 'Restaurando...'
+                        : `Restaurar Selecionados (${selectedRecoverIds.length})`}
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

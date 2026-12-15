@@ -432,6 +432,35 @@ export async function getOrdersByService(
   );
 }
 
+/**
+ * Lista todos os pedidos contratados (todos os serviços/produtos) para exibição de tags no CRM Geral
+ */
+export async function getAllOrders(): Promise<OrderRecord[]> {
+  const combinedMap = new Map<string, OrderRecord>();
+
+  if (isFirebaseReady && db) {
+    try {
+      const snapshot = await getDocs(collection(db, 'orders'));
+      snapshot.docs.forEach((d) => {
+        const ord = d.data() as OrderRecord;
+        combinedMap.set(ord.id || d.id, { ...ord, id: ord.id || d.id });
+      });
+    } catch (err) {
+      console.warn('[Orders] Erro ao consultar todos os pedidos no Firestore, usando cache local:', err);
+    }
+  }
+
+  getLocalOrders().forEach((ord) => {
+    if (!combinedMap.has(ord.id)) {
+      combinedMap.set(ord.id, ord);
+    }
+  });
+
+  return Array.from(combinedMap.values()).sort(
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
+}
+
 function getLocalOrders(): OrderRecord[] {
   if (typeof window === 'undefined') return [];
   try {

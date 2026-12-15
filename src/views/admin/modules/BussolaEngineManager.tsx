@@ -52,6 +52,7 @@ import {
   generateBussolaBatch,
   generateBussolaContentForClient,
   validateBussolaItem,
+  generateBussolaPdfFile,
   downloadBussolaPDF,
   sendBussolaViaWhatsApp,
   sendBussolaPdfViaWhatsApp,
@@ -433,22 +434,43 @@ export const BussolaEngineManager: React.FC = () => {
 
           const withEmail = batchItems.filter((it) => it.email && it.email.includes('@'));
           if (withEmail.length > 0) {
-            const dispatchRes = await enqueueAndDispatchEmails(
-              withEmail.map((it) => ({
-                templateId: 'entrega_bussola',
-                to: it.email!,
-                recipientName: it.nomeCliente,
-                variables: {
-                  nome: it.apelidoCliente || it.nomeCliente,
-                  servico: tipoLabel,
-                  competencia: it.competencia,
-                  link: 'https://casa6.com.br/membros'
-                },
-                extraHighlightHtml: buildBussolaEmailHighlightHtml(it),
-                metadata: { bussolaId: it.id, competencia: it.competencia, tipo: it.tipo }
-              })),
-              { isBulk: true, settingsOverride: emailSettings }
+            const payloads = await Promise.all(
+              withEmail.map(async (it) => {
+                let attachments: Array<{ filename: string; contentBase64: string; contentType?: string }> | undefined;
+                try {
+                  const matchedContact = contacts.find((c) => c.id === it.clienteId);
+                  const pdf = await generateBussolaPdfFile(it, matchedContact);
+                  attachments = [
+                    {
+                      filename: pdf.fileName,
+                      contentBase64: pdf.base64,
+                      contentType: 'application/pdf'
+                    }
+                  ];
+                } catch (pdfErr) {
+                  console.warn('[BussolaEngineManager] Falha ao gerar PDF Mobile para anexo em lote:', pdfErr);
+                }
+                return {
+                  templateId: 'entrega_bussola' as const,
+                  to: it.email!,
+                  recipientName: it.nomeCliente,
+                  variables: {
+                    nome: it.apelidoCliente || it.nomeCliente,
+                    servico: tipoLabel,
+                    competencia: it.competencia,
+                    link: 'https://casa6.com.br/membros'
+                  },
+                  extraHighlightHtml: buildBussolaEmailHighlightHtml(it),
+                  attachments,
+                  metadata: { bussolaId: it.id, competencia: it.competencia, tipo: it.tipo }
+                };
+              })
             );
+
+            const dispatchRes = await enqueueAndDispatchEmails(payloads, {
+              isBulk: true,
+              settingsOverride: emailSettings
+            });
 
             if (dispatchRes.sentNow > 0) {
               const todayBr = new Date().toLocaleDateString('pt-BR');
@@ -573,12 +595,14 @@ export const BussolaEngineManager: React.FC = () => {
   };
 
   const handleSendEmail = async (item: BussolaItem) => {
+    const matched = findContactForItem(item);
     try {
       const emailSettings = await getEmailAutomationSettings();
       const creds = resolveActiveSmtpCredentials(emailSettings, false);
 
       if (creds.isConfigured && item.email && item.email.includes('@')) {
         const tipoLabel = getBussolaTypeLabel(item.tipo);
+        const pdf = await generateBussolaPdfFile(item, matched);
 
         const res = await enqueueAndDispatchEmails(
           [
@@ -593,6 +617,13 @@ export const BussolaEngineManager: React.FC = () => {
                 link: 'https://casa6.com.br/membros'
               },
               extraHighlightHtml: buildBussolaEmailHighlightHtml(item),
+              attachments: [
+                {
+                  filename: pdf.fileName,
+                  contentBase64: pdf.base64,
+                  contentType: 'application/pdf'
+                }
+              ],
               metadata: { bussolaId: item.id, competencia: item.competencia, tipo: item.tipo }
             }
           ],
@@ -607,7 +638,7 @@ export const BussolaEngineManager: React.FC = () => {
           setAllBussolaItems(getBussolaItemsList());
           setNotification({
             type: 'success',
-            text: `Bússola enviada automaticamente via ${creds.user} para ${item.email} (${res.usedToday}/${res.dailyLimit} hoje).`
+            text: `Bússola enviada com PDF Mobile (${pdf.fileName}) anexado via ${creds.user} para ${item.email} (${res.usedToday}/${res.dailyLimit} hoje).`
           });
           return;
         }
@@ -623,8 +654,12 @@ export const BussolaEngineManager: React.FC = () => {
       console.warn('[BussolaEngineManager] Fallback mailto para envio de e-mail:', err);
     }
 
-    sendBussolaViaEmail(item);
+    await sendBussolaViaEmail(item, matched);
     setAllBussolaItems(getBussolaItemsList());
+    setNotification({
+      type: 'success',
+      text: `PDF Mobile baixado e janela de e-mail aberta para ${item.nomeCliente}. Basta anexar o PDF baixado.`
+    });
   };
 
   return (

@@ -149,7 +149,7 @@ export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
     id: 'tmpl_entrega_bussola',
     title: 'Entrega da Bússola em PDF',
     category: 'bussola',
-    content: 'Olá, {nome}! 🧭 Sua {bussola_tipo} calculada com base no seu mapa de nascimento já está pronta e disponível.\n\nSegue em anexo o seu PDF completo com todas as diretrizes dos trânsitos para o seu momento.\n\nVocê também já pode acessar na Área de Membros da Casa 6! Um abraço carinhoso, Bianca.',
+    content: 'Olá, {nome}! ✨ Sua {bussola_tipo} calculada com base no seu mapa de nascimento já está pronta e disponível.\n\nSegue em anexo o seu PDF completo com todas as diretrizes dos trânsitos para o seu momento.\n\nVocê também já pode acessar na Área de Membros da Casa 6! Um abraço carinhoso, Bianca 💛',
     variables: ['{nome}', '{bussola_tipo}']
   },
   {
