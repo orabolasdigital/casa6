@@ -2262,7 +2262,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                 )}
 
                 {/* ============================================================ */}
-                {/* COLUNAS DA ABA 3: BÚSSOLA & ABA 4: MAPAS ASTRAIS              */}
+                {/* COLUNAS DA ABA 3: BÚSSOLA & ABA 4: MAPA NATAL                 */}
                 {/* ============================================================ */}
                 {(activeSubTab === 'bussola' || activeSubTab === 'mapas') && (
                   <>
@@ -2306,6 +2306,17 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       </div>
                     </th>
 
+                    {activeSubTab === 'bussola' && (
+                      <th className="py-3 px-3 border-r border-[#EAE5DC] bg-indigo-50/50 whitespace-nowrap min-w-[170px]">
+                        <div className="flex items-center gap-1.5 text-[#22205A]">
+                          <Compass className="h-3.5 w-3.5 text-indigo-600" />
+                          <span>Bússola</span>
+                        </div>
+                      </th>
+                    )}
+
+                    {activeSubTab === 'mapas' && (
+                      <>
                     <th onClick={() => toggleSort('sol')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[110px]">
                       <div className="flex items-center justify-between">
                         <span>Sol ☉</span>
@@ -2368,6 +2379,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                         {sortColumn === 'meioDoCeu' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
+                      </>
+                    )}
                   </>
                 )}
 
@@ -2730,6 +2743,59 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                           {contact.uf || '—'}
                         </td>
 
+                        {activeSubTab === 'bussola' && (
+                          <td className="py-2 px-2.5 border-r border-[#EAE5DC] bg-indigo-50/20">
+                            {(() => {
+                              const types = new Set<string>();
+                              const allCTags = contactTagsMap.get(contact.id) || [];
+                              allCTags.forEach((t) => {
+                                const low = t.label.toLowerCase();
+                                if (low.includes('pessoal')) types.add('Pessoal');
+                                if (low.includes('amorosa')) types.add('Amorosa');
+                                if (low.includes('profissional')) types.add('Profissional');
+                                if (low.includes('reconex')) types.add('Reconexão');
+                              });
+                              if (contact.bussolaBriefings?.pessoal) types.add('Pessoal');
+                              if (contact.bussolaBriefings?.amorosa) types.add('Amorosa');
+                              if (contact.bussolaBriefings?.profissional) types.add('Profissional');
+                              if (contact.bussolaBriefings?.reconexao) types.add('Reconexão');
+                              // Patota com assinatura anual ganha Bússola Pessoal automaticamente
+                              if (
+                                contact.patotaStatus === 'Ativo' &&
+                                (String(contact.patotaAssinatura || '').toLowerCase().includes('anual') ||
+                                  patotaSub.planLabel.toLowerCase().includes('anual'))
+                              ) {
+                                types.add('Pessoal');
+                              }
+                              if (types.size === 0) types.add('Pessoal');
+
+                              const badgeStyle: Record<string, string> = {
+                                Pessoal: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+                                Amorosa: 'bg-rose-50 text-rose-800 border-rose-200',
+                                Profissional: 'bg-amber-50 text-amber-900 border-amber-200',
+                                Reconexão: 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              };
+
+                              return (
+                                <div className="flex flex-wrap gap-1">
+                                  {Array.from(types).map((tp) => (
+                                    <span
+                                      key={tp}
+                                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] leading-tight font-bold border whitespace-nowrap ${
+                                        badgeStyle[tp] || 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                                      }`}
+                                    >
+                                      {tp}
+                                    </span>
+                                  ))}
+                                </div>
+                              );
+                            })()}
+                          </td>
+                        )}
+
+                        {activeSubTab === 'mapas' && (
+                          <>
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC]">
                           {contact.sol ? (
                             <span className="font-semibold text-[#22205A] flex items-center gap-1">
@@ -2769,6 +2835,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC]">{contact.jupiter || '—'}</td>
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC]">{contact.saturno || '—'}</td>
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC]">{contact.meioDoCeu || '—'}</td>
+                          </>
+                        )}
                       </>
                     )}
 
@@ -2832,12 +2900,12 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     {/* Coluna Fixa: Ações (Limpa e objetiva) */}
                     <td className="py-2.5 px-3 text-right sticky right-0 bg-[#FAF8F5] group-hover:bg-[#F5F2EB] z-10 shadow-xs">
                       <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                        {/* Se estiver em Mapa Natal ou Bússola: Botão compacto para abrir Mandala */}
-                        {(activeSubTab === 'mapas' || activeSubTab === 'bussola') && contact.dataNascimento && (
+                        {/* Se estiver em Mapa Natal: Botão compacto para abrir Mandala (removido da aba Bússola) */}
+                        {activeSubTab === 'mapas' && contact.dataNascimento && (
                           <button
                             onClick={() => setMandalaContact(contact)}
                             title="Visualizar Mandala Astrológica Oficial (Astro.com)"
-                            className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] shadow-xs"
+                            className="!min-h-0 flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] leading-tight font-bold cursor-pointer transition-all bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] shadow-xs whitespace-nowrap"
                           >
                             <Compass className="h-3 w-3 text-[#F0B55E]" />
                             <span>Ver Mapa</span>
