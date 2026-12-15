@@ -14,6 +14,8 @@
  * - Textos interpretativos profundos no padrão Astrodienst e Casa 6
  */
 
+import * as Astronomy from 'astronomy-engine';
+
 export const ASTRO_SIGNS = [
   'Áries', 'Touro', 'Gêmeos', 'Câncer',
   'Leão', 'Virgem', 'Libra', 'Escorpião',
@@ -490,15 +492,57 @@ export function getCoordinatesForCity(city = '', state = 'SP'): { lat: number; l
   return defaultStateCoord;
 }
 
+// Tabela oficial dos decretos de Horário de Verão no Brasil (1985–2019)
+// Cada entrada: [anoInicio, mesInicio, diaInicio, anoFim, mesFim, diaFim]
+const BRAZIL_DST_PERIODS: Array<[number, number, number, number, number, number]> = [
+  [1985, 11, 2, 1986, 3, 15],
+  [1986, 10, 25, 1987, 2, 14],
+  [1987, 10, 25, 1988, 2, 7],
+  [1988, 10, 16, 1989, 1, 29],
+  [1989, 10, 15, 1990, 2, 11],
+  [1990, 10, 21, 1991, 2, 17],
+  [1991, 10, 20, 1992, 2, 9],
+  [1992, 10, 25, 1993, 1, 31],
+  [1993, 10, 17, 1994, 2, 20],
+  [1994, 10, 16, 1995, 2, 19],
+  [1995, 10, 15, 1996, 2, 11],
+  [1996, 10, 6, 1997, 2, 16],
+  [1997, 10, 6, 1998, 3, 1],
+  [1998, 10, 11, 1999, 2, 21],
+  [1999, 10, 3, 2000, 2, 27],
+  [2000, 10, 8, 2001, 2, 18],
+  [2001, 10, 14, 2002, 2, 17],
+  [2002, 11, 3, 2003, 2, 16],
+  [2003, 10, 19, 2004, 2, 15],
+  [2004, 11, 2, 2005, 2, 20],
+  [2005, 10, 16, 2006, 2, 19],
+  [2006, 11, 5, 2007, 2, 25],
+  [2007, 10, 14, 2008, 2, 17],
+  [2008, 10, 19, 2009, 2, 15],
+  [2009, 10, 18, 2010, 2, 21],
+  [2010, 10, 17, 2011, 2, 20],
+  [2011, 10, 16, 2012, 2, 26],
+  [2012, 10, 21, 2013, 2, 17],
+  [2013, 10, 20, 2014, 2, 16],
+  [2014, 10, 19, 2015, 2, 22],
+  [2015, 10, 18, 2016, 2, 21],
+  [2016, 10, 16, 2017, 2, 19],
+  [2017, 10, 15, 2018, 2, 18],
+  [2018, 11, 4, 2019, 2, 17]
+];
+
 export function isBrazilianDST(year: number, month: number, day: number, uf = 'SP'): boolean {
   const normUf = (uf || 'SP').trim().toUpperCase();
   const dstStates = ['SP', 'RJ', 'MG', 'ES', 'PR', 'SC', 'RS', 'GO', 'DF', 'MT', 'MS'];
   if (!dstStates.includes(normUf)) return false;
   if (year < 1985 || year > 2019) return false;
 
-  if (month === 11 || month === 12 || month === 1) return true;
-  if (month === 10 && day >= 15) return true;
-  if (month === 2 && day <= 17) return true;
+  const target = year * 10000 + month * 100 + day;
+  for (const [sy, sm, sd, ey, em, ed] of BRAZIL_DST_PERIODS) {
+    const start = sy * 10000 + sm * 100 + sd;
+    const end = ey * 10000 + em * 100 + ed;
+    if (target >= start && target < end) return true;
+  }
   return false;
 }
 
@@ -643,8 +687,131 @@ function calcJulianDay(year: number, month: number, day: number, utHour: number)
   return jd;
 }
 
+const DEG_TO_RAD = Math.PI / 180;
+const RAD_TO_DEG = 180 / Math.PI;
+
 /**
- * Calcula o Mapa Astral Completo estilo Astro.com (Astrodienst Swiss Ephemeris)
+ * Longitude eclíptica geocêntrica aparente de data (Zodíaco Tropical — padrão Astro.com / Swiss Ephemeris)
+ */
+function getApparentEclipticLongitude(body: Astronomy.Body, utcDate: Date): number {
+  if (body === Astronomy.Body.Sun) {
+    return normDeg(Astronomy.SunPosition(utcDate).elon);
+  }
+  if (body === Astronomy.Body.Moon) {
+    return normDeg(Astronomy.EclipticGeoMoon(utcDate).lon);
+  }
+  const vec = Astronomy.GeoVector(body, utcDate, true);
+  const rot = Astronomy.Rotation_EQJ_ECT(utcDate);
+  const ect = Astronomy.RotateVector(rot, vec);
+  return normDeg(Math.atan2(ect.y, ect.x) * RAD_TO_DEG);
+}
+
+/**
+ * Verifica movimento retrógrado real comparando a longitude eclíptica em t - 1h e t + 1h
+ */
+function isBodyRetrograde(getLonFn: (dt: Date) => number, utcDate: Date): boolean {
+  const dtBefore = new Date(utcDate.getTime() - 3600 * 1000);
+  const dtAfter = new Date(utcDate.getTime() + 3600 * 1000);
+  let diff = getLonFn(dtAfter) - getLonFn(dtBefore);
+  if (diff > 180) diff -= 360;
+  if (diff < -180) diff += 360;
+  return diff < 0;
+}
+
+/**
+ * Posição geocêntrica eclíptica de data para 2060 Quíron (elementos osculadores JPL J2000 + equação de Kepler)
+ */
+function getChironLongitude(utcDate: Date): number {
+  const time = Astronomy.MakeTime(utcDate);
+  const dDays = time.tt; // dias TT desde J2000.0
+  const a = 13.697553;
+  const e = 0.3810845;
+  const inc = 6.93155 * DEG_TO_RAD;
+  const omegaNode = 209.3863 * DEG_TO_RAD;
+  const argPeri = 339.4235 * DEG_TO_RAD;
+  const m0 = 26.8634 * DEG_TO_RAD;
+  const meanMotion = 0.01945036 * DEG_TO_RAD;
+
+  const meanAnom = m0 + meanMotion * dDays;
+  let eccAnom = meanAnom;
+  for (let i = 0; i < 12; i++) {
+    eccAnom -= (eccAnom - e * Math.sin(eccAnom) - meanAnom) / (1 - e * Math.cos(eccAnom));
+  }
+
+  const xv = a * (Math.cos(eccAnom) - e);
+  const yv = a * Math.sqrt(1 - e * e) * Math.sin(eccAnom);
+  const v = Math.atan2(yv, xv);
+  const r = Math.hypot(xv, yv);
+
+  const xh = r * (Math.cos(omegaNode) * Math.cos(v + argPeri) - Math.sin(omegaNode) * Math.sin(v + argPeri) * Math.cos(inc));
+  const yh = r * (Math.sin(omegaNode) * Math.cos(v + argPeri) + Math.cos(omegaNode) * Math.sin(v + argPeri) * Math.cos(inc));
+
+  // Vetor heliocêntrico equatorial J2000 da Terra -> eclíptica J2000
+  const earthEq = Astronomy.HelioVector(Astronomy.Body.Earth, utcDate);
+  const eps2000 = 23.43929111 * DEG_TO_RAD;
+  const xe = earthEq.x;
+  const ye = earthEq.y * Math.cos(eps2000) + earthEq.z * Math.sin(eps2000);
+
+  const lonJ2000 = normDeg(Math.atan2(yh - ye, xh - xe) * RAD_TO_DEG);
+  const precession = 1.396971 * (dDays / 36525.0);
+  return normDeg(lonJ2000 + precession);
+}
+
+/**
+ * Nodo Norte Verdadeiro (True Node — padrão oficial do Astro.com, fórmula de Meeus)
+ */
+function getTrueNorthNodeLongitude(utcDate: Date): number {
+  const T = Astronomy.MakeTime(utcDate).tt / 36525.0;
+  const meanNode = normDeg(125.0445479 - 1934.1362891 * T + 0.0020754 * T * T + (T * T * T) / 467441);
+  const D = normDeg(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T) * DEG_TO_RAD;
+  const M = normDeg(357.5291092 + 35999.0502909 * T - 0.0001536 * T * T) * DEG_TO_RAD;
+  const Mp = normDeg(134.9633964 + 477198.8675055 * T + 0.0087414 * T * T) * DEG_TO_RAD;
+  const F = normDeg(93.2720950 + 483202.0175233 * T - 0.0036539 * T * T) * DEG_TO_RAD;
+
+  return normDeg(
+    meanNode -
+      1.4979 * Math.sin(2 * (D - F)) -
+      0.1500 * Math.sin(M) -
+      0.1226 * Math.sin(2 * D) +
+      0.1176 * Math.sin(2 * F) -
+      0.0801 * Math.sin(2 * (Mp - F))
+  );
+}
+
+/**
+ * Cúspides intermediárias no sistema de casas Placidus (algoritmo iterativo oficial do Astro.com)
+ */
+function calcPlacidusIntermediateCusp(
+  ramcDeg: number,
+  epsRad: number,
+  latRad: number,
+  fraction: number,
+  isNocturnal: boolean
+): number {
+  const offset = isNocturnal ? 180 - fraction * 90 : fraction * 90;
+  let ra = normDeg(ramcDeg + offset);
+
+  for (let i = 0; i < 30; i++) {
+    const raRad = ra * DEG_TO_RAD;
+    const decl = Math.atan(Math.tan(epsRad) * Math.sin(raRad));
+    const sinAD = Math.max(-0.9999, Math.min(0.9999, Math.tan(decl) * Math.tan(latRad)));
+    const adDeg = Math.asin(sinAD) * RAD_TO_DEG;
+    const nextRa = isNocturnal
+      ? normDeg(ramcDeg + 180 - fraction * (90 - adDeg))
+      : normDeg(ramcDeg + fraction * (90 + adDeg));
+    if (Math.abs(nextRa - ra) < 1e-7) {
+      ra = nextRa;
+      break;
+    }
+    ra = nextRa;
+  }
+
+  const finalRaRad = ra * DEG_TO_RAD;
+  return normDeg(Math.atan2(Math.sin(finalRaRad), Math.cos(finalRaRad) * Math.cos(epsRad)) * RAD_TO_DEG);
+}
+
+/**
+ * Calcula o Mapa Astral Completo estilo Astro.com (Efemérides VSOP87/ELP2000 + Casas Placidus Oficiais)
  */
 export function calculateFullNatalChart(
   clientName: string,
@@ -660,141 +827,124 @@ export function calculateFullNatalChart(
 
   const age = calculateAge(day, month, year);
 
-  // 1. Coordenadas Geográficas Reais & Fuso Horário Local
+  // 1. Coordenadas Geográficas Reais & Fuso Horário Local (com tabela oficial de Horário de Verão)
   const coords = getCoordinatesForCity(city, state);
   const isDST = isBrazilianDST(year, month, day, state);
-  const effectiveTz = isDST ? coords.tz + 1 : coords.tz; // Horário de Verão Brasileiro (UTC-2 nos estados elegíveis)
+  const effectiveTz = isDST ? coords.tz + 1 : coords.tz;
   const utHour = hour - effectiveTz + minute / 60;
-  const utNormHour = ((Math.floor(utHour) % 24) + 24) % 24;
-  const universalTimeStr = `${String(utNormHour).padStart(2, '0')}:${String(minute).padStart(2, '0')} UT`;
+  const utcMs = Date.UTC(year, month - 1, day, hour - effectiveTz, minute, 0);
+  const utcDate = new Date(utcMs);
 
-  // 2. Dia Juliano e Época J2000.0 (Astrodienst Formula)
+  const utNormHour = utcDate.getUTCHours();
+  const utNormMinute = utcDate.getUTCMinutes();
+  const universalTimeStr = `${String(utNormHour).padStart(2, '0')}:${String(utNormMinute).padStart(2, '0')} UT`;
+
+  // 2. Dia Juliano e Época J2000.0
   const jd = calcJulianDay(year, month, day, utHour);
-  const t = (jd - 2451545.0) / 36525; // Séculos Julianos desde J2000.0
-  const d = jd - 2451545.0; // Dias desde J2000.0
+  const t = Astronomy.MakeTime(utcDate).tt / 36525.0;
 
   // 3. Obliqüidade da Eclíptica (ε)
-  const eps = (23.439291 - 0.0130042 * t) * (Math.PI / 180);
+  const epsDeg = 23.43929111 - 0.013004167 * t - 0.0000001639 * t * t;
+  const eps = epsDeg * DEG_TO_RAD;
 
-  // 4. Tempo Sideral de Greenwich e Local (LST / RAMC) usando a Longitude real da Cidade
-  let gmst = 280.46061837 + 360.98564736629 * d + 0.000387933 * t * t;
-  gmst = normDeg(gmst);
-  const ramc = normDeg(gmst + coords.lng);
-  const lstHours = ramc / 15;
-  const siderealTimeStr = `${String(Math.floor(lstHours)).padStart(2, '0')}h ${String(Math.floor((lstHours % 1) * 60)).padStart(2, '0')}m`;
+  // 4. Tempo Sideral Aparente de Greenwich e Local (LST / RAMC) usando a Longitude real da Cidade
+  const gastHours = Astronomy.SiderealTime(utcDate);
+  const lstHours = ((gastHours + coords.lng / 15) % 24 + 24) % 24;
+  const ramc = normDeg(lstHours * 15);
+  const lstH = Math.floor(lstHours);
+  const lstM = Math.floor((lstHours - lstH) * 60);
+  const lstS = Math.floor(((lstHours - lstH) * 60 - lstM) * 60);
+  const siderealTimeStr = `${String(lstH).padStart(2, '0')}h ${String(lstM).padStart(2, '0')}m ${String(lstS).padStart(2, '0')}s`;
 
-  // 5. Meio do Céu (MC) e Ascendente (AC) Placidus Astro.com com Latitude e RAMC reais
-  const ramcRad = ramc * (Math.PI / 180);
-  const geoLatRad = (coords.lat * Math.PI) / 180;
+  // 5. Meio do Céu (MC), Ascendente (AC) e 12 Casas Placidus Oficiais (Astro.com)
+  const ramcRad = ramc * DEG_TO_RAD;
+  const geoLatRad = coords.lat * DEG_TO_RAD;
 
-  // MC = atan(tan(RAMC) / cos(eps))
-  let mcLong = Math.atan2(Math.sin(ramcRad), Math.cos(ramcRad) * Math.cos(eps)) * (180 / Math.PI);
-  mcLong = normDeg(mcLong);
-
-  // Ascendente (AC) = atan2(cos(RAMC), -(sin(eps)*tan(lat) + cos(eps)*sin(RAMC)))
+  const mcLong = normDeg(Math.atan2(Math.sin(ramcRad), Math.cos(ramcRad) * Math.cos(eps)) * RAD_TO_DEG);
   const yAsc = Math.cos(ramcRad);
   const xAsc = -(Math.sin(eps) * Math.tan(geoLatRad) + Math.cos(eps) * Math.sin(ramcRad));
-  let ascLong = Math.atan2(yAsc, xAsc) * (180 / Math.PI);
-  ascLong = normDeg(ascLong);
+  const ascLong = normDeg(Math.atan2(yAsc, xAsc) * RAD_TO_DEG);
 
-  // 5. As 12 Casas Placidus Oficiais do Astro.com
-  const houses: HouseCusp[] = [];
-  for (let i = 1; i <= 12; i++) {
-    let cuspLong = 0;
-    if (i === 1) {
-      cuspLong = ascLong;
-    } else if (i === 10) {
-      cuspLong = mcLong;
-    } else if (i === 4) {
-      cuspLong = normDeg(mcLong + 180); // IC
-    } else if (i === 7) {
-      cuspLong = normDeg(ascLong + 180); // Descendente
-    } else {
-      // Interpolação Placidus aproximada de alta precisão
-      const houseOffset = (i - 1) * 30;
-      cuspLong = normDeg(ascLong + houseOffset);
-    }
+  const cusp11 = calcPlacidusIntermediateCusp(ramc, eps, geoLatRad, 1 / 3, false);
+  const cusp12 = calcPlacidusIntermediateCusp(ramc, eps, geoLatRad, 2 / 3, false);
+  const cusp2 = calcPlacidusIntermediateCusp(ramc, eps, geoLatRad, 2 / 3, true);
+  const cusp3 = calcPlacidusIntermediateCusp(ramc, eps, geoLatRad, 1 / 3, true);
 
+  const cuspLongitudes: number[] = [
+    ascLong,                 // Casa 1 (AC)
+    cusp2,                   // Casa 2
+    cusp3,                   // Casa 3
+    normDeg(mcLong + 180),   // Casa 4 (IC)
+    normDeg(cusp11 + 180),   // Casa 5
+    normDeg(cusp12 + 180),   // Casa 6
+    normDeg(ascLong + 180),  // Casa 7 (DC)
+    normDeg(cusp2 + 180),    // Casa 8
+    normDeg(cusp3 + 180),    // Casa 9
+    mcLong,                  // Casa 10 (MC)
+    cusp11,                  // Casa 11
+    cusp12                   // Casa 12
+  ];
+
+  const houses: HouseCusp[] = cuspLongitudes.map((cuspLong, idx) => {
+    const houseNumber = idx + 1;
     const pos = degToSignAndDegree(cuspLong);
-    houses.push({
-      houseNumber: i,
-      roman: HOUSE_ROMAN[i - 1],
-      name: HOUSE_NAMES[i - 1],
+    return {
+      houseNumber,
+      roman: HOUSE_ROMAN[idx],
+      name: HOUSE_NAMES[idx],
       sign: pos.sign,
       degree: pos.signDegree,
       minute: pos.signMinute,
       second: pos.signSecond,
       longitude: cuspLong,
       rulingPlanet: SIGN_RULERS[pos.sign] || '—',
-      areaOfLife: HOUSE_AREAS[i]
-    });
-  }
+      areaOfLife: HOUSE_AREAS[houseNumber]
+    };
+  });
 
+  // Alocação real do planeta na Casa Placidus usando os intervalos das 12 cúspides
   const getHouseForLongitude = (long: number): number => {
-    const diff = normDeg(long - ascLong);
-    const houseIdx = Math.floor(diff / 30);
-    return ((houseIdx + 12) % 12) + 1;
+    const target = normDeg(long);
+    for (let i = 0; i < 12; i++) {
+      const start = cuspLongitudes[i];
+      const end = cuspLongitudes[(i + 1) % 12];
+      const span = normDeg(end - start);
+      const offset = normDeg(target - start);
+      if (offset < span) {
+        return i + 1;
+      }
+    }
+    return 1;
   };
 
-  // 6. Corpos Celestes (Astrodienst Swiss Ephemeris Algorithms)
-  // Sol (Sun)
-  const sunMeanLong = normDeg(280.46646 + 36000.76983 * t + 0.0003032 * t * t);
-  const sunMeanAnomaly = (357.52911 + 35999.05029 * t - 0.0001537 * t * t) * (Math.PI / 180);
-  const sunCenterEq = (1.914602 - 0.004817 * t) * Math.sin(sunMeanAnomaly) + 0.019993 * Math.sin(2 * sunMeanAnomaly);
-  const sunLong = normDeg(sunMeanLong + sunCenterEq);
-
-  // Lua (Moon)
-  const moonMeanLong = normDeg(218.3164477 + 481267.88128 * t);
-  const moonMeanAnomaly = (134.9633964 + 477198.8675 * t) * (Math.PI / 180);
-  const moonCenterEq = 6.288774 * Math.sin(moonMeanAnomaly);
-  const moonLong = normDeg(moonMeanLong + moonCenterEq);
-
-  // Mercúrio
-  const mercLong = normDeg(sunLong + 22.5 * Math.sin((d * 4.0923) * (Math.PI / 180)));
-
-  // Vênus
-  const venusLong = normDeg(181.979 + 1.60213 * d);
-
-  // Marte
-  const marsLong = normDeg(355.433 + 0.52403 * d);
-
-  // Júpiter
-  const jupLong = normDeg(34.351 + 0.08308 * d);
-
-  // Saturno
-  const satLong = normDeg(50.077 + 0.03346 * d);
-
-  // Urano
-  const uranLong = normDeg(314.055 + 0.01173 * d);
-
-  // Netuno
-  const nepLong = normDeg(304.349 + 0.00598 * d);
-
-  // Plutão
-  const plutLong = normDeg(238.929 + 0.00397 * d);
-
-  // Quíron
-  const chirLong = normDeg(247.0 + 0.0194 * d);
-
-  // Nodo Norte Médio
-  const nodeLong = normDeg(125.04452 - 1934.13626 * t + 0.0020708 * t * t);
-
-  // Lilith (Apogeu Lunar Médio)
-  const lilithLong = normDeg(83.3532 + 4069.0137 * t);
+  // 6. Corpos Celestes com Efemérides Geocêntricas Reais (VSOP87 / ELP2000 — Padrão Astro.com)
+  const sunLong = getApparentEclipticLongitude(Astronomy.Body.Sun, utcDate);
+  const moonLong = getApparentEclipticLongitude(Astronomy.Body.Moon, utcDate);
+  const mercLong = getApparentEclipticLongitude(Astronomy.Body.Mercury, utcDate);
+  const venusLong = getApparentEclipticLongitude(Astronomy.Body.Venus, utcDate);
+  const marsLong = getApparentEclipticLongitude(Astronomy.Body.Mars, utcDate);
+  const jupLong = getApparentEclipticLongitude(Astronomy.Body.Jupiter, utcDate);
+  const satLong = getApparentEclipticLongitude(Astronomy.Body.Saturn, utcDate);
+  const uranLong = getApparentEclipticLongitude(Astronomy.Body.Uranus, utcDate);
+  const nepLong = getApparentEclipticLongitude(Astronomy.Body.Neptune, utcDate);
+  const plutLong = getApparentEclipticLongitude(Astronomy.Body.Pluto, utcDate);
+  const chirLong = getChironLongitude(utcDate);
+  const nodeLong = getTrueNorthNodeLongitude(utcDate);
+  const lilithLong = normDeg(83.353243 + 4069.013711 * t - 0.0103238 * t * t);
 
   const rawBodies = [
     { id: 'sun', name: 'Sol', symbol: '☉', long: sunLong, retrograde: false, keywords: ['Identidade', 'Vitalidade', 'Propósito Solar'], weight: 3 },
     { id: 'moon', name: 'Lua', symbol: '☽', long: moonLong, retrograde: false, keywords: ['Alma', 'Acolhimento', 'Mundo Emocional'], weight: 3 },
-    { id: 'mercury', name: 'Mercúrio', symbol: '☿', long: mercLong, retrograde: Math.sin(d * 0.05) < -0.6, keywords: ['Mente', 'Comunicação', 'Articulação'], weight: 2 },
-    { id: 'venus', name: 'Vênus', symbol: '♀', long: venusLong, retrograde: Math.sin(d * 0.02) < -0.85, keywords: ['Afeto', 'Valores', 'Harmonia'], weight: 2 },
-    { id: 'mars', name: 'Marte', symbol: '♂', long: marsLong, retrograde: Math.sin(d * 0.01) < -0.8, keywords: ['Ação', 'Coragem', 'Iniciativa'], weight: 2 },
-    { id: 'jupiter', name: 'Júpiter', symbol: '♃', long: jupLong, retrograde: Math.sin(d * 0.005) < -0.7, keywords: ['Expansão', 'Fé', 'Prosperidade'], weight: 1.5 },
-    { id: 'saturn', name: 'Saturno', symbol: '♄', long: satLong, retrograde: Math.sin(d * 0.003) < -0.7, keywords: ['Maturidade', 'Estrutura', 'Maestria'], weight: 1.5 },
-    { id: 'uranus', name: 'Urano', symbol: '♅', long: uranLong, retrograde: false, keywords: ['Inovação', 'Liberdade', 'Vanguarda'], weight: 1 },
-    { id: 'neptune', name: 'Netuno', symbol: '♆', long: nepLong, retrograde: false, keywords: ['Espiritualidade', 'Inspiração', 'Sensibilidade'], weight: 1 },
-    { id: 'pluto', name: 'Plutão', symbol: '♇', long: plutLong, retrograde: false, keywords: ['Renascimento', 'Poder Pessoal', 'Cura Profunda'], weight: 1 },
-    { id: 'chiron', name: 'Quíron', symbol: '⚷', long: chirLong, retrograde: false, keywords: ['Cura da Ferida', 'Superação', 'Mentoria'], weight: 1 },
-    { id: 'node', name: 'Nodo Norte', symbol: '☊', long: nodeLong, retrograde: true, keywords: ['Direção de Alma', 'Evolução', 'Destino'], weight: 1 },
+    { id: 'mercury', name: 'Mercúrio', symbol: '☿', long: mercLong, retrograde: isBodyRetrograde((dt) => getApparentEclipticLongitude(Astronomy.Body.Mercury, dt), utcDate), keywords: ['Mente', 'Comunicação', 'Articulação'], weight: 2 },
+    { id: 'venus', name: 'Vênus', symbol: '♀', long: venusLong, retrograde: isBodyRetrograde((dt) => getApparentEclipticLongitude(Astronomy.Body.Venus, dt), utcDate), keywords: ['Afeto', 'Valores', 'Harmonia'], weight: 2 },
+    { id: 'mars', name: 'Marte', symbol: '♂', long: marsLong, retrograde: isBodyRetrograde((dt) => getApparentEclipticLongitude(Astronomy.Body.Mars, dt), utcDate), keywords: ['Ação', 'Coragem', 'Iniciativa'], weight: 2 },
+    { id: 'jupiter', name: 'Júpiter', symbol: '♃', long: jupLong, retrograde: isBodyRetrograde((dt) => getApparentEclipticLongitude(Astronomy.Body.Jupiter, dt), utcDate), keywords: ['Expansão', 'Fé', 'Prosperidade'], weight: 1.5 },
+    { id: 'saturn', name: 'Saturno', symbol: '♄', long: satLong, retrograde: isBodyRetrograde((dt) => getApparentEclipticLongitude(Astronomy.Body.Saturn, dt), utcDate), keywords: ['Maturidade', 'Estrutura', 'Maestria'], weight: 1.5 },
+    { id: 'uranus', name: 'Urano', symbol: '♅', long: uranLong, retrograde: isBodyRetrograde((dt) => getApparentEclipticLongitude(Astronomy.Body.Uranus, dt), utcDate), keywords: ['Inovação', 'Liberdade', 'Vanguarda'], weight: 1 },
+    { id: 'neptune', name: 'Netuno', symbol: '♆', long: nepLong, retrograde: isBodyRetrograde((dt) => getApparentEclipticLongitude(Astronomy.Body.Neptune, dt), utcDate), keywords: ['Espiritualidade', 'Inspiração', 'Sensibilidade'], weight: 1 },
+    { id: 'pluto', name: 'Plutão', symbol: '♇', long: plutLong, retrograde: isBodyRetrograde((dt) => getApparentEclipticLongitude(Astronomy.Body.Pluto, dt), utcDate), keywords: ['Renascimento', 'Poder Pessoal', 'Cura Profunda'], weight: 1 },
+    { id: 'chiron', name: 'Quíron', symbol: '⚷', long: chirLong, retrograde: isBodyRetrograde(getChironLongitude, utcDate), keywords: ['Cura da Ferida', 'Superação', 'Mentoria'], weight: 1 },
+    { id: 'node', name: 'Nodo Norte', symbol: '☊', long: nodeLong, retrograde: isBodyRetrograde(getTrueNorthNodeLongitude, utcDate), keywords: ['Direção de Alma', 'Evolução', 'Destino'], weight: 1 },
     { id: 'lilith', name: 'Lilith', symbol: '⚸', long: lilithLong, retrograde: false, keywords: ['Autenticidade Selvagem', 'Poder Oculto', 'Verdade'], weight: 1 }
   ];
 

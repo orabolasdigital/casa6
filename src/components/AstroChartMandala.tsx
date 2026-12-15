@@ -37,7 +37,7 @@ export const AstroChartMandala: React.FC<AstroChartMandalaProps> = ({
   const ascLong = chartData.houses[0]?.longitude || 0;
 
   const getCoordinates = (longitude: number, radius: number) => {
-    const angleDeg = (180 - (longitude - ascLong)) % 360;
+    const angleDeg = (180 + (longitude - ascLong)) % 360;
     const angleRad = (angleDeg * Math.PI) / 180;
     const x = center + radius * Math.cos(angleRad);
     const y = center - radius * Math.sin(angleRad);
@@ -181,7 +181,8 @@ export const AstroChartMandala: React.FC<AstroChartMandalaProps> = ({
             const endCoord = getCoordinates(house.longitude, aspectsCenterRadius);
 
             const nextHouse = chartData.houses[(idx + 1) % 12];
-            const midHouseLong = (house.longitude + 15) % 360;
+            const houseSpan = (nextHouse.longitude - house.longitude + 360) % 360;
+            const midHouseLong = (house.longitude + houseSpan / 2) % 360;
             const numCoord = getCoordinates(midHouseLong, (signsInnerRadius + housesInnerRadius) / 2);
 
             const isAscendant = idx === 0;
