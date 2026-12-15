@@ -54,6 +54,9 @@ import {
   validateBussolaItem,
   generateBussolaPdfFile,
   downloadBussolaPDF,
+  downloadProfissionalOnepageMobilePdf,
+  buildProfissionalCruzamentoV3,
+  ProfissionalCruzamentoV3,
   sendBussolaViaWhatsApp,
   sendBussolaPdfViaWhatsApp,
   sendBussolaViaEmail,
@@ -136,6 +139,10 @@ export const BussolaEngineManager: React.FC = () => {
   const [whatsappChoiceItem, setWhatsappChoiceItem] = useState<BussolaItem | null>(null);
   const [isGeneratingPdfShare, setIsGeneratingPdfShare] = useState<boolean>(false);
   const [briefingContactModal, setBriefingContactModal] = useState<CRMContactDetail | null>(null);
+  const [cruzamentoModalData, setCruzamentoModalData] = useState<{
+    item: BussolaItem;
+    cruzamento: ProfissionalCruzamentoV3;
+  } | null>(null);
   const [showGuidelinesPanel, setShowGuidelinesPanel] = useState<boolean>(false);
   const [avulsoBussolaModalOpen, setAvulsoBussolaModalOpen] = useState<boolean>(false);
   const [emailDispatchModal, setEmailDispatchModal] = useState<{
@@ -1631,14 +1638,56 @@ export const BussolaEngineManager: React.FC = () => {
                                 ) : null;
                               })()}
 
+                              {/* Ficha Técnica v3 (Profissional): Ficha Interna B1-B11 + Onepage 130mm */}
+                              {item.tipo === 'profissional' && (
+                                <>
+                                  <button
+                                    onClick={() =>
+                                      setCruzamentoModalData({
+                                        item,
+                                        cruzamento: buildProfissionalCruzamentoV3(
+                                          item,
+                                          findContactForItem(item),
+                                          transitos.find((t) => t.competencia === item.competencia)
+                                        )
+                                      })
+                                    }
+                                    title="Conferência interna da Bianca (Ficha de Cruzamento B1 a B11 — não vai para a cliente)"
+                                    className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 hover:bg-amber-100 text-amber-900 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Sparkles className="h-3 w-3 text-amber-600" />
+                                    <span>Ficha B1–B11</span>
+                                  </button>
+
+                                  <button
+                                    onClick={() =>
+                                      downloadProfissionalOnepageMobilePdf(
+                                        item,
+                                        findContactForItem(item),
+                                        transitos.find((t) => t.competencia === item.competencia)
+                                      )
+                                    }
+                                    title="Baixar Onepage Mobile v3 (1 página contínua, 130 mm de largura)"
+                                    className="px-2 py-1 rounded-lg bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-900 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Download className="h-3 w-3 text-indigo-600" />
+                                    <span>Onepage 130mm</span>
+                                  </button>
+                                </>
+                              )}
+
                               {/* Baixar PDF */}
                               <button
                                 onClick={() => downloadBussolaPDF(item, findContactForItem(item))}
-                                title="Baixar PDF Oficial Personalizado (com respostas do Quiz)"
+                                title={
+                                  item.tipo === 'profissional'
+                                    ? 'Baixar Dossiê Completo v3 (11 páginas A4 retrato)'
+                                    : 'Baixar PDF Oficial Personalizado (com respostas do Quiz)'
+                                }
                                 className="px-2 py-1 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#FAF8F5] text-[#22205A] text-[10px] font-bold flex items-center gap-1 cursor-pointer"
                               >
                                 <Download className="h-3 w-3 text-blue-600" />
-                                <span>Baixar PDF</span>
+                                <span>{item.tipo === 'profissional' ? 'Dossiê 11p A4' : 'Baixar PDF'}</span>
                               </button>
 
                               {/* Enviar E-mail Automático */}
@@ -2264,6 +2313,92 @@ export const BussolaEngineManager: React.FC = () => {
             });
           }}
         />
+      )}
+      {/* Modal Interno da Bianca: Ficha de Cruzamento B1 a B11 (Ficha Técnica v3) */}
+      {cruzamentoModalData && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1E1B4B]/70 backdrop-blur-xs"
+          onClick={() => setCruzamentoModalData(null)}
+        >
+          <div
+            className="bg-white border border-[#E5E0D8] rounded-2xl max-w-3xl w-full max-h-[88vh] overflow-y-auto p-6 space-y-4 shadow-2xl text-[#22205A]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[#EFEBE2] pb-3">
+              <div>
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold uppercase tracking-wider">
+                  Uso Interno da Bianca · Não Enviar para a Cliente
+                </span>
+                <h3 className="font-heading text-lg font-black text-[#22205A] mt-1">
+                  Ficha de Cruzamento (B1 a B11) — {cruzamentoModalData.cruzamento.b1.nomeCapa}
+                </h3>
+                <p className="text-xs text-[#68638C]">
+                  Conferência rápida em 2 minutos conforme Bússola Profissional · Ficha Técnica v3.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCruzamentoModalData(null)}
+                className="p-1.5 rounded-lg border border-[#E5E0D8] hover:bg-[#FAF8F5] text-[#68638C] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {cruzamentoModalData.cruzamento.validacaoEtapa2.alertasBloqueio.length > 0 && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
+                <strong className="block uppercase">Bloqueios detectados na Etapa 2 (dados ausentes na Ficha do Mapa):</strong>
+                {cruzamentoModalData.cruzamento.validacaoEtapa2.alertasBloqueio.map((al, idx) => (
+                  <div key={idx}>• {al}</div>
+                ))}
+              </div>
+            )}
+
+            {cruzamentoModalData.cruzamento.validacaoEtapa2.observacoes.length > 0 && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                <strong className="block uppercase">Observações de validação (Etapa 2):</strong>
+                {cruzamentoModalData.cruzamento.validacaoEtapa2.observacoes.map((ob, idx) => (
+                  <div key={idx}>• {ob}</div>
+                ))}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              {[
+                { code: 'B1 · Tríade, MC & Regentes', text: cruzamentoModalData.cruzamento.b1.resumo },
+                { code: 'B2 · Elementos & Modalidade', text: cruzamentoModalData.cruzamento.b2.resumo },
+                { code: 'B3 · Dignidades Planetárias', text: cruzamentoModalData.cruzamento.b3.resumo },
+                { code: 'B4 · Eixo Vocacional (Casas 2, 6, 10)', text: cruzamentoModalData.cruzamento.b4.resumo },
+                { code: 'B5 · Saturno & Quíron (Só do Mapa)', text: cruzamentoModalData.cruzamento.b5.resumo },
+                { code: 'B6 · Concentrações do Mapa (Só do Mapa)', text: cruzamentoModalData.cruzamento.b6.resumo },
+                { code: 'B7 / B7.5 · Talentos x Mapa', text: cruzamentoModalData.cruzamento.b7.resumoB75 },
+                {
+                  code: 'B8 · Calibração do Plano',
+                  text: `${cruzamentoModalData.cruzamento.b8.tituloPlano} · ${cruzamentoModalData.cruzamento.b8.duracaoTotal} (${cruzamentoModalData.cruzamento.b8.horasSemanaLabel}).`
+                },
+                { code: 'B9 · Divergências Mapa x Questionário', text: cruzamentoModalData.cruzamento.b9.resumo },
+                { code: 'B10 · Trânsitos do Ciclo (Só do Mapa)', text: cruzamentoModalData.cruzamento.b10.transitosResumo }
+              ].map((block) => (
+                <div key={block.code} className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E5E0D8] space-y-1">
+                  <div className="font-bold text-[#22205A]">{block.code}</div>
+                  <div className="text-[#4A4568] leading-relaxed">{block.text}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1.5 text-xs">
+              <div className="font-bold text-emerald-900">B11 · Checklist Final da Regra de Equilíbrio (7/7)</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {cruzamentoModalData.cruzamento.b11.checklistEquilibrio.map((chk, idx) => (
+                  <div key={idx} className="flex items-center gap-1.5 text-emerald-900">
+                    <span>{chk.aprovado ? '✅' : '⚠️'}</span>
+                    <span>{chk.regra}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -22,8 +22,11 @@ import { CRMContactDetail } from './crmService';
 import {
   generateAmorosaPdf,
   generateProfissionalPdf,
+  generateProfissionalOnepageMobilePdf,
   generateReconexaoPdf
 } from './bussolaPdfGenerator';
+export { buildProfissionalCruzamentoV3 } from './bussolaProfissionalV3';
+export type { ProfissionalCruzamentoV3 } from './bussolaProfissionalV3';
 import {
   BussolaBriefingSubmission,
   buildAstroBriefingSummaryForContact,
@@ -1563,17 +1566,21 @@ export function generateBussolaContentForClient(
       const q7 = resolveAnswerLabels('profissional', 'q7', briefing?.answers?.q7) || 'autonomia e clareza de metas';
       const q8 = resolveAnswerLabels('profissional', 'q8', briefing?.answers?.q8) || 'sobrecarga e falta de clareza';
       const b8 = summary.b8Plan;
+      const mcSign = contact.meioDoCeu || sol;
+      const satSign = contact.saturno || 'Capricórnio';
+      const quiSign = contact.quiron || 'Peixes';
 
-      const focoProf = `${apelido}, seu Dossiê da Bússola Profissional (11 páginas + Onepage) cruza Ascendente em ${asc}, Sol em ${sol}, Meio do Céu em ${contact.meioDoCeu || sol} e sua fase atual (${q5.toLowerCase()}). O plano de 5 passos foi calibrado para ${b8?.horasSemanaLabel || 'sua rotina real'} com foco em responder à sua questão: ${q1.slice(0, 120)}.`;
+      // Ficha Técnica v3 · Regra de Equilíbrio (2/3 mapa + 1/3 ponte com questionário)
+      const focoProf = `${apelido}, o seu Ascendente em ${asc}, Sol em ${sol} e Meio do Céu em ${mcSign} estruturam o seu Dossiê da Bússola Profissional v3 (11 páginas A4 + Onepage 130mm), integrando Saturno em ${satSign} e Quíron em ${quiSign}. Isso conversa com o que você marcou sobre viver um ${q5.toLowerCase()}, calibrando o plano de 5 passos para ${b8?.horasSemanaLabel || 'sua rotina real'} com foco em responder à sua questão central.`;
       const cuidadosProf = [
-        `Proteger a rotina contra os principais drenos: ${q8.toLowerCase()}`,
-        'Evitar decisões bruscas sem testar o próximo passo em pequena escala',
-        'Respeitar o ritmo sustentável do corpo e das suas expectativas financeiras'
+        `Saturno em ${satSign} pede limites claros contra os drenos sinalizados (${q8.toLowerCase()})`,
+        `Lua em ${lua} pede evitar decisões bruscas sem testar o próximo passo em pequena escala`,
+        `Quíron em ${quiSign} convida a respeitar o ritmo sustentável do corpo e reconhecer o próprio valor`
       ].join('\n');
       const passosProf = [
-        `Estruturar ambiente de trabalho alinhado a ${q7.toLowerCase()}`,
-        'Mapear talentos naturais e documentar resultados concretos para posicionamento',
-        `Executar o ${b8?.tituloPlano || 'Plano Estratégico em 5 Passos'} em blocos semanais`
+        `Alinhar a Casa seis e a rotina ao ambiente favorável (${q7.toLowerCase()})`,
+        `Separar talentos sustentados pelo Sol em ${sol} das habilidades desenvolvidas na trajetória (B7.5)`,
+        `Executar o ${b8?.tituloPlano || 'Plano Estratégico em 5 Passos'} em blocos semanais (${b8?.horasSemanaLabel || '2h a 5h/sem'})`
       ].join('\n');
 
       return {
@@ -1596,10 +1603,10 @@ export function generateBussolaContentForClient(
         focoPrimeiraQuinzena: focoProf,
         focoSegundaQuinzena: focoProf,
         cuidados: cuidadosProf,
-        diasAstrais: `Dossiê 11 págs · ${b8?.duracaoTotal || '4 meses'} (${b8?.horasSemanaLabel || '2h a 5h/sem'}).`,
-        diasAtencao: `Drenos mapeados: ${q8}.`,
+        diasAstrais: `Dossiê 11p A4 + Onepage 130mm · ${b8?.duracaoTotal || '4 meses'} (${b8?.horasSemanaLabel || '2h a 5h/sem'}).`,
+        diasAtencao: `Saturno em ${satSign} · Quíron em ${quiSign} · Ponte com: ${q8}.`,
         direcionamentoPratico: passosProf,
-        perguntaDiario: `Qual é o menor experimento prático que você pode fazer nesta semana para avançar na sua decisão profissional?`,
+        perguntaDiario: `Qual é o menor experimento prático alinhado ao seu Meio do Céu em ${mcSign} que você pode fazer nesta semana?`,
         palavraOrdem: 'Direção',
         gerarStatus: 'gerado',
         gerarFlag: 'S',
@@ -2791,6 +2798,25 @@ export function sendBussolaViaWhatsApp(
 
   openDirectWhatsAppWindow(cleanPhone, text);
   return { ok: true, phone: cleanPhone };
+}
+
+/**
+ * Download do Onepage Mobile oficial v3 (1 página contínua, 130 mm de largura) da Bússola Profissional
+ */
+export async function downloadProfissionalOnepageMobilePdf(
+  item: BussolaItem,
+  contact?: CRMContactDetail,
+  transit?: AstrologicalTransitMonth
+): Promise<void> {
+  const { blob, fileName } = await generateProfissionalOnepageMobilePdf(item, contact, transit);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 /**
