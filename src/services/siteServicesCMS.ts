@@ -17,7 +17,7 @@ import { AtendimentoProduct, CATALOG_ATENDIMENTOS } from './catalogService';
 
 const CMS_COLLECTION = 'servicos_cms';
 const CMS_SCHEMA_VERSION = 2;
-const TEXT_CLEANUP_SCHEMA_VERSION = 5;
+const TEXT_CLEANUP_SCHEMA_VERSION = 6;
 const PATOTA_SCHEMA_VERSION = 6;
 
 const LS_KEYS = {
@@ -561,6 +561,26 @@ export const DEFAULT_PARCERIAS_CMS: ParceriasCMSData = {
     }
   ],
   experienceCases: [
+    {
+      id: 'parceria-evento-totalpass',
+      tag: 'DESTAQUE • ÚLTIMO EVENTO DO ANO • BEM-ESTAR CORPORATIVO',
+      brand: 'Evento TotalPass',
+      subtitle: 'Ativação especial de encerramento do ano unindo bem-estar, presença e astrologia',
+      description:
+        'Nosso último grande evento do ano em parceria com a TotalPass: uma experiência vibrante e acolhedora conectando saúde emocional, movimento e autoconhecimento para os participantes. Um fechamento de ciclo memorável com alta interação presencial e forte identificação com a proposta de bem-estar integral da marca.',
+      highlights: [
+        'Evento destaque de encerramento do ano com a TotalPass',
+        'Conexão genuína entre bem-estar físico, saúde mental e autoconhecimento',
+        'Cobertura editorial em destaque com alta repercussão orgânica'
+      ],
+      photos: [
+        'https://static.wixstatic.com/media/02c8e0_3e95f209f63c46909e09f34b95104b88~mv2.jpg',
+        'https://static.wixstatic.com/media/02c8e0_d7f3e479c4904d34bbab0943ed43c442~mv2.jpg',
+        'https://static.wixstatic.com/media/02c8e0_1775c89feb2a4c4dbf6ca8efd3088193~mv2.jpg',
+        'https://static.wixstatic.com/media/02c8e0_04cf28663e7f44e89d852099a9aa238f~mv2.jpg'
+      ],
+      formType: 'Personalizado'
+    },
     {
       id: 'parceria-pousada-mercedes',
       tag: 'EXPERIÊNCIA & HOSPITALIDADE • TURISMO',

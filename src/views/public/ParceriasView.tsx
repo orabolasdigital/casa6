@@ -219,76 +219,41 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
     }
   };
 
-  // Mosaico fotográfico orgânico adaptado a 3, 4 ou 5 imagens
-  const renderCaseMosaic = (brand: string, photos: string[], variantIndex = 0) => {
+  // Galeria em linha única com fotos em formato retrato vertical (aspect-[3/4]), no mesmo padrão de Palestras
+  const renderCaseMosaic = (brand: string, photos: string[], _variantIndex = 0) => {
     const count = photos.length;
     const openAt = (idx: number) => setLightboxState({ brand, photos, index: idx });
 
-    const PhotoTile = ({ src, idx, className = '' }: { src: string; idx: number; className?: string }) => (
-      <button
-        type="button"
-        onClick={() => openAt(idx)}
-        className={`group relative overflow-hidden rounded-2xl bg-[#EFE9DF] border border-[#E6DEC9]/80 focus:outline-none focus:ring-2 focus:ring-[#F0B55E] cursor-pointer ${className}`}
-        aria-label={`Ampliar foto ${idx + 1} de ${brand}`}
-      >
-        <img
-          src={src}
-          alt={`${brand} — foto ${idx + 1}`}
-          loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-        />
-        <div className="absolute inset-0 bg-[#2B2566]/0 group-hover:bg-[#2B2566]/18 transition-colors duration-300" />
-      </button>
-    );
+    const gridClass =
+      count >= 5
+        ? 'flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 scrollbar-none md:pb-0 md:overflow-visible md:grid md:grid-cols-5 md:gap-3.5'
+        : count === 4
+        ? 'grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5'
+        : count === 2
+        ? 'grid grid-cols-2 gap-3 sm:gap-4'
+        : 'grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4';
 
-    if (count === 5) {
-      return (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-          <PhotoTile
-            src={photos[0]}
-            idx={0}
-            className="col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto md:min-h-[300px]"
-          />
-          <PhotoTile src={photos[1]} idx={1} className="aspect-[4/3]" />
-          <PhotoTile src={photos[2]} idx={2} className="aspect-[4/3]" />
-          <PhotoTile src={photos[3]} idx={3} className="aspect-[4/3]" />
-          <PhotoTile src={photos[4]} idx={4} className="aspect-[4/3]" />
-        </div>
-      );
-    }
+    const tileWidthClass = count >= 5 ? 'w-[64vw] sm:w-[38vw] md:w-full shrink-0 snap-center md:shrink' : 'w-full';
 
-    if (count === 4) {
-      const reversed = variantIndex % 2 === 1;
-      return (
-        <div className="grid grid-cols-2 md:grid-cols-12 gap-2.5">
-          <PhotoTile
-            src={photos[0]}
-            idx={0}
-            className={`col-span-2 md:col-span-6 aspect-[4/3] md:aspect-auto md:min-h-[280px] ${
-              reversed ? 'md:order-2' : ''
-            }`}
-          />
-          <div className={`col-span-2 md:col-span-6 grid grid-cols-2 gap-2.5 ${reversed ? 'md:order-1' : ''}`}>
-            <PhotoTile src={photos[1]} idx={1} className="col-span-2 aspect-[16/9]" />
-            <PhotoTile src={photos[2]} idx={2} className="aspect-[4/3]" />
-            <PhotoTile src={photos[3]} idx={3} className="aspect-[4/3]" />
-          </div>
-        </div>
-      );
-    }
-
-    // 3 fotos: mosaico editorial equilibrado
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
-        <PhotoTile
-          src={photos[0]}
-          idx={0}
-          className="col-span-2 sm:col-span-7 aspect-[4/3] sm:aspect-auto sm:min-h-[270px]"
-        />
-        <div className="col-span-2 sm:col-span-5 grid grid-cols-2 sm:grid-cols-1 gap-2.5">
-          <PhotoTile src={photos[1]} idx={1} className="aspect-[4/3] sm:aspect-[16/10]" />
-          <PhotoTile src={photos[2]} idx={2} className="aspect-[4/3] sm:aspect-[16/10]" />
-        </div>
+      <div className={gridClass}>
+        {photos.map((src, idx) => (
+          <button
+            key={`${src}-${idx}`}
+            type="button"
+            onClick={() => openAt(idx)}
+            className={`group relative block ${tileWidthClass} aspect-[3/4] overflow-hidden rounded-2xl bg-[#EFE9DF] border border-[#E6DEC9]/80 focus:outline-none focus:ring-2 focus:ring-[#F0B55E] cursor-pointer`}
+            aria-label={`Ampliar foto ${idx + 1} de ${brand}`}
+          >
+            <img
+              src={src}
+              alt={`${brand} — foto ${idx + 1}`}
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-[#2B2566]/0 group-hover:bg-[#2B2566]/18 transition-colors duration-300" />
+          </button>
+        ))}
       </div>
     );
   };
@@ -652,11 +617,25 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
           </RevealOnScroll>
 
           <div className="space-y-8">
-            {cms.experienceCases.map((exp, idx) => (
+            {cms.experienceCases.map((exp, idx) => {
+              const isFeaturedEvent = exp.id === 'parceria-evento-totalpass' || idx === 0;
+              return (
               <RevealOnScroll key={exp.id} delayMs={idx * 80}>
-                <article className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/85 p-5 sm:p-8 shadow-[0_14px_38px_rgba(43,37,102,0.04)] hover:shadow-[0_20px_48px_rgba(43,37,102,0.08)] transition-all duration-400 space-y-6">
+                <article
+                  className={`bg-white/95 backdrop-blur-xs rounded-[28px] p-5 sm:p-8 transition-all duration-400 space-y-6 ${
+                    isFeaturedEvent
+                      ? 'border-2 border-[#F0B55E]/80 shadow-[0_18px_48px_rgba(240,181,94,0.16)]'
+                      : 'border border-[#EADBCC]/85 shadow-[0_14px_38px_rgba(43,37,102,0.04)] hover:shadow-[0_20px_48px_rgba(43,37,102,0.08)]'
+                  }`}
+                >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#EFE8DC]">
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
+                      {isFeaturedEvent && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#F0B55E] text-[#2B2566] text-[10px] font-extrabold uppercase tracking-wider shadow-2xs">
+                          <Sparkles className="h-3 w-3" />
+                          <span>Destaque · Último Evento do Ano</span>
+                        </span>
+                      )}
                       <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C987F] block">
                         {exp.tag}
                       </span>
@@ -693,7 +672,8 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
                   {renderCaseMosaic(exp.brand, exp.photos, idx)}
                 </article>
               </RevealOnScroll>
-            ))}
+              );
+            })}
           </div>
         </section>
 

@@ -408,13 +408,15 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
     };
 
     const gridClass =
-      count === 5
+      count >= 5
         ? 'flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 scrollbar-none md:pb-0 md:overflow-visible md:grid md:grid-cols-5 md:gap-3.5'
         : count === 4
         ? 'grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5'
+        : count === 2
+        ? 'grid grid-cols-2 gap-3 sm:gap-4'
         : 'grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4';
 
-    const tileWidthClass = count === 5 ? 'w-[72vw] sm:w-[44vw] md:w-full shrink-0 snap-center md:shrink' : 'w-full';
+    const tileWidthClass = count >= 5 ? 'w-[64vw] sm:w-[38vw] md:w-full shrink-0 snap-center md:shrink' : 'w-full';
 
     return (
       <div className={gridClass}>
@@ -423,7 +425,7 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
             key={src}
             type="button"
             onClick={() => openAt(idx)}
-            className={`group relative block ${tileWidthClass} aspect-[4/3] overflow-hidden rounded-2xl bg-[#EFE9DF] border border-[#E6DEC9]/80 focus:outline-none focus:ring-2 focus:ring-[#F0B55E] cursor-pointer`}
+            className={`group relative block ${tileWidthClass} aspect-[3/4] overflow-hidden rounded-2xl bg-[#EFE9DF] border border-[#E6DEC9]/80 focus:outline-none focus:ring-2 focus:ring-[#F0B55E] cursor-pointer`}
             aria-label={`Ampliar foto ${idx + 1} de ${eventCase.title}`}
           >
             <img
