@@ -22,7 +22,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { AtendimentoProduct } from '../../services/catalogService';
-import { DEFAULT_ATENDIMENTOS_CMS, getAtendimentosCMS } from '../../services/siteServicesCMS';
+import { DEFAULT_ATENDIMENTOS_CMS, subscribeAtendimentosCMS } from '../../services/siteServicesCMS';
 import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoCheckoutModal';
 import { trackAnalyticsEvent } from '../../services/analytics';
 
@@ -82,7 +82,8 @@ export const AtendimentosView: React.FC<AtendimentosViewProps> = () => {
   const [selectedProduct, setSelectedProduct] = useState<AtendimentoProduct | null>(null);
 
   useEffect(() => {
-    getAtendimentosCMS().then(setCms);
+    const unsub = subscribeAtendimentosCMS(setCms);
+    return () => unsub();
   }, []);
 
   // Atendimentos que oferecem parcelamento em até 3x

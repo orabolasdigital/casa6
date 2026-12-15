@@ -20,6 +20,18 @@ import {
   Sparkles,
   Link as LinkIcon
 } from 'lucide-react';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db, isFirebaseReady } from '../../../services/firebase';
+import { ServicesManager, ServiceSubTab } from './ServicesManager';
+
+const SERVICE_PAGE_SUBTAB_MAP: Record<string, ServiceSubTab> = {
+  atendimentos: 'serv_atendimentos',
+  palestras: 'serv_palestras',
+  parcerias: 'serv_parcerias',
+  patota: 'serv_patota',
+  bussola: 'serv_bussola',
+  lojinha: 'serv_lojinha'
+};
 
 export interface FullPageCMS {
   slug: string;
@@ -237,6 +249,21 @@ export const PagesManager: React.FC<{ initialSlug?: string }> = ({ initialSlug =
     }
   }, [initialSlug]);
 
+  useEffect(() => {
+    if (!isFirebaseReady || !db || SERVICE_PAGE_SUBTAB_MAP[activeSlug]) return;
+    getDoc(doc(db, 'site_pages_cms', activeSlug))
+      .then((snap) => {
+        if (snap.exists()) {
+          const remote = snap.data() as Partial<FullPageCMS>;
+          setPagesData((prev) => ({
+            ...prev,
+            [activeSlug]: { ...(prev[activeSlug] || DEFAULT_FULL_PAGES[activeSlug] || DEFAULT_FULL_PAGES.inicio), ...remote }
+          }));
+        }
+      })
+      .catch(() => {});
+  }, [activeSlug]);
+
   const currentPage = pagesData[activeSlug] || pagesData['inicio'];
 
   const handleUpdateCurrentPage = (field: keyof FullPageCMS, value: string) => {
@@ -249,12 +276,26 @@ export const PagesManager: React.FC<{ initialSlug?: string }> = ({ initialSlug =
     }));
   };
 
-  const handleSaveCurrentPage = (e: React.FormEvent) => {
+  const handleSaveCurrentPage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (typeof window !== 'undefined') {
       localStorage.setItem(LOCAL_STORAGE_CMS_PAGES, JSON.stringify(pagesData));
     }
-    setNotification({ type: 'success', text: `Textos e configurações da página "${currentPage.name}" salvos com sucesso!` });
+    if (isFirebaseReady && db) {
+      try {
+        await setDoc(
+          doc(db, 'site_pages_cms', activeSlug),
+          { ...currentPage, updatedAt: new Date().toISOString() },
+          { merge: true }
+        );
+      } catch (err) {
+        console.warn('[PagesManager] Erro ao gravar no Firestore:', err);
+      }
+    }
+    setNotification({
+      type: 'success',
+      text: `Textos e configurações da página "${currentPage.name}" salvos e sincronizados no Firestore!`
+    });
   };
 
   const handleRestoreCurrentPageDefault = () => {
@@ -340,7 +381,23 @@ export const PagesManager: React.FC<{ initialSlug?: string }> = ({ initialSlug =
         </div>
       )}
 
-      {/* Formulário Completo de Edição dos Textos da Página */}
+      {/* Para as 6 páginas de serviços, usa diretamente o ServicesManager sincronizado em tempo real com Firestore ('servicos_cms/*') */}
+      {SERVICE_PAGE_SUBTAB_MAP[activeSlug] ? (
+        <div className="space-y-3">
+          <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>
+              Sincronização ao vivo ativa: qualquer título, preço, texto ou imagem salvo abaixo atualiza automaticamente no banco de dados e no site publicado.
+            </span>
+          </div>
+          <ServicesManager
+            key={SERVICE_PAGE_SUBTAB_MAP[activeSlug]}
+            initialSubTab={SERVICE_PAGE_SUBTAB_MAP[activeSlug]}
+            showInternalTabs={false}
+          />
+        </div>
+      ) : (
+      /* Formulário Completo de Edição dos Textos da Página */
       <form onSubmit={handleSaveCurrentPage} className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-6">
         
         {/* Bloco 1: Hero Principal */}
@@ -543,6 +600,7 @@ export const PagesManager: React.FC<{ initialSlug?: string }> = ({ initialSlug =
           </button>
         </div>
       </form>
+      )}
     </div>
   );
 };

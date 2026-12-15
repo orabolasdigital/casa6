@@ -298,8 +298,10 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
           tags: nextTags
         };
       } else if (group === 'mapas') {
-        groupLabel = 'Mapa Astral (Atendimento)';
-        const nextTags = Array.from(new Set([...(contact.tags || []), 'Oculto Mapas']));
+        groupLabel = 'Mapa Natal';
+        const nextTags = Array.from(
+          new Set([...(contact.tags || []).filter((t) => t !== 'Mapa Natal'), 'Oculto Mapas'])
+        );
         updatedPayload = {
           ...contact,
           tags: nextTags
@@ -320,6 +322,103 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       setNotification({ type: 'error', text: 'Erro ao remover contato do grupo.' });
     } finally {
       setIsProcessingGroupRemoval(false);
+    }
+  };
+
+  // Controle unificado de tags de grupo (Patota, Bússola, Mapa Natal) — 1 clique para adicionar ou remover de qualquer aba
+  const getContactGroupTags = (contact: CRMContactDetail) => {
+    const rawTags = contact.tags || [];
+    const inPatota =
+      contact.patotaStatus === 'Ativo' ||
+      contact.patotaStatus === 'Inativo' ||
+      rawTags.includes('Patota') ||
+      rawTags.includes('Patota Ativa');
+    const inBussola =
+      !rawTags.includes('Oculto Bússola') &&
+      (rawTags.includes('Bússola') ||
+        rawTags.includes('Assinante Bússola') ||
+        (contact.patotaStatus === 'Ativo' &&
+          Boolean(contact.dataNascimento && contact.horarioNascimento && contact.cidade && contact.uf) &&
+          (() => {
+            const t = calculatePatotaTenure(contact.clienteDesde, contact.apelido || contact.nome);
+            return t.months >= 12 || t.days >= 365;
+          })()));
+    const inMapaNatal =
+      !rawTags.includes('Oculto Mapas') &&
+      (rawTags.includes('Mapa Natal') ||
+        Boolean(contact.sol && contact.ascendente && contact.dataNascimento));
+    return { inPatota, inBussola, inMapaNatal };
+  };
+
+  const handleToggleGroupTag = async (
+    contact: CRMContactDetail,
+    tagName: 'Patota' | 'Bússola' | 'Mapa Natal',
+    enable: boolean
+  ) => {
+    const currentTags = Array.isArray(contact.tags) ? contact.tags : [];
+    const todayBr = new Date().toLocaleDateString('pt-BR');
+    let payload: CRMContactDetail = { ...contact };
+
+    if (tagName === 'Patota') {
+      if (enable) {
+        payload = {
+          ...contact,
+          patotaStatus: 'Ativo',
+          patotaAssinatura:
+            contact.patotaAssinatura && contact.patotaAssinatura !== '—' ? contact.patotaAssinatura : 'Anual',
+          patotaWhatsAppStatus: contact.patotaWhatsAppStatus || 'Pendente',
+          clienteDesde: contact.clienteDesde || todayBr,
+          tags: Array.from(new Set([...currentTags.filter((t) => t !== 'Oculto Patota'), 'Patota', 'Patota Ativa']))
+        };
+      } else {
+        payload = {
+          ...contact,
+          patotaStatus: 'Não Assinante',
+          tags: currentTags.filter((t) => t !== 'Patota' && t !== 'Patota Ativa' && t !== 'Patota Inativa')
+        };
+      }
+    } else if (tagName === 'Bússola') {
+      if (enable) {
+        payload = {
+          ...contact,
+          tags: Array.from(new Set([...currentTags.filter((t) => t !== 'Oculto Bússola'), 'Bússola', 'Assinante Bússola']))
+        };
+      } else {
+        payload = {
+          ...contact,
+          tags: Array.from(
+            new Set([
+              ...currentTags.filter((t) => t !== 'Bússola' && t !== 'Assinante Bússola'),
+              'Oculto Bússola'
+            ])
+          )
+        };
+      }
+    } else if (tagName === 'Mapa Natal') {
+      if (enable) {
+        payload = {
+          ...contact,
+          tags: Array.from(new Set([...currentTags.filter((t) => t !== 'Oculto Mapas'), 'Mapa Natal']))
+        };
+      } else {
+        payload = {
+          ...contact,
+          tags: Array.from(new Set([...currentTags.filter((t) => t !== 'Mapa Natal'), 'Oculto Mapas']))
+        };
+      }
+    }
+
+    try {
+      await saveCRMContactDetail(payload);
+      setContacts((prev) => prev.map((c) => (c.id === contact.id ? { ...c, ...payload } : c)));
+      setNotification({
+        type: 'success',
+        text: enable
+          ? `Tag "${tagName}" adicionada a ${contact.fullName}.`
+          : `Tag "${tagName}" removida de ${contact.fullName} (cadastro mantido no Geral).`
+      });
+    } catch {
+      setNotification({ type: 'error', text: `Erro ao atualizar tag "${tagName}".` });
     }
   };
 
@@ -743,10 +842,11 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         }
       }
 
-      // 2. Sub-Aba: Bússola (Assinante Bússola ou Patota Astral > 1 ano + dados natais completos)
+      // 2. Sub-Aba: Bússola (Tag Bússola / Assinante Bússola ou Patota Astral > 1 ano + dados natais completos)
       if (activeSubTab === 'bussola') {
         if (contact.tags?.includes('Oculto Bússola')) return false;
-        const isBussolaSubscriber = contact.tags?.includes('Assinante Bússola');
+        const isBussolaSubscriber =
+          contact.tags?.includes('Assinante Bússola') || contact.tags?.includes('Bússola');
         if (!isBussolaSubscriber) {
           if (contact.patotaStatus !== 'Ativo') return false;
           const tenure = calculatePatotaTenure(contact.clienteDesde, contact.apelido || contact.nome);
@@ -755,11 +855,12 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         }
       }
 
-      // 3. Sub-Aba: Mapas Astrais (Todos com mapa astral calculado)
+      // 3. Sub-Aba: Mapa Natal (Tag Mapa Natal ou cadastros com mapa natal calculado)
       if (activeSubTab === 'mapas') {
         if (contact.tags?.includes('Oculto Mapas')) return false;
+        const hasManualTag = contact.tags?.includes('Mapa Natal');
         const hasAstroChart = Boolean(contact.sol && contact.ascendente && contact.dataNascimento);
-        if (!hasAstroChart) return false;
+        if (!hasManualTag && !hasAstroChart) return false;
       }
 
       // Busca textual genérica (inclui tags do contato)
@@ -1267,14 +1368,14 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
             {activeSubTab === 'geral' && `Planilha Geral (${filteredContacts.length} de ${contacts.length})`}
             {activeSubTab === 'patota' && `Assinantes da Patota (${filteredContacts.length} membros)`}
             {activeSubTab === 'bussola' && `Bússola Astral (${filteredContacts.length} membros elegíveis)`}
-            {activeSubTab === 'mapas' && `Mapa Astral (Atendimento) (${filteredContacts.length} mapas)`}
+            {activeSubTab === 'mapas' && `Mapa Natal (${filteredContacts.length} mapas)`}
           </h2>
           <p className="text-xs sm:text-sm text-[#68638C]">
             {activeSubTab === 'geral' && (
-              <>Visualização limpa com coluna inicial <strong>Cadastro</strong> e pontos essenciais: <strong>Sol ☉, Lua ☽ e Ascendente</strong>.</>
+              <>Visualização limpa com coluna inicial <strong>Cadastro</strong>, <strong>Sol ☉, Lua ☽, Ascendente</strong> e controle rápido de <strong>Tags</strong>.</>
             )}
             {activeSubTab === 'patota' && (
-              <>Gestão de membros do grupo VIP: <strong>Assinatura</strong>, <strong>Vigência</strong>, <strong>Contagem</strong> regressiva, <strong>Status</strong> e <strong>Grupo</strong>.</>
+              <>Gestão simplificada da Patota: <strong>Assinatura</strong>, <strong>Vigência</strong>, <strong>Tempo</strong> corrido, <strong>Status</strong>, <strong>Grupo</strong> e <strong>Tag</strong>.</>
             )}
             {activeSubTab === 'bussola' && (
               <>Membros ativos da Patota com mais de <strong>1 ano de jornada</strong> e dados de nascimento completos (data, horário, cidade e UF).</>
@@ -1437,7 +1538,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
             </button>
           )}
 
-          {/* Sub-Aba 4: Mapa Astral (Atendimento) (Oculta para acesso exclusivo Patota) */}
+          {/* Sub-Aba 4: Mapa Natal (Oculta para acesso exclusivo Patota) */}
           {!patotaOnly && (
             <button
               onClick={() => setActiveSubTab('mapas')}
@@ -1448,7 +1549,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
               }`}
             >
               <Eye className="h-4 w-4 text-[#F0B55E]" />
-              <span>Mapa Astral (Atendimento)</span>
+              <span>Mapa Natal</span>
               <span
                 className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                   activeSubTab === 'mapas' ? 'bg-[#F0B55E] text-[#1E1B4B]' : 'bg-[#EFECE6] text-[#68638C]'
@@ -2129,24 +2230,24 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       </div>
                     </th>
 
-                    {/* Contagem (Cronômetro regressivo do período / Vencido ao concluir) */}
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-amber-50/70 whitespace-nowrap min-w-[155px]">
+                    {/* Tempo (Cronômetro corrido no grupo — vermelho quando vencido) */}
+                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-amber-50/70 whitespace-nowrap min-w-[140px]">
                       <div className="flex items-center gap-1.5 text-[#22205A]">
                         <Timer className="h-3.5 w-3.5 text-[#D99426]" />
-                        <span>Contagem</span>
+                        <span>Tempo</span>
                       </div>
                     </th>
 
-                    {/* Status (Apenas tags de tempo no grupo: 1 Mês, 3 Meses, 6 Meses, 12 Meses) */}
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-purple-50/50 whitespace-nowrap min-w-[125px] text-center">
+                    {/* Status (Vigente ou Renovar) */}
+                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-purple-50/50 whitespace-nowrap min-w-[115px] text-center">
                       <div className="flex items-center justify-center gap-1.5 text-[#22205A]">
                         <Award className="h-3.5 w-3.5 text-[#7C3AED]" />
                         <span>Status</span>
                       </div>
                     </th>
 
-                    {/* Grupo (Ingressar / No Grupo / Renovar) */}
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-emerald-50/70 whitespace-nowrap min-w-[130px] text-center">
+                    {/* Grupo (Controle manual: Enviar Link do Grupo / No Grupo / Remover do Grupo) */}
+                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-emerald-50/70 whitespace-nowrap min-w-[160px] text-center">
                       <div className="flex items-center justify-center gap-1.5 text-emerald-900">
                         <Send className="h-3.5 w-3.5 text-emerald-700" />
                         <span>Grupo</span>
@@ -2265,8 +2366,18 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                   </>
                 )}
 
+                {/* Coluna Tag (Controle unificado de abas: Patota, Bússola, Mapa Natal) */}
+                {!patotaOnly && (
+                  <th className="py-3 px-3 border-r border-[#EAE5DC] bg-[#F7F4EE] whitespace-nowrap min-w-[190px]">
+                    <div className="flex items-center gap-1.5 text-[#22205A]">
+                      <Sparkles className="h-3.5 w-3.5 text-[#D99426]" />
+                      <span>Tag</span>
+                    </div>
+                  </th>
+                )}
+
                 {/* Coluna Fixa: Ações */}
-                <th className="py-3 px-3 text-right sticky right-0 bg-[#FAF8F5] z-10 shadow-xs whitespace-nowrap min-w-[140px]">
+                <th className="py-3 px-3 text-right sticky right-0 bg-[#FAF8F5] z-10 shadow-xs whitespace-nowrap min-w-[100px]">
                   Ações
                 </th>
               </tr>
@@ -2497,102 +2608,100 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                           </div>
                         </td>
 
-                        {/* Contagem (Cronômetro regressivo do período — exibe Vencido ao concluir) */}
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] bg-amber-50/30 whitespace-nowrap">
+                        {/* Tempo (Cronômetro corrido no grupo — em vermelho se vencido) */}
+                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] bg-amber-50/20 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             <Timer
                               className={`h-3.5 w-3.5 shrink-0 ${
                                 patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado'
                                   ? 'text-rose-600'
-                                  : patotaSub.statusCode === 'a_vencer'
-                                  ? 'text-amber-600'
-                                  : 'text-[#D99426]'
+                                  : 'text-[#22205A]'
                               }`}
                             />
                             <div className="flex flex-col">
                               <span
-                                title={
-                                  patotaSub.expiresAtFormatted
-                                    ? `Vigência até ${patotaSub.expiresAtFormatted}`
-                                    : undefined
-                                }
-                                className={`text-xs whitespace-nowrap ${patotaSub.countdownClass}`}
+                                className={`font-mono text-xs font-bold tabular-nums whitespace-nowrap ${
+                                  patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado'
+                                    ? 'text-rose-700'
+                                    : 'text-[#22205A]'
+                                }`}
                               >
-                                {patotaSub.countdownText}
+                                {patotaSub.elapsedText || '—'}
                               </span>
-                              {patotaSub.expiresAtFormatted && patotaSub.statusCode !== 'cancelado' && (
-                                <span className="text-[10px] text-[#8C87A3] whitespace-nowrap">
-                                  Até {patotaSub.expiresAtFormatted}
+                              {(patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado') && (
+                                <span className="text-[10px] font-semibold text-rose-600 whitespace-nowrap">
+                                  {patotaSub.countdownText}
                                 </span>
                               )}
                             </div>
                           </div>
                         </td>
 
-                        {/* Status (Apenas as tags de tempo no grupo: 1 Mês, 3 Meses, 6 Meses, 12 Meses) */}
+                        {/* Status: Vigente ou Renovar */}
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC] bg-purple-50/20 text-center whitespace-nowrap">
-                          {patotaSub.tenureTag ? (
+                          {patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado' ? (
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleOpenWhatsApp(
-                                  contact.whatsapp,
-                                  contact.apelido || contact.nome,
-                                  patotaSub.tenureTag?.greetingMessage
-                                );
+                                handleToggleWhatsAppAccess(contact);
                               }}
-                              title={`No grupo há ${patotaSub.elapsedText}. Clique para parabenizar no WhatsApp!`}
-                              className={`text-[10px] px-2.5 py-0.5 rounded-full whitespace-nowrap cursor-pointer hover:brightness-95 transition-all ${patotaSub.tenureTag.badgeClass}`}
+                              title="Plano vencido. Clique para registrar a renovação"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer transition-all bg-rose-100 text-rose-800 border border-rose-300 hover:bg-rose-200"
                             >
-                              {patotaSub.tenureTag.label}
+                              <RefreshCw className="h-3 w-3 text-rose-700" />
+                              <span>Renovar</span>
                             </button>
                           ) : (
-                            <span className="text-[11px] text-[#8C87A3]">—</span>
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              <Check className="h-3 w-3 text-emerald-600" />
+                              <span>Vigente</span>
+                            </span>
                           )}
                         </td>
 
-                        {/* Grupo: Renovar | Ingressar | No Grupo */}
+                        {/* Grupo (Controle manual: Enviar Link do Grupo | No Grupo | Remover do Grupo) */}
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC] text-center bg-emerald-50/20 whitespace-nowrap">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleWhatsAppAccess(contact);
-                            }}
-                            title={
-                              patotaSub.groupAccessState === 'renovar'
-                                ? 'Plano vencido ou cancelado. Clique para registrar renovação'
-                                : patotaSub.groupAccessState === 'ingressar'
-                                ? 'Comprou e ainda não entrou no grupo. Clique para marcar como No Grupo'
-                                : 'Membro já está no grupo VIP. Clique para alterar para Ingressar'
-                            }
-                            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer transition-all border ${
-                              patotaSub.groupAccessState === 'no_grupo'
-                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200'
-                                : patotaSub.groupAccessState === 'ingressar'
-                                ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200 animate-pulse'
-                                : 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200'
-                            }`}
-                          >
-                            {patotaSub.groupAccessState === 'no_grupo' && (
-                              <>
-                                <Check className="h-3 w-3 text-emerald-700" />
-                                <span>No Grupo</span>
-                              </>
-                            )}
-                            {patotaSub.groupAccessState === 'ingressar' && (
-                              <>
-                                <AlertCircle className="h-3 w-3 text-amber-700" />
-                                <span>Ingressar</span>
-                              </>
-                            )}
-                            {patotaSub.groupAccessState === 'renovar' && (
-                              <>
-                                <RefreshCw className="h-3 w-3 text-rose-700" />
-                                <span>Renovar</span>
-                              </>
-                            )}
-                          </button>
+                          {patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado' ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveFromPatotaGroup(contact);
+                              }}
+                              title="Plano vencido: clique para marcar remoção do Grupo VIP"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer transition-all bg-rose-600 hover:bg-rose-700 text-white shadow-2xs whitespace-nowrap"
+                            >
+                              <UserMinus className="h-3 w-3" />
+                              <span>Remover do Grupo</span>
+                            </button>
+                          ) : patotaSub.groupAccessState === 'ingressar' ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSendPatotaGroupLink(contact);
+                              }}
+                              title="Enviar Link VIP no WhatsApp e marcar como No Grupo"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer transition-all bg-amber-500 hover:bg-amber-600 text-white shadow-2xs whitespace-nowrap"
+                            >
+                              <Send className="h-3 w-3" />
+                              <span>Enviar Link do Grupo</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleWhatsAppAccess(contact);
+                              }}
+                              title="Membro está no grupo VIP. Clique se precisar alterar para pendente"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer transition-all bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200 whitespace-nowrap"
+                            >
+                              <Check className="h-3 w-3 text-emerald-700" />
+                              <span>No Grupo</span>
+                            </button>
+                          )}
                         </td>
                       </>
                     )}
@@ -2660,88 +2769,67 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       </>
                     )}
 
-                    {/* Coluna Fixa: Ações */}
+                    {/* Coluna Tag (Adiciona/Remove Patota, Bússola, Mapa Natal em 1 clique) */}
+                    {!patotaOnly && (
+                      <td
+                        className="py-2 px-3 border-r border-[#EAE5DC] bg-[#FCFAF7]"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {(() => {
+                          const membership = getContactGroupTags(contact);
+                          const tagConfigs: Array<{
+                            key: 'Patota' | 'Bússola' | 'Mapa Natal';
+                            active: boolean;
+                            activeClass: string;
+                          }> = [
+                            {
+                              key: 'Patota',
+                              active: membership.inPatota,
+                              activeClass: 'bg-amber-100 text-amber-900 border-amber-300'
+                            },
+                            {
+                              key: 'Bússola',
+                              active: membership.inBussola,
+                              activeClass: 'bg-indigo-100 text-indigo-900 border-indigo-300'
+                            },
+                            {
+                              key: 'Mapa Natal',
+                              active: membership.inMapaNatal,
+                              activeClass: 'bg-purple-100 text-purple-900 border-purple-300'
+                            }
+                          ];
+                          return (
+                            <div className="flex flex-wrap items-center gap-1 min-w-[175px]">
+                              {tagConfigs.map((tg) => (
+                                <button
+                                  key={tg.key}
+                                  type="button"
+                                  onClick={() => handleToggleGroupTag(contact, tg.key, !tg.active)}
+                                  title={
+                                    tg.active
+                                      ? `Clique para remover da aba ${tg.key} (mantém no Geral)`
+                                      : `Clique para incluir na aba ${tg.key}`
+                                  }
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-all cursor-pointer whitespace-nowrap ${
+                                    tg.active
+                                      ? `${tg.activeClass} hover:opacity-80`
+                                      : 'bg-white text-[#9D98B3] border-dashed border-[#D8D2C6] hover:border-[#22205A] hover:text-[#22205A]'
+                                  }`}
+                                >
+                                  <span>{tg.active ? tg.key : `+ ${tg.key}`}</span>
+                                  {tg.active && <span className="text-[9px] leading-none opacity-75">×</span>}
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })()}
+                      </td>
+                    )}
+
+                    {/* Coluna Fixa: Ações (Limpa e objetiva) */}
                     <td className="py-2.5 px-3 text-right sticky right-0 bg-[#FAF8F5] group-hover:bg-[#F5F2EB] z-10 shadow-xs">
                       <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                        {/* Se estiver na Patota: Botão ativo só se Acesso = Ingressar (Enviar Link VIP) ou Renovar (Remover do Grupo) */}
-                        {activeSubTab === 'patota' && (
-                          patotaSub.groupAccessState === 'renovar' ? (
-                            <button
-                              onClick={() => handleRemoveFromPatotaGroup(contact)}
-                              title={
-                                patotaSub.wasRemovedFromGroup
-                                  ? 'Já marcado como removido do grupo VIP (clique para confirmar novamente)'
-                                  : 'Plano vencido/cancelado: remover membro do Grupo VIP'
-                              }
-                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all bg-rose-600 hover:bg-rose-700 text-white shadow-xs whitespace-nowrap"
-                            >
-                              <UserMinus className="h-3 w-3" />
-                              <span>Remover do Grupo</span>
-                            </button>
-                          ) : patotaSub.groupAccessState === 'ingressar' ? (
-                            <button
-                              onClick={() => handleSendPatotaGroupLink(contact)}
-                              title="Enviar Link de Convite do Grupo VIP no WhatsApp"
-                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-all bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs whitespace-nowrap"
-                            >
-                              <Send className="h-3 w-3" />
-                              <span>Enviar Link VIP</span>
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled
-                              title="Membro já está no grupo VIP com plano vigente"
-                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed whitespace-nowrap"
-                            >
-                              <Send className="h-3 w-3" />
-                              <span>Enviar Link VIP</span>
-                            </button>
-                          )
-                        )}
-
-                        {/* Nas guias de grupo (Patota, Bússola, Mapas): APENAS remover do grupo (NUNCA excluir do CRM!) */}
-                        {((activeSubTab === 'patota' && patotaSub.groupAccessState !== 'renovar') ||
-                          activeSubTab === 'bussola' ||
-                          activeSubTab === 'mapas') && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setGroupRemovalTarget({
-                                contact,
-                                group: activeSubTab
-                              })
-                            }
-                            title="Remover essa pessoa apenas deste grupo (mantém o cadastro salvo no CRM Geral)"
-                            className="flex items-center gap-1 px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold cursor-pointer transition-colors whitespace-nowrap"
-                          >
-                            <UserMinus className="h-3.5 w-3.5" />
-                            <span>Remover do grupo</span>
-                          </button>
-                        )}
-
-                        {/* No Cadastro Geral: botão compacto para adicionar ou remover a tag Patota manualmente */}
-                        {activeSubTab === 'geral' && (
-                          <button
-                            type="button"
-                            onClick={() => handleTogglePatotaTag(contact)}
-                            title={
-                              contact.patotaStatus === 'Ativo'
-                                ? 'Remover manualmente da Patota Astral'
-                                : 'Adicionar manualmente à Patota Astral'
-                            }
-                            className={`px-2 py-1 rounded-lg border text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
-                              contact.patotaStatus === 'Ativo'
-                                ? 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-800'
-                                : 'bg-white border-[#DCD6CC] text-[#68638C] hover:border-[#F0B55E] hover:text-[#22205A]'
-                            }`}
-                          >
-                            <Sparkles className="h-3 w-3" />
-                            <span>{contact.patotaStatus === 'Ativo' ? 'Patota ✓' : '+ Patota'}</span>
-                          </button>
-                        )}
-
-                        {/* Se estiver em Mapas Astrais ou Bússola: Botão para abrir Mandala Astrológica oficial */}
+                        {/* Se estiver em Mapa Natal ou Bússola: Botão compacto para abrir Mandala */}
                         {(activeSubTab === 'mapas' || activeSubTab === 'bussola') && contact.dataNascimento && (
                           <button
                             onClick={() => setMandalaContact(contact)}

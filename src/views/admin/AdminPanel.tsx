@@ -154,10 +154,10 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
 
   const isPatotaOnly = isPatotaOnlyUser(currentUser);
 
-  // Garante que usuários restritos à Patota (ex: Larissa) só acessem módulos da Patota Astral
+  // Garante que usuários restritos à Patota (ex: Larissa) só acessem CRM Patota e Mensagens (SEM editar site/textos)
   useEffect(() => {
     if (isPatotaOnly) {
-      const allowed: AdminItemKey[] = ['operacoes_cadastros', 'servicos_patota', 'fluxos_mensagens'];
+      const allowed: AdminItemKey[] = ['operacoes_cadastros', 'fluxos_mensagens'];
       if (!allowed.includes(activeItem)) {
         setActiveItem('operacoes_cadastros');
       }
@@ -361,18 +361,6 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
                     <Users className="h-3.5 w-3.5" />
                     <span>Cadastrados, Contatos &amp; Compras</span>
                   </div>
-                </button>
-
-                <button
-                  onClick={() => setActiveItem('servicos_patota')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs transition-colors cursor-pointer ${
-                    activeItem === 'servicos_patota'
-                      ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
-                      : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
-                  }`}
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Planos da Patota</span>
                 </button>
 
                 <button

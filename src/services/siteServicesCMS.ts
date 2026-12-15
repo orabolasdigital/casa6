@@ -11,7 +11,7 @@
  * - servicos_cms/bussola       <-> /bussola
  */
 
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db, isFirebaseReady } from './firebase';
 import { AtendimentoProduct, CATALOG_ATENDIMENTOS } from './catalogService';
 
@@ -920,20 +920,62 @@ async function saveCMSDoc<T extends { schemaVersion?: number }>(
   return payload;
 }
 
-// Helpers públicos por serviço
+// Helpers públicos por serviço (leitura, gravação e assinatura em tempo real)
+function subscribeCMSDoc<T extends { schemaVersion?: number }>(
+  docId: keyof typeof LS_KEYS,
+  fallback: T,
+  onUpdate: (data: T) => void,
+  minSchemaVersion = CMS_SCHEMA_VERSION
+): () => void {
+  const lsKey = LS_KEYS[docId];
+  loadCMSDoc(docId, fallback, minSchemaVersion).then(onUpdate).catch(() => onUpdate(fallback));
+
+  if (!isFirebaseReady || !db) return () => {};
+
+  return onSnapshot(
+    doc(db, CMS_COLLECTION, docId),
+    (snap) => {
+      if (snap.exists()) {
+        const data = snap.data() as T;
+        if (data && (data.schemaVersion || 0) >= minSchemaVersion) {
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem(lsKey, JSON.stringify(data));
+            } catch {
+              // ignora quota
+            }
+          }
+          onUpdate(data);
+        }
+      }
+    },
+    (err) => console.warn(`[SiteServicesCMS] Erro listener ${docId}:`, err)
+  );
+}
+
 export const getAtendimentosCMS = () => loadCMSDoc('atendimentos', DEFAULT_ATENDIMENTOS_CMS);
 export const saveAtendimentosCMS = (data: AtendimentosCMSData) => saveCMSDoc('atendimentos', data);
+export const subscribeAtendimentosCMS = (cb: (data: AtendimentosCMSData) => void) =>
+  subscribeCMSDoc('atendimentos', DEFAULT_ATENDIMENTOS_CMS, cb);
 
 export const getPalestrasCMS = () => loadCMSDoc('palestras', DEFAULT_PALESTRAS_CMS, TEXT_CLEANUP_SCHEMA_VERSION);
 export const savePalestrasCMS = (data: PalestrasCMSData) =>
   saveCMSDoc('palestras', data, TEXT_CLEANUP_SCHEMA_VERSION);
+export const subscribePalestrasCMS = (cb: (data: PalestrasCMSData) => void) =>
+  subscribeCMSDoc('palestras', DEFAULT_PALESTRAS_CMS, cb, TEXT_CLEANUP_SCHEMA_VERSION);
 
 export const getParceriasCMS = () => loadCMSDoc('parcerias', DEFAULT_PARCERIAS_CMS, TEXT_CLEANUP_SCHEMA_VERSION);
 export const saveParceriasCMS = (data: ParceriasCMSData) =>
   saveCMSDoc('parcerias', data, TEXT_CLEANUP_SCHEMA_VERSION);
+export const subscribeParceriasCMS = (cb: (data: ParceriasCMSData) => void) =>
+  subscribeCMSDoc('parcerias', DEFAULT_PARCERIAS_CMS, cb, TEXT_CLEANUP_SCHEMA_VERSION);
 
 export const getPatotaCMS = () => loadCMSDoc('patota', DEFAULT_PATOTA_CMS, PATOTA_SCHEMA_VERSION);
 export const savePatotaCMS = (data: PatotaCMSData) => saveCMSDoc('patota', data, PATOTA_SCHEMA_VERSION);
+export const subscribePatotaCMS = (cb: (data: PatotaCMSData) => void) =>
+  subscribeCMSDoc('patota', DEFAULT_PATOTA_CMS, cb, PATOTA_SCHEMA_VERSION);
 
 export const getBussolaCMS = () => loadCMSDoc('bussola', DEFAULT_BUSSOLA_CMS, CMS_SCHEMA_VERSION + 2);
 export const saveBussolaCMS = (data: BussolaCMSData) => saveCMSDoc('bussola', data, CMS_SCHEMA_VERSION + 2);
+export const subscribeBussolaCMS = (cb: (data: BussolaCMSData) => void) =>
+  subscribeCMSDoc('bussola', DEFAULT_BUSSOLA_CMS, cb, CMS_SCHEMA_VERSION + 2);

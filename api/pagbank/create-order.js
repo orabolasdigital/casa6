@@ -140,13 +140,18 @@ export default async function handler(req, res) {
         });
       }
 
-      const installments = Math.min(12, Math.max(1, Number(card.installments) || 1));
+      const installments = Math.min(3, Math.max(1, Number(card.installments) || 1));
+      const totalChargeCents =
+        installments > 1 && Number(card.totalWithInterestCents) > amountCents
+          ? Math.round(Number(card.totalWithInterestCents))
+          : amountCents;
+
       orderPayload.charges = [
         {
           reference_id: `CHG-${referenceId}`,
           description: String(itemTitle || 'Casa 6 - Bianca Tofoli').slice(0, 64),
           amount: {
-            value: amountCents,
+            value: totalChargeCents,
             currency: 'BRL'
           },
           payment_method: {

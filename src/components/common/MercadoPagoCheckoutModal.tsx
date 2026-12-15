@@ -48,7 +48,9 @@ import {
 import {
   encryptCardWithPagBank,
   createPagBankOrder,
-  checkPagBankOrderStatus
+  checkPagBankOrderStatus,
+  calculatePagBankInstallments,
+  PagBankInstallmentPlan
 } from '../../services/pagbank';
 import {
   sanitizeName,
@@ -137,6 +139,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
   const [cardExpiry, setCardExpiry] = useState('');
   const [cardCvv, setCardCvv] = useState('');
   const [cardInstallments, setCardInstallments] = useState<number>(1);
+  const [installmentPlans, setInstallmentPlans] = useState<PagBankInstallmentPlan[]>([]);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [stepError, setStepError] = useState('');
 
@@ -160,6 +163,23 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
   }>({ show: false, existingWhatsapp: '', newWhatsapp: '' });
 
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Calcula opções de parcelamento PagBank (máx. 3x, juros pagos pelo comprador)
+  useEffect(() => {
+    if (!isOpen || !amount || amount <= 0) return;
+    const bin = cardNumber.replace(/\D/g, '').slice(0, 6);
+    let cancelled = false;
+    calculatePagBankInstallments(amount, bin)
+      .then((res) => {
+        if (!cancelled && res.plans.length > 0) {
+          setInstallmentPlans(res.plans.slice(0, 3));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, amount, cardNumber.replace(/\D/g, '').slice(0, 6)]);
 
   // 9. Sincronização inicial de dados ao abrir o modal
   useEffect(() => {
@@ -293,11 +313,14 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
           securityCode: cleanCvv
         });
 
+        const selectedPlan = installmentPlans.find((p) => p.installments === cardInstallments);
         cardPayload = {
           encrypted: encryptedCard,
           securityCode: cleanCvv,
           holderName: holder,
-          installments: cardInstallments
+          installments: Math.min(3, Math.max(1, cardInstallments)),
+          totalWithInterestCents:
+            cardInstallments > 1 && selectedPlan ? selectedPlan.totalAmountCents : Math.round(amount * 100)
         };
       }
 
@@ -1492,7 +1515,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
                   <span>3. Pagamento Transparente PagBank</span>
                 </h3>
                 <p className="text-xs text-[#423C7B] mt-0.5">
-                  Pague com Pix Instantâneo ou Cartão de Crédito (até 12x) diretamente no ambiente seguro PagBank.
+                  Pague com Pix Instantâneo ou Cartão de Crédito (em até 3x) diretamente no ambiente seguro PagBank.
                 </p>
               </div>
 
@@ -1644,7 +1667,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
                       <div>
                         <div className="text-xs font-bold uppercase tracking-wider">Cartão de Crédito</div>
                         <div className={`text-[10px] ${pagbankMethod === 'credit_card' ? 'text-white/80' : 'text-[#68638C]'}`}>
-                          Em até 12x no PagBank
+                          Em até 3x no PagBank
                         </div>
                       </div>
                     </button>
@@ -1740,16 +1763,31 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
 
                       <div>
                         <label className="block text-xs font-semibold text-[#2B2566] mb-1">
-                          Parcelamento
+                          Parcelamento (máx. 3x — juros do parcelamento pagos pelo comprador)
                         </label>
                         <select
                           value={cardInstallments}
                           onChange={(e) => setCardInstallments(Number(e.target.value))}
                           className="w-full px-3 py-2.5 rounded-sm border border-[#D5CEBF] bg-white text-sm text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
                         >
-                          {Array.from({ length: 12 }, (_, idx) => idx + 1).map((n) => (
-                            <option key={n} value={n}>
-                              {n}x de R$ {(amount / n).toFixed(2).replace('.', ',')} {n === 1 ? '(à vista)' : ''}
+                          {(installmentPlans.length > 0
+                            ? installmentPlans
+                            : [1, 2, 3].map((n) => {
+                                const base = Math.round(amount * 100);
+                                if (n === 1) {
+                                  return { installments: 1, installmentValueCents: base, totalAmountCents: base, interestCents: 0, interestFree: true };
+                                }
+                                const r = 0.0299;
+                                const f = (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+                                const inst = Math.round(base * f);
+                                return { installments: n, installmentValueCents: inst, totalAmountCents: inst * n, interestCents: inst * n - base, interestFree: false };
+                              })
+                          ).map((plan) => (
+                            <option key={plan.installments} value={plan.installments}>
+                              {plan.installments}x de R$ {(plan.installmentValueCents / 100).toFixed(2).replace('.', ',')}{' '}
+                              {plan.installments === 1
+                                ? `(à vista — R$ ${(plan.totalAmountCents / 100).toFixed(2).replace('.', ',')})`
+                                : `(c/ juros PagBank — total R$ ${(plan.totalAmountCents / 100).toFixed(2).replace('.', ',')})`}
                             </option>
                           ))}
                         </select>
@@ -1762,7 +1800,17 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
                         className="w-full py-3 px-4 rounded-sm bg-[#2B2566] hover:bg-[#1E194D] text-[#F0B55E] text-xs font-bold uppercase tracking-wider shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
                       >
                         <Lock className="h-4 w-4" />
-                        <span>Pagar R$ {amount.toFixed(2).replace('.', ',')} com PagBank</span>
+                        <span>
+                          Pagar R${' '}
+                          {(
+                            ((installmentPlans.find((p) => p.installments === cardInstallments)?.totalAmountCents ||
+                              Math.round(amount * 100)) /
+                              100)
+                          )
+                            .toFixed(2)
+                            .replace('.', ',')}{' '}
+                          com PagBank
+                        </span>
                       </button>
                     </div>
                   )}

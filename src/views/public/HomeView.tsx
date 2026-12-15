@@ -22,6 +22,7 @@ import { AstrologicalTestimonialCard } from '../../components/common/Astrologica
 import { ServiceDetailModal } from '../../components/common/ServiceDetailModal';
 import { ServiceItem } from '../../types';
 import { syncCatalogWithFirestore, CATALOG_BLOG_POSTS, getLatestBlogPosts, sortBlogPostsDesc, BlogPostItem } from '../../services/catalogService';
+import { DEFAULT_ATENDIMENTOS_CMS, subscribeAtendimentosCMS } from '../../services/siteServicesCMS';
 
 interface HomeViewProps {
   onOpenBooking: (serviceId?: string) => void;
@@ -32,8 +33,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
   const [scrollY, setScrollY] = useState(0);
   const [selectedServiceForModal, setSelectedServiceForModal] = useState<ServiceItem | null>(null);
   const [blogPosts, setBlogPosts] = useState<BlogPostItem[]>(() => sortBlogPostsDesc(CATALOG_BLOG_POSTS).slice(0, 3));
+  const [atendimentosCMS, setAtendimentosCMS] = useState(DEFAULT_ATENDIMENTOS_CMS);
 
   useEffect(() => {
+    const unsubAtendimentos = subscribeAtendimentosCMS(setAtendimentosCMS);
     // Sincroniza coleções no Firestore e carrega dinamicamente os 3 últimos posts
     syncCatalogWithFirestore().catch(console.warn);
     getLatestBlogPosts(3).then((posts) => {
@@ -46,60 +49,29 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
       setScrollY(window.scrollY);
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      unsubAtendimentos();
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, []);
 
-  // 4 Atendimentos Oficiais para a Sessão 3 (Consultas Individuais)
-  const individualConsultations = [
-    {
-      id: 'pronto-socorro-astrologico',
-      roman: 'I',
-      category: 'ÚNICOS',
-      title: 'Pronto Socorro',
-      fullTitle: 'Pronto Socorro Astrológico',
-      subtitle: 'Atendimento rápido e objetivo para situações específicas do momento e tomadas de decisão.',
-      iconUrl: 'https://static.wixstatic.com/media/02c8e0_4d4ebb187e354ca78c685b29702bf786~mv2.png',
-      priceFormatted: 'R$ 97,00',
-      isGolden: false,
-      serviceRef: OFFICIAL_SERVICES.find((s) => s.id === 'pronto-socorro-astrologico') || OFFICIAL_SERVICES[0]
-    },
-    {
-      id: 'mapa-natal',
-      roman: 'II',
-      category: 'ÚNICOS',
-      title: 'Mapa Natal',
-      fullTitle: 'Mapa Natal',
-      subtitle: 'Fotografia do céu no seu nascimento para revelar sua personalidade, padrões e missão de vida.',
-      iconUrl: 'https://static.wixstatic.com/media/02c8e0_6f75e1ba77e0487b87f65a9c03f759a8~mv2.png',
-      priceFormatted: 'R$ 480,00',
-      isGolden: false,
-      serviceRef: OFFICIAL_SERVICES.find((s) => s.id === 'mapa-natal-nascimento') || OFFICIAL_SERVICES[2]
-    },
-    {
-      id: 'mapa-revolucao-solar',
-      roman: 'III',
-      category: 'ÚNICOS',
-      title: 'Revolução Solar',
-      fullTitle: 'Mapa Revolução Solar',
-      subtitle: 'Análise focada nas tendências, oportunidades e desafios dos seus próximos 12 meses.',
-      iconUrl: 'https://static.wixstatic.com/media/02c8e0_5cfca337104c4deaacf9d1fdbbd3204e~mv2.png',
-      priceFormatted: 'R$ 440,00',
-      isGolden: false,
-      serviceRef: OFFICIAL_SERVICES.find((s) => s.id === 'mapa-revolucao-solar') || OFFICIAL_SERVICES[4]
-    },
-    {
-      id: 'combo-mapa-roda-revolucao',
-      roman: 'IV',
-      category: 'COMBOS',
-      title: 'Combo Astral',
-      fullTitle: 'Mapa Natal + Roda Astrológica + Revolução Solar',
-      subtitle: 'Pacote completo: Mapa Natal, Roda Astrológica e previsões da Revolução Solar para seu ano.',
-      iconUrl: 'https://static.wixstatic.com/media/02c8e0_591c1874c36d498bb9a584c02efe3fe7~mv2.png',
-      priceFormatted: 'R$ 920,00',
-      isGolden: true,
-      serviceRef: OFFICIAL_SERVICES.find((s) => s.id === 'combo-mapa-roda-revolucao') || OFFICIAL_SERVICES[5]
-    }
-  ];
+  // 4 Atendimentos Oficiais sincronizados em tempo real com Firestore ('servicos_cms/atendimentos')
+  const romans = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+  const individualConsultations = (atendimentosCMS.items || DEFAULT_ATENDIMENTOS_CMS.items)
+    .filter((item) => item.isActive !== false)
+    .slice(0, 4)
+    .map((item, idx) => ({
+      id: item.id,
+      roman: romans[idx] || String(idx + 1),
+      category: item.id.includes('combo') ? 'COMBOS' : 'ÚNICOS',
+      title: item.title,
+      fullTitle: item.title,
+      subtitle: item.shortDescription || item.subtitle || '',
+      iconUrl: item.iconUrl,
+      priceFormatted: item.priceFormatted || `R$ ${Number(item.price || 0).toFixed(2).replace('.', ',')}`,
+      isGolden: idx === 3 || item.id.includes('combo'),
+      serviceRef: OFFICIAL_SERVICES.find((s) => s.id === item.id) || OFFICIAL_SERVICES[idx] || OFFICIAL_SERVICES[0]
+    }));
 
   // 4 Palestras e Vivências Oficiais para a Sessão 6 (Montar Juntos é Dourada)
   const lectureCards = [

@@ -143,6 +143,49 @@ export async function encryptCardWithPagBank(params: {
   return encrypted.encryptedCard;
 }
 
+export interface PagBankInstallmentPlan {
+  installments: number;
+  installmentValueCents: number;
+  totalAmountCents: number;
+  interestCents: number;
+  interestFree: boolean;
+}
+
+export async function calculatePagBankInstallments(
+  amount: number,
+  cardBin = ''
+): Promise<{ plans: PagBankInstallmentPlan[]; source: string }> {
+  const creds = await getPaymentCredentials();
+  const res = await fetch('/api/pagbank/calculate-fees', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      amount,
+      cardBin: cardBin.replace(/\D/g, '').slice(0, 6),
+      pagbankToken: creds.accessToken || '',
+      isSandbox: Boolean(creds.isSandbox)
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (Array.isArray(data.plans) && data.plans.length > 0) {
+    return { plans: data.plans as PagBankInstallmentPlan[], source: data.source || 'estimated' };
+  }
+  const baseCents = Math.round(amount * 100);
+  return {
+    source: 'estimated',
+    plans: [1, 2, 3].map((n) => {
+      if (n === 1) {
+        return { installments: 1, installmentValueCents: baseCents, totalAmountCents: baseCents, interestCents: 0, interestFree: true };
+      }
+      const r = 0.0299;
+      const factor = (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+      const inst = Math.round(baseCents * factor);
+      const total = inst * n;
+      return { installments: n, installmentValueCents: inst, totalAmountCents: total, interestCents: total - baseCents, interestFree: false };
+    })
+  };
+}
+
 export async function createPagBankOrder(params: {
   paymentMethod: 'pix' | 'credit_card';
   amount: number;
@@ -159,6 +202,7 @@ export async function createPagBankOrder(params: {
     securityCode: string;
     holderName: string;
     installments: number;
+    totalWithInterestCents?: number;
   };
   shippingAddress?: ShippingAddress;
 }): Promise<PagBankOrderResponse> {
