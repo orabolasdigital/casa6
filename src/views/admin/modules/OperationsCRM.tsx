@@ -2556,7 +2556,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                           ? `Clique para remover "${tag.label}" do filtro`
                                           : `Clique para filtrar pessoas com "${tag.label}"`
                                       }
-                                      className={`inline-flex items-center px-1.5 py-[1px] rounded text-[9.5px] leading-tight font-semibold border whitespace-nowrap transition-all cursor-pointer ${
+                                      className={`!min-h-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] leading-tight font-bold border whitespace-nowrap transition-all cursor-pointer ${
                                         isSelected
                                           ? 'bg-[#22205A] text-[#F0B55E] border-[#22205A] ring-1 ring-[#F0B55E]'
                                           : colorClass
@@ -2640,8 +2640,8 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                           </div>
                         </td>
 
-                        {/* Status: Vigente ou Renovar */}
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] bg-purple-50/20 text-center whitespace-nowrap">
+                        {/* Status: Vigente ou Renovar (compacto igual Assinatura) */}
+                        <td className="py-2 px-2.5 border-r border-[#EAE5DC] bg-purple-50/20 text-center whitespace-nowrap">
                           {patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado' ? (
                             <button
                               type="button"
@@ -2650,21 +2650,21 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                 handleToggleWhatsAppAccess(contact);
                               }}
                               title="Plano vencido. Clique para registrar a renovação"
-                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer transition-all bg-rose-100 text-rose-800 border border-rose-300 hover:bg-rose-200"
+                              className="!min-h-0 inline-flex items-center gap-1 text-[10px] leading-tight font-bold px-2.5 py-0.5 rounded-full cursor-pointer transition-all bg-rose-100 text-rose-800 border border-rose-300 hover:bg-rose-200"
                             >
-                              <RefreshCw className="h-3 w-3 text-rose-700" />
+                              <RefreshCw className="h-2.5 w-2.5 text-rose-700" />
                               <span>Renovar</span>
                             </button>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                              <Check className="h-3 w-3 text-emerald-600" />
+                            <span className="inline-flex items-center gap-1 text-[10px] leading-tight font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              <Check className="h-2.5 w-2.5 text-emerald-600" />
                               <span>Vigente</span>
                             </span>
                           )}
                         </td>
 
-                        {/* Grupo (Controle manual: Enviar Link do Grupo | No Grupo | Remover do Grupo) */}
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] text-center bg-emerald-50/20 whitespace-nowrap">
+                        {/* Grupo (Controle manual compacto igual Assinatura: Enviar Link do Grupo | No Grupo | Remover do Grupo) */}
+                        <td className="py-2 px-2.5 border-r border-[#EAE5DC] text-center bg-emerald-50/20 whitespace-nowrap">
                           {patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado' ? (
                             <button
                               type="button"
@@ -2673,9 +2673,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                 handleRemoveFromPatotaGroup(contact);
                               }}
                               title="Plano vencido: clique para marcar remoção do Grupo VIP"
-                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer transition-all bg-rose-600 hover:bg-rose-700 text-white shadow-2xs whitespace-nowrap"
+                              className="!min-h-0 inline-flex items-center gap-1 text-[10px] leading-tight font-bold px-2.5 py-0.5 rounded-full cursor-pointer transition-all bg-rose-600 hover:bg-rose-700 text-white shadow-2xs whitespace-nowrap"
                             >
-                              <UserMinus className="h-3 w-3" />
+                              <UserMinus className="h-2.5 w-2.5" />
                               <span>Remover do Grupo</span>
                             </button>
                           ) : patotaSub.groupAccessState === 'ingressar' ? (
@@ -2686,9 +2686,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                 handleSendPatotaGroupLink(contact);
                               }}
                               title="Enviar Link VIP no WhatsApp e marcar como No Grupo"
-                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer transition-all bg-amber-500 hover:bg-amber-600 text-white shadow-2xs whitespace-nowrap"
+                              className="!min-h-0 inline-flex items-center gap-1 text-[10px] leading-tight font-bold px-2.5 py-0.5 rounded-full cursor-pointer transition-all bg-amber-500 hover:bg-amber-600 text-white shadow-2xs whitespace-nowrap"
                             >
-                              <Send className="h-3 w-3" />
+                              <Send className="h-2.5 w-2.5" />
                               <span>Enviar Link do Grupo</span>
                             </button>
                           ) : (
@@ -2699,9 +2699,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                 handleToggleWhatsAppAccess(contact);
                               }}
                               title="Membro está no grupo VIP. Clique se precisar alterar para pendente"
-                              className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer transition-all bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200 whitespace-nowrap"
+                              className="!min-h-0 inline-flex items-center gap-1 text-[10px] leading-tight font-bold px-2.5 py-0.5 rounded-full cursor-pointer transition-all bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200 whitespace-nowrap"
                             >
-                              <Check className="h-3 w-3 text-emerald-700" />
+                              <Check className="h-2.5 w-2.5 text-emerald-700" />
                               <span>No Grupo</span>
                             </button>
                           )}
@@ -2813,7 +2813,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                       ? `Clique para remover da aba ${tg.key} (mantém no Geral)`
                                       : `Clique para incluir na aba ${tg.key}`
                                   }
-                                  className={`inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded text-[9.5px] leading-tight font-semibold border transition-all cursor-pointer whitespace-nowrap ${
+                                  className={`!min-h-0 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] leading-tight font-bold border transition-all cursor-pointer whitespace-nowrap ${
                                     tg.active
                                       ? `${tg.activeClass} hover:opacity-80`
                                       : 'bg-white text-[#9D98B3] border-dashed border-[#D8D2C6] hover:border-[#22205A] hover:text-[#22205A]'
