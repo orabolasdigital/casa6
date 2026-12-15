@@ -23,7 +23,9 @@ import {
   UserMinus,
   ChevronUp,
   ChevronDown,
-  ArrowUpDown
+  ArrowUpDown,
+  Mail,
+  Clock
 } from 'lucide-react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isFirebaseReady } from '../../../services/firebase';
@@ -148,6 +150,48 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
 
   const [sortCol, setSortCol] = useState<'day' | 'cliente' | 'signo' | 'whatsapp'>('day');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [isCheckingAutoMail, setIsCheckingAutoMail] = useState(false);
+
+  const currentYear = new Date().getFullYear();
+
+  const computeScheduledEmailTime = (horarioNascimento?: string): string => {
+    const m = String(horarioNascimento || '').trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return '09:00';
+    const total = Math.max(0, Number(m[1]) * 60 + Number(m[2]) - 60);
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  };
+
+  const triggerBirthdayCronCheck = async (silent = true) => {
+    if (!silent) setIsCheckingAutoMail(true);
+    try {
+      const res = await fetch('/api/cron/birthday-emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!silent) {
+        if (res.ok && data.ok) {
+          setNotice(
+            data.sentNow > 0
+              ? `✅ ${data.sentNow} e-mail(s) automático(s) de Feliz Aniversário enviado(s) agora! (${data.sentCountToday}/${data.dailyLimit} hoje)`
+              : `Automação verificada: ${data.alreadySentThisYear || 0} já enviado(s) hoje · ${(data.waitingLaterToday || []).length} aguardando 1h antes do horário de nascimento.`
+          );
+        } else {
+          setNotice(data.error || 'Não foi possível verificar o disparo automático de aniversário.');
+        }
+      }
+    } catch {
+      if (!silent) setNotice('Falha ao conectar com /api/cron/birthday-emails.');
+    } finally {
+      if (!silent) setIsCheckingAutoMail(false);
+    }
+  };
+
+  // Disparo automático redundante ao abrir a guia Aniversariantes (além do Cron a cada 15 min na Vercel)
+  useEffect(() => {
+    triggerBirthdayCronCheck(true);
+  }, []);
 
   const toggleBirthdaySort = (col: 'day' | 'cliente' | 'signo' | 'whatsapp') => {
     if (sortCol === col) {
@@ -308,6 +352,16 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
 
             <button
               type="button"
+              onClick={() => triggerBirthdayCronCheck(false)}
+              disabled={isCheckingAutoMail}
+              className="!min-h-0 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-bold text-emerald-800 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <Mail className="h-3.5 w-3.5 text-emerald-700" />
+              <span>{isCheckingAutoMail ? 'Verificando...' : 'Disparar E-mails de Hoje'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowTemplateEditor((p) => !p)}
               className="px-3.5 py-2 rounded-xl border border-[#DCD6CC] bg-[#FAF8F5] hover:bg-[#F4EFE6] text-xs font-bold text-[#22205A] flex items-center gap-1.5 cursor-pointer"
             >
@@ -315,6 +369,21 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
               <span>{showTemplateEditor ? 'Fechar Modelos' : 'Gerenciar Modelos de Mensagem'}</span>
             </button>
           </div>
+        </div>
+
+        {/* Banner informativo da Automação de E-mail de Aniversário (1h antes do nascimento) */}
+        <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-900">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-emerald-700 shrink-0" />
+            <span>
+              <strong>E-mail Automático de Aniversário Ativo:</strong> dispara automaticamente no dia do aniversário{' '}
+              <strong>1 hora antes do horário de nascimento</strong> com prévia do Mapa Natal (Sol, Lua e Ascendente) e
+              convite com desconto (<strong>NIVER15</strong>) na Bússola Pessoal para quem ainda não é da Patota.
+            </span>
+          </div>
+          <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9.5px] font-bold uppercase whitespace-nowrap">
+            Cron 24h Ativo
+          </span>
         </div>
 
         {/* Seleção rápida do Modelo ativo e Cupom */}
@@ -489,9 +558,24 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
                       </td>
                       <td className="py-3 px-4">
                         <div className="font-bold text-[#22205A]">{contact.fullName}</div>
-                        <div className="text-[11px] text-[#68638C]">
-                          Apelido: {contact.apelido || contact.nome}
-                          {contact.patotaStatus === 'Ativo' ? ' · Patota Ativa' : ''}
+                        <div className="text-[11px] text-[#68638C] flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span>Apelido: {contact.apelido || contact.nome}</span>
+                          {contact.patotaStatus === 'Ativo' && (
+                            <span className="px-1.5 py-[1px] rounded-full bg-amber-100 text-amber-900 text-[9px] font-bold">
+                              Patota Ativa
+                            </span>
+                          )}
+                          {contact.email && (
+                            Number((contact as any).birthdayEmailSentYear) === currentYear ? (
+                              <span className="px-1.5 py-[1px] rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">
+                                ✉️ E-mail {currentYear} enviado
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-[1px] rounded-full bg-indigo-50 text-indigo-800 text-[9px] font-semibold">
+                                ⏰ Auto às {computeScheduledEmailTime(contact.horarioNascimento)}
+                              </span>
+                            )
+                          )}
                         </div>
                       </td>
                       <td className="py-3 px-4 text-[#423C7B]">
