@@ -12,7 +12,7 @@
  * - Convite de calendário (.ics METHOD:REQUEST) para vincular compras/atendimentos direto na agenda da Bianca
  */
 
-import { collection, doc, getDoc, getDocs, onSnapshot, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc, writeBatch } from 'firebase/firestore';
 import { db, isFirebaseReady } from './firebase';
 import { BRAND_ASSETS, SITE_CONFIG } from '../config/site';
 import {
@@ -38,9 +38,13 @@ export interface EmailQueueItem {
   html: string;
   text: string;
   scheduledDate: string; // YYYY-MM-DD (dia programado respeitando teto de 400/dia)
-  status: 'queued' | 'sending' | 'sent' | 'failed';
+  status: 'queued' | 'sending' | 'sent' | 'rejected' | 'failed';
   sentAt?: string;
   errorMessage?: string;
+  rejectionReason?: string;
+  messageId?: string;
+  acceptedRecipients?: string[];
+  rejectedRecipients?: string[];
   providerUsed?: 'gmail_native' | 'google_workspace';
   senderEmailUsed?: string;
   attachmentFileNames?: string[];
@@ -587,6 +591,38 @@ export async function testSmtpConnection(settings: EmailAutomationSettings): Pro
 }
 
 /**
+ * Identifica se um erro retornado pelo servidor SMTP corresponde a rejeição de destinatário/endereço
+ */
+function isSmtpRejectionError(message?: string): boolean {
+  if (!message) return false;
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('550') ||
+    lower.includes('551') ||
+    lower.includes('552') ||
+    lower.includes('553') ||
+    lower.includes('554') ||
+    lower.includes('5.1.1') ||
+    lower.includes('5.1.0') ||
+    lower.includes('rejected') ||
+    lower.includes('rejeitad') ||
+    lower.includes('recipient') ||
+    lower.includes('user unknown') ||
+    lower.includes('does not exist') ||
+    lower.includes('mailbox unavailable') ||
+    lower.includes('invalid address') ||
+    lower.includes('no recipients') ||
+    lower.includes('bounce')
+  );
+}
+
+function isValidEmailAddress(email?: string): boolean {
+  if (!email) return false;
+  const trimmed = email.trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
+/**
  * Envia um único item da fila via API serverless SMTP /api/email/send
  */
 async function transmitEmailItem(
@@ -594,13 +630,35 @@ async function transmitEmailItem(
   settings: EmailAutomationSettings,
   isBulk = false,
   attachments?: EmailAttachmentPayload[]
-): Promise<{ ok: boolean; error?: string; providerUsed: 'gmail_native' | 'google_workspace'; sender: string }> {
+): Promise<{
+  ok: boolean;
+  rejected?: boolean;
+  rejectionReason?: string;
+  error?: string;
+  messageId?: string;
+  accepted?: string[];
+  rejectedList?: string[];
+  providerUsed: 'gmail_native' | 'google_workspace';
+  sender: string;
+}> {
   const creds = resolveActiveSmtpCredentials(settings, isBulk);
+
+  if (!isValidEmailAddress(item.to)) {
+    return {
+      ok: false,
+      rejected: true,
+      rejectionReason: `Endereço de e-mail inválido ou mal formatado: "${item.to || 'vazio'}".`,
+      error: `Endereço de e-mail inválido ou mal formatado: "${item.to || 'vazio'}".`,
+      rejectedList: item.to ? [item.to] : [],
+      providerUsed: creds.provider,
+      sender: creds.user
+    };
+  }
 
   if (!creds.isConfigured) {
     return {
       ok: false,
-      error: 'Senha de Aplicativo do Gmail ainda não configurada em Fluxos > Automações & E-mail.',
+      error: 'Senha de Aplicativo do Gmail ainda não configurada em Operações > Fluxo de E-mails.',
       providerUsed: creds.provider,
       sender: creds.user
     };
@@ -629,15 +687,51 @@ async function transmitEmailItem(
 
     const data = await res.json();
     if (!res.ok || !data.ok) {
+      const errMsg = data.error || `Erro HTTP ${res.status} ao enviar e-mail.`;
+      const rejected = isSmtpRejectionError(errMsg);
       return {
         ok: false,
-        error: data.error || `Erro HTTP ${res.status} ao enviar e-mail.`,
+        rejected,
+        rejectionReason: rejected ? errMsg : undefined,
+        error: errMsg,
+        rejectedList: rejected ? [item.to] : undefined,
         providerUsed: creds.provider,
         sender: creds.user
       };
     }
 
-    return { ok: true, providerUsed: creds.provider, sender: creds.user };
+    const acceptedList: string[] = Array.isArray(data.accepted) ? data.accepted.map(String) : [];
+    const rejectedList: string[] = Array.isArray(data.rejected) ? data.rejected.map(String) : [];
+
+    // Se o servidor SMTP rejeitou o destinatário principal (ou todos os destinatários)
+    const primaryRejected =
+      rejectedList.length > 0 &&
+      (acceptedList.length === 0 ||
+        rejectedList.some((r) => r.toLowerCase().includes(item.to.toLowerCase())));
+
+    if (primaryRejected) {
+      const reason = `Destinatário rejeitado pelo servidor SMTP: ${rejectedList.join(', ')}.`;
+      return {
+        ok: false,
+        rejected: true,
+        rejectionReason: reason,
+        error: reason,
+        messageId: data.messageId,
+        accepted: acceptedList,
+        rejectedList,
+        providerUsed: creds.provider,
+        sender: creds.user
+      };
+    }
+
+    return {
+      ok: true,
+      messageId: data.messageId,
+      accepted: acceptedList,
+      rejectedList,
+      providerUsed: creds.provider,
+      sender: creds.user
+    };
   } catch (err: any) {
     return {
       ok: false,
@@ -652,6 +746,7 @@ async function transmitEmailItem(
  * Enfileira 1 ou vários e-mails aplicando a trava rígida de 400 e-mails/dia:
  * - Os e-mails que cabem na cota de hoje são disparados imediatamente (se SMTP configurado).
  * - Os e-mails excedentes (> 400 no dia) são agendados automaticamente para amanhã e dias seguintes (400/dia).
+ * - Destinatários com e-mail inválido ou rejeitados pelo servidor SMTP ficam registrados como 'rejected' para auditoria.
  */
 export async function enqueueAndDispatchEmails(
   requests: Array<{
@@ -671,26 +766,35 @@ export async function enqueueAndDispatchEmails(
   sentNow: number;
   scheduledForNextDays: number;
   pendingToday: number;
+  rejected: number;
   failed: number;
   dailyLimit: number;
   usedToday: number;
+  itemResults: Array<{
+    to: string;
+    recipientName: string;
+    status: EmailQueueItem['status'];
+    error?: string;
+    metadata?: Record<string, any>;
+  }>;
 }> {
   const settings = options?.settingsOverride || (await getEmailAutomationSettings());
   const isBulk = Boolean(options?.isBulk);
   const creds = resolveActiveSmtpCredentials(settings, isBulk);
   const dailyLimit = creds.dailyLimit;
 
-  const validRequests = requests.filter((r) => r.to && r.to.includes('@'));
-  if (validRequests.length === 0) {
+  if (requests.length === 0) {
     const usedToday = await getSentCountForDate(getTodayDateKey(0));
     return {
       totalEnqueued: 0,
       sentNow: 0,
       scheduledForNextDays: 0,
       pendingToday: 0,
+      rejected: 0,
       failed: 0,
       dailyLimit,
-      usedToday
+      usedToday,
+      itemResults: []
     };
   }
 
@@ -721,10 +825,11 @@ export async function enqueueAndDispatchEmails(
 
   const nowIso = new Date().toISOString();
   const createdItems: EmailQueueItem[] = [];
+  const invalidRejectedItems: EmailQueueItem[] = [];
   // Mantém os anexos Base64 apenas em memória durante o disparo (nunca grava PDFs Base64 no Firestore/localStorage)
   const attachmentsByItemId = new Map<string, EmailAttachmentPayload[]>();
 
-  for (const req of validRequests) {
+  for (const req of requests) {
     const template =
       settings.templates.find((t) => t.id === req.templateId) ||
       settings.templates[0];
@@ -737,8 +842,37 @@ export async function enqueueAndDispatchEmails(
       extraHighlightHtml: req.extraHighlightHtml
     });
 
-    const scheduledDate = allocateDateKey();
     const itemId = `mail_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+    // Se o e-mail estiver vazio ou mal formatado, registra imediatamente como rejeitado no fluxo
+    if (!isValidEmailAddress(req.to)) {
+      const reason = `Endereço de e-mail ausente ou inválido (${req.to || 'não informado'}).`;
+      invalidRejectedItems.push({
+        id: itemId,
+        templateId: req.templateId,
+        to: (req.to || '').trim().toLowerCase(),
+        recipientName: req.recipientName || 'Cliente',
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+        scheduledDate: todayKey,
+        status: 'rejected',
+        errorMessage: reason,
+        rejectionReason: reason,
+        rejectedRecipients: req.to ? [req.to.trim()] : [],
+        providerUsed: creds.provider,
+        senderEmailUsed: creds.user,
+        ...(req.attachments && req.attachments.length > 0
+          ? { attachmentFileNames: req.attachments.map((a) => a.filename) }
+          : {}),
+        ...(req.metadata ? { metadata: req.metadata } : {}),
+        createdAt: nowIso,
+        updatedAt: nowIso
+      });
+      continue;
+    }
+
+    const scheduledDate = allocateDateKey();
     if (req.attachments && req.attachments.length > 0) {
       attachmentsByItemId.set(itemId, req.attachments);
     }
@@ -768,36 +902,66 @@ export async function enqueueAndDispatchEmails(
     createdItems.push(item);
   }
 
-  if (createdItems.length === 0) {
+  const allInitialItems = [...createdItems, ...invalidRejectedItems];
+  if (allInitialItems.length === 0) {
     return {
       totalEnqueued: 0,
       sentNow: 0,
       scheduledForNextDays: 0,
       pendingToday: 0,
+      rejected: 0,
       failed: 0,
       dailyLimit,
-      usedToday: sentTodayAlready
+      usedToday: sentTodayAlready,
+      itemResults: []
     };
   }
 
-  // Persiste inicialmente toda a fila (incluindo os reagendados para dias futuros)
-  await persistQueueItems(createdItems);
+  // Persiste inicialmente toda a fila (incluindo os reagendados e os rejeitados por endereço inválido)
+  await persistQueueItems(allInitialItems);
 
   let sentNow = 0;
+  let rejected = invalidRejectedItems.length;
   let failed = 0;
   let scheduledForNextDays = 0;
   let pendingToday = 0;
 
   const updatedResults: EmailQueueItem[] = [];
+  const itemResults: Array<{
+    to: string;
+    recipientName: string;
+    status: EmailQueueItem['status'];
+    error?: string;
+    metadata?: Record<string, any>;
+  }> = invalidRejectedItems.map((it) => ({
+    to: it.to,
+    recipientName: it.recipientName,
+    status: 'rejected',
+    error: it.rejectionReason || it.errorMessage,
+    metadata: it.metadata
+  }));
 
   for (const item of createdItems) {
     if (item.scheduledDate > todayKey) {
       scheduledForNextDays++;
+      itemResults.push({
+        to: item.to,
+        recipientName: item.recipientName,
+        status: 'queued',
+        metadata: item.metadata
+      });
       continue;
     }
 
     if (!creds.isConfigured) {
       pendingToday++;
+      itemResults.push({
+        to: item.to,
+        recipientName: item.recipientName,
+        status: 'queued',
+        error: 'SMTP não configurado — aguardando Senha de Aplicativo Google.',
+        metadata: item.metadata
+      });
       continue;
     }
 
@@ -809,9 +973,39 @@ export async function enqueueAndDispatchEmails(
         ...item,
         status: 'sent',
         sentAt: new Date().toISOString(),
+        messageId: sendRes.messageId,
+        acceptedRecipients: sendRes.accepted,
+        rejectedRecipients: sendRes.rejectedList,
         providerUsed: sendRes.providerUsed,
         senderEmailUsed: sendRes.sender,
         updatedAt: new Date().toISOString()
+      });
+      itemResults.push({
+        to: item.to,
+        recipientName: item.recipientName,
+        status: 'sent',
+        metadata: item.metadata
+      });
+    } else if (sendRes.rejected) {
+      rejected++;
+      updatedResults.push({
+        ...item,
+        status: 'rejected',
+        errorMessage: sendRes.error,
+        rejectionReason: sendRes.rejectionReason || sendRes.error,
+        messageId: sendRes.messageId,
+        acceptedRecipients: sendRes.accepted,
+        rejectedRecipients: sendRes.rejectedList,
+        providerUsed: sendRes.providerUsed,
+        senderEmailUsed: sendRes.sender,
+        updatedAt: new Date().toISOString()
+      });
+      itemResults.push({
+        to: item.to,
+        recipientName: item.recipientName,
+        status: 'rejected',
+        error: sendRes.rejectionReason || sendRes.error,
+        metadata: item.metadata
       });
     } else {
       failed++;
@@ -819,7 +1013,16 @@ export async function enqueueAndDispatchEmails(
         ...item,
         status: 'failed',
         errorMessage: sendRes.error,
+        providerUsed: sendRes.providerUsed,
+        senderEmailUsed: sendRes.sender,
         updatedAt: new Date().toISOString()
+      });
+      itemResults.push({
+        to: item.to,
+        recipientName: item.recipientName,
+        status: 'failed',
+        error: sendRes.error,
+        metadata: item.metadata
       });
     }
   }
@@ -831,13 +1034,15 @@ export async function enqueueAndDispatchEmails(
   const finalUsedToday = await getSentCountForDate(todayKey);
 
   return {
-    totalEnqueued: createdItems.length,
+    totalEnqueued: allInitialItems.length,
     sentNow,
     scheduledForNextDays,
     pendingToday,
+    rejected,
     failed,
     dailyLimit,
-    usedToday: finalUsedToday
+    usedToday: finalUsedToday,
+    itemResults
   };
 }
 
@@ -849,6 +1054,7 @@ export async function processDueEmailQueue(): Promise<{
   processed: number;
   sent: number;
   rescheduledTomorrow: number;
+  rejected: number;
   failed: number;
   usedToday: number;
   dailyLimit: number;
@@ -867,6 +1073,7 @@ export async function processDueEmailQueue(): Promise<{
       processed: 0,
       sent: 0,
       rescheduledTomorrow: 0,
+      rejected: 0,
       failed: 0,
       usedToday,
       dailyLimit,
@@ -880,6 +1087,7 @@ export async function processDueEmailQueue(): Promise<{
   );
 
   let sent = 0;
+  let rejected = 0;
   let failed = 0;
   let rescheduledTomorrow = 0;
   const updates: EmailQueueItem[] = [];
@@ -905,8 +1113,22 @@ export async function processDueEmailQueue(): Promise<{
         status: 'sent',
         sentAt: new Date().toISOString(),
         errorMessage: undefined,
+        rejectionReason: undefined,
+        messageId: res.messageId,
+        acceptedRecipients: res.accepted,
+        rejectedRecipients: res.rejectedList,
         providerUsed: res.providerUsed,
         senderEmailUsed: res.sender,
+        updatedAt: new Date().toISOString()
+      });
+    } else if (res.rejected) {
+      rejected++;
+      updates.push({
+        ...item,
+        status: 'rejected',
+        errorMessage: res.error,
+        rejectionReason: res.rejectionReason || res.error,
+        rejectedRecipients: res.rejectedList,
         updatedAt: new Date().toISOString()
       });
     } else {
@@ -928,10 +1150,125 @@ export async function processDueEmailQueue(): Promise<{
     processed: dueItems.length,
     sent,
     rescheduledTomorrow,
+    rejected,
     failed,
     usedToday,
     dailyLimit
   };
+}
+
+/**
+ * Reenvia itens específicos da fila (ex: e-mails com falha ou rejeitados após correção)
+ */
+export async function retryEmailQueueItems(itemIds: string[]): Promise<{
+  ok: boolean;
+  sent: number;
+  rejected: number;
+  failed: number;
+  message: string;
+}> {
+  if (!itemIds.length) {
+    return { ok: false, sent: 0, rejected: 0, failed: 0, message: 'Nenhum e-mail selecionado para reenvio.' };
+  }
+
+  const settings = await getEmailAutomationSettings();
+  const creds = resolveActiveSmtpCredentials(settings, false);
+  if (!creds.isConfigured) {
+    return {
+      ok: false,
+      sent: 0,
+      rejected: 0,
+      failed: 0,
+      message: 'Configure e salve a Senha de Aplicativo Google nas Configurações de E-mail antes de reenviar.'
+    };
+  }
+
+  const todayKey = getTodayDateKey(0);
+  let usedToday = await getSentCountForDate(todayKey);
+  const queue = await getEmailQueueList();
+  const targetSet = new Set(itemIds);
+  const targets = queue.filter((q) => targetSet.has(q.id));
+
+  let sent = 0;
+  let rejected = 0;
+  let failed = 0;
+  const updates: EmailQueueItem[] = [];
+
+  for (const item of targets) {
+    if (usedToday >= creds.dailyLimit) {
+      failed++;
+      continue;
+    }
+    const res = await transmitEmailItem(item, settings, item.templateId === 'entrega_bussola');
+    if (res.ok) {
+      sent++;
+      usedToday = await incrementSentCountForDate(todayKey, 1);
+      updates.push({
+        ...item,
+        status: 'sent',
+        sentAt: new Date().toISOString(),
+        errorMessage: undefined,
+        rejectionReason: undefined,
+        messageId: res.messageId,
+        acceptedRecipients: res.accepted,
+        rejectedRecipients: res.rejectedList,
+        providerUsed: res.providerUsed,
+        senderEmailUsed: res.sender,
+        updatedAt: new Date().toISOString()
+      });
+    } else if (res.rejected) {
+      rejected++;
+      updates.push({
+        ...item,
+        status: 'rejected',
+        errorMessage: res.error,
+        rejectionReason: res.rejectionReason || res.error,
+        rejectedRecipients: res.rejectedList,
+        updatedAt: new Date().toISOString()
+      });
+    } else {
+      failed++;
+      updates.push({
+        ...item,
+        status: 'failed',
+        errorMessage: res.error,
+        updatedAt: new Date().toISOString()
+      });
+    }
+  }
+
+  if (updates.length > 0) {
+    await persistQueueItems(updates);
+  }
+
+  const parts: string[] = [];
+  if (sent > 0) parts.push(`${sent} reenviado(s) com sucesso`);
+  if (rejected > 0) parts.push(`${rejected} rejeitado(s)`);
+  if (failed > 0) parts.push(`${failed} com falha`);
+
+  return {
+    ok: sent > 0 && rejected === 0 && failed === 0,
+    sent,
+    rejected,
+    failed,
+    message: parts.length > 0 ? `Resultado do reenvio: ${parts.join(' • ')}.` : 'Nenhum item processado.'
+  };
+}
+
+/**
+ * Remove/cancela um item pendente da fila de e-mails
+ */
+export async function cancelEmailQueueItem(itemId: string): Promise<void> {
+  const existing = getLocalEmailQueue().filter((it) => it.id !== itemId);
+  saveLocalEmailQueue(existing);
+
+  if (isFirebaseReady && db) {
+    try {
+      await deleteDoc(doc(db, FIRESTORE_EMAIL_QUEUE, itemId));
+    } catch (err) {
+      console.warn('[EmailAutomation] Erro ao remover item da fila no Firestore:', err);
+    }
+  }
 }
 
 /**
@@ -955,7 +1292,11 @@ export async function sendTestAutomationEmail(
   const tpl = settings.templates.find((t) => t.id === templateId) || settings.templates[0];
   const sampleVars: Record<string, string> = {
     nome: 'Maria Clara',
-    servico: 'Mapa Natal Individual',
+    email: targetEmail.trim() || 'mariaclara@exemplo.com',
+    servico: templateId === 'entrega_mapa_natal' ? 'Mapa Natal Completo' : 'Bússola Pessoal',
+    sol: 'Sagitário',
+    lua: 'Câncer',
+    ascendente: 'Libra',
     plano: 'Plano Anual (com Bússola Pessoal de presente)',
     valor: 'R$ 350,00',
     data: new Date().toLocaleDateString('pt-BR'),
@@ -996,6 +1337,7 @@ export async function sendTestAutomationEmail(
     extraHighlightHtml
   });
 
+  const nowIso = new Date().toISOString();
   const testItem: EmailQueueItem = {
     id: `test_${Date.now()}`,
     templateId,
@@ -1006,14 +1348,39 @@ export async function sendTestAutomationEmail(
     text: rendered.text,
     scheduledDate: getTodayDateKey(0),
     status: 'sending',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
+    providerUsed: creds.provider,
+    senderEmailUsed: creds.user,
+    metadata: { isTest: true },
+    createdAt: nowIso,
+    updatedAt: nowIso
   };
 
   const res = await transmitEmailItem(testItem, settings, false);
   if (!res.ok) {
+    await persistQueueItems([
+      {
+        ...testItem,
+        status: res.rejected ? 'rejected' : 'failed',
+        errorMessage: res.error,
+        rejectionReason: res.rejectionReason,
+        rejectedRecipients: res.rejectedList,
+        updatedAt: new Date().toISOString()
+      }
+    ]);
     return { ok: false, message: res.error || 'Falha no envio do e-mail de teste.' };
   }
+
+  await persistQueueItems([
+    {
+      ...testItem,
+      status: 'sent',
+      sentAt: new Date().toISOString(),
+      messageId: res.messageId,
+      acceptedRecipients: res.accepted,
+      rejectedRecipients: res.rejectedList,
+      updatedAt: new Date().toISOString()
+    }
+  ]);
 
   return {
     ok: true,

@@ -38,9 +38,11 @@ export interface WhatsAppTemplate {
 }
 
 export type EmailTemplateId =
+  | 'boas_vindas_novo_site'
   | 'cadastro_site'
   | 'compra_patota'
   | 'entrega_bussola'
+  | 'entrega_mapa_natal'
   | 'agendamento_consulta'
   | 'compra_lojinha'
   | 'alerta_corporativo'
@@ -168,9 +170,25 @@ export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
   }
 ];
 
-export const EMAIL_AUTOMATION_SCHEMA_VERSION = 2;
+export const EMAIL_AUTOMATION_SCHEMA_VERSION = 4;
 
 export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
+  {
+    id: 'boas_vindas_novo_site',
+    name: 'E-mail Geral: Bem-vindo ao Nosso Novo Site',
+    triggerLabel: 'Comunicado oficial de lançamento do novo site e da Área de Membros Casa 6',
+    badge: 'NOVO SITE • ÁREA DE MEMBROS CASA 6',
+    enabled: true,
+    subject: 'Bem-vindo ao nosso novo site, {nome}! Sua Área de Membros Casa 6 está no ar',
+    preheader: 'Acesse com seu e-mail de cadastro e sua senha será sempre o seu CPF. Sua Bússola Pessoal já está lá!',
+    headline: 'Bem-vindo ao nosso novo site!',
+    greeting: 'Olá, {nome}!',
+    body: 'É com muita alegria que te damos as boas-vindas ao nosso novo site da Casa 6 e à sua nova Área de Membros! Preparamos esse espaço com muito carinho para reunir todos os seus cadastros, suas Bússolas, seu Mapa Natal e todas as compras feitas no site em um só lugar.\n\nCOMO ACESSAR A SUA ÁREA DE MEMBROS:\n• Acesse: https://casa6.com.br/membros\n• Login: o seu e-mail de cadastro ({email})\n• Senha: será sempre o seu CPF (somente números ou formatado).\nCaso seja o seu primeiro acesso e o seu CPF ainda não esteja vinculado ao seu cadastro antigo, basta digitá-lo normalmente na tela de entrada para que ele fique salvo com segurança como a sua senha permanente.\n\nUM AVISO CARINHOSO:\nComo estamos colocando tudo no ar agora, ainda podem acontecer algumas atualizações e pequenos ajustes nos próximos dias para deixar a sua experiência cada vez melhor.\n\nCOMO FUNCIONA CADA ESPAÇO LÁ DENTRO:\n• Minhas Bússolas: a sua Bússola Pessoal já está liberada para você ler e baixar em PDF Mobile! Você também encontra a prévia das Bússolas Amorosa, Profissional e de Reconexão, com opção de compra direta caso queira desbloquear.\n• Meu Mapa Natal & Atendimentos: confira os pontos iniciais do seu Mapa Astral e, sempre que quiser aprofundar com a Bianca Tofoli, você encontra ali as opções de Mapa Natal, Pronto Socorro Astrológico, Mapa Revolução Solar e Combo Astral.\n• Minhas Compras: todo o histórico de compras, pedidos e sua assinatura da Patota Astral ficam organizados e sincronizados neste espaço.\n• Meu Cadastro: você mesma(o) pode conferir e atualizar seus dados pessoais e de nascimento a qualquer momento — tudo se sincroniza automaticamente com as nossas calculadoras astrais.\n\nClique no botão abaixo para explorar a sua Área de Membros agora mesmo!',
+    ctaLabel: 'Acessar minha Área de Membros',
+    ctaUrl: 'https://casa6.com.br/membros',
+    footerNote: 'Com carinho, clareza e presença, Bianca Tofoli • Casa 6',
+    variables: ['{nome}', '{email}', '{link}']
+  },
   {
     id: 'cadastro_site',
     name: 'Boas-Vindas & Cadastro no Site',
@@ -205,19 +223,35 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
   },
   {
     id: 'entrega_bussola',
-    name: 'Entrega Automática da Bússola Astrológica',
-    triggerLabel: 'Disparado automaticamente assim que as bússolas são geradas (limite 400/dia)',
+    name: 'Entrega da Bússola Astrológica (PDF)',
+    triggerLabel: 'Disparado mediante confirmação manual após gerar as Bússolas (todos ou selecionados)',
     badge: 'BÚSSOLA ASTROLÓGICA • CASA 6',
     enabled: true,
     subject: 'Sua {servico} de {competencia} chegou, {nome}!',
     preheader: 'Confira o foco astrológico, dias favoráveis e direcionamento prático do seu mês.',
     headline: 'Sua Bússola de {competencia} está pronta',
     greeting: 'Olá, {nome}!',
-    body: 'Preparamos com muito cuidado a sua {servico} para {competencia}, calibrada com os trânsitos do céu do mês cruzados com o seu mapa natal.\n\nLeia com calma, anote os dias favoráveis e os dias que pedem mais respiro na sua agenda e leve a sua palavra de ordem para a rotina.',
+    body: 'Preparamos com muito cuidado a sua {servico} para {competencia}, calibrada com os trânsitos do céu do mês cruzados com o seu mapa natal.\n\nO seu PDF completo está anexado a este e-mail. Leia com calma, anote os dias favoráveis e os dias que pedem mais respiro na sua agenda e leve a sua palavra de ordem para a rotina.',
     ctaLabel: 'Acessar minha Área de Membros',
     ctaUrl: 'https://casa6.com.br/membros',
     footerNote: 'Com carinho e direção, Bianca Tofoli',
     variables: ['{nome}', '{servico}', '{competencia}', '{link}']
+  },
+  {
+    id: 'entrega_mapa_natal',
+    name: 'Entrega do Mapa Natal Completo (PDF)',
+    triggerLabel: 'Disparado mediante confirmação manual ao enviar o Mapa Natal (todos ou selecionados)',
+    badge: 'MAPA NATAL • CASA 6',
+    enabled: true,
+    subject: 'Seu Mapa Natal Completo chegou, {nome}!',
+    preheader: 'Seu dossiê completo de Mapa Natal com a mandala e os apontamentos da Bianca Tofoli está anexado.',
+    headline: 'Seu Mapa Natal está pronto',
+    greeting: 'Olá, {nome}!',
+    body: 'É uma alegria entregar o seu {servico} preparado com muito carinho pela Bianca Tofoli.\n\nTríade principal: Sol em {sol} | Lua em {lua} | Ascendente em {ascendente}.\n\nO seu dossiê completo em PDF (formato mobile com mandala astrológica, checkpoints e resumo personalizado) segue anexado neste e-mail para você consultar sempre que desejar.',
+    ctaLabel: 'Acessar minha Área de Membros',
+    ctaUrl: 'https://casa6.com.br/membros',
+    footerNote: 'Com carinho e lucidez, Bianca Tofoli',
+    variables: ['{nome}', '{servico}', '{sol}', '{lua}', '{ascendente}', '{link}']
   },
   {
     id: 'agendamento_consulta',
@@ -304,7 +338,7 @@ export const DEFAULT_EMAIL_AUTOMATION: EmailAutomationSettings = {
   calendarIcsSecretUrl: '',
   autoSyncCalendarOnOpen: true,
   sendCalendarInviteOnBooking: true,
-  autoSendBussolaOnGenerate: true,
+  autoSendBussolaOnGenerate: false,
   welcomeTemplateActive: true,
   orderNotificationActive: true,
   leadAlertActive: true,
@@ -540,17 +574,19 @@ function mergeEmailAutomationSettings(raw?: Partial<EmailAutomationSettings>): E
 
   const calendarEmail = raw.calendarEmail || senderGmail;
 
-  // Garante que todos os 7 modelos padrão existam, preservando edições já salvas
+  // Garante que todos os 8 modelos padrão existam, preservando edições já salvas
   const savedTemplates = Array.isArray(raw.templates) ? raw.templates : [];
   const mergedTemplates: EmailTemplateConfig[] = DEFAULT_EMAIL_TEMPLATES.map((defTpl) => {
     const found = savedTemplates.find((s) => s.id === defTpl.id);
     return found ? { ...defTpl, ...found } : defTpl;
   });
 
+  // Trava de segurança obrigatória (v3): nunca disparar e-mails automaticamente ao gerar Bússola
   return {
     ...DEFAULT_EMAIL_AUTOMATION,
     ...raw,
     schemaVersion: EMAIL_AUTOMATION_SCHEMA_VERSION,
+    autoSendBussolaOnGenerate: false,
     senderGmail,
     biancaNotificationEmail,
     calendarEmail,

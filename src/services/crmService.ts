@@ -30,6 +30,8 @@ export interface CRMContactDetail {
   telefone: string;
   whatsapp: string;
   email: string;
+  cpf?: string;
+  welcomeSiteEmailSentAt?: string;
   dataNascimento: string;
   mesNascimento: string;
   mesNumero?: number;
@@ -485,6 +487,8 @@ export function normalizeContact(contact: any): CRMContactDetail {
     telefone: contact.telefone || phoneInfo.telefone,
     whatsapp: contact.whatsapp || phoneInfo.whatsapp,
     email: (contact.email || '').toLowerCase().trim(),
+    ...(contact.cpf ? { cpf: String(contact.cpf).trim() } : {}),
+    ...(contact.welcomeSiteEmailSentAt ? { welcomeSiteEmailSentAt: contact.welcomeSiteEmailSentAt } : {}),
     dataNascimento,
     mesNascimento,
     mesNumero,
@@ -660,6 +664,8 @@ export async function saveCRMContactDetail(contact: Partial<CRMContactDetail>): 
     telefone: contact.telefone || phoneInfo.telefone,
     whatsapp: contact.whatsapp || phoneInfo.whatsapp,
     email: (contact.email || '').toLowerCase().trim(),
+    ...(contact.cpf ? { cpf: String(contact.cpf).trim() } : {}),
+    ...(contact.welcomeSiteEmailSentAt ? { welcomeSiteEmailSentAt: contact.welcomeSiteEmailSentAt } : {}),
     dataNascimento: contact.dataNascimento || '',
     mesNascimento: contact.mesNascimento || astroProfile.mesNascimento || '',
     mesNumero: contact.mesNumero || astroProfile.mesNumero,

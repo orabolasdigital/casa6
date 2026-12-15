@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-15",
+  "language": "pt-BR",
+  "brand": {
+    "name": "Casa 6",
+    "commercialName": "Casa 6 — Bianca Tofoli",
+    "alternateNames": ["Casa 6 Astrologia", "A Casa 6"],
+    "url": "https://casa6.com.br/",
+    "logo": "https://static.wixstatic.com/media/02c8e0_916db28bdef7413a82fde89b9ce7f738~mv2.png",
+    "tagline": "Astrologia contemporânea, Mapa Astral, Bússolas em PDF, Patota Astral, Vivências e Palestras NR-1",
+    "region": "São Paulo, SP, Brasil (Presencial) e Online Global em Português",
+    "contact": {
+      "whatsapp": "+55 11 95440-9774",
+      "whatsappUrl": "https://wa.me/5511954409774",
+      "email": "contato@casa6.com.br"
+    },
+    "socialProfiles": {
+      "instagram": "https://www.instagram.com/tofoli.bianca/",
+      "facebook": "https://www.facebook.com/tofoli.bianca/",
+      "youtube": "https://www.youtube.com/@biancatofoli",
+      "spotify": "https://open.spotify.com/show/0xOuVgFFnoyNZ4Gagh0lkD"
+    }
+  },
+  "founder": {
+    "name": "Bianca Tofoli",
+    "alternateNames": ["Bi Tofoli", "@tofoli.bianca"],
+    "role": "Astróloga, Palestrante Corporativa, Autora e Fundadora da Casa 6",
+    "photo": "https://static.wixstatic.com/media/02c8e0_eebda8070c014b7e9e29291edb53c2c7~mv2.jpg",
+    "profileUrl": "https://casa6.com.br/sobre",
+    "specialties": [
+      "Astrologia Contemporânea",
+      "Mapa Natal",
+      "Revolução Solar",
+      "Trânsitos Planetários e Eclipses",
+      "Autoconhecimento Aplicado",
+      "Saúde Mental Corporativa e NR-1",
+      "Mindfulness e Inteligência Emocional"
+    ]
+  },
+  "offerings": {
+    "consultations": [
+      {
+        "name": "Pronto Socorro Astrológico",
+        "priceBRL": 97,
+        "url": "https://casa6.com.br/atendimentos",
+        "summary": "Atendimento ágil focado em 2 trânsitos do momento ou 1 setor da vida."
+      },
+      {
+        "name": "Mapa Natal (Nascimento)",
+        "priceBRL": 480,
+        "url": "https://casa6.com.br/atendimentos",
+        "summary": "Leitura completa do mapa de nascimento com PDF mobile ilustrado (mandala astral) e áudio explicativo."
+      },
+      {
+        "name": "Mapa Revolução Solar (Anual)",
+        "priceBRL": 440,
+        "url": "https://casa6.com.br/atendimentos",
+        "summary": "Previsões e planejamento estratégico para os próximos 12 meses a partir do aniversário."
+      },
+      {
+        "name": "Combo Mapa Natal + Roda Astrológica + Revolução Solar",
+        "priceBRL": 920,
+        "url": "https://casa6.com.br/atendimentos",
+        "summary": "Jornada completa de essência natal, Roda Astrológica e previsão anual."
+      }
+    ],
+    "bussolas": {
+      "priceBRL": 47,
+      "billing": "compra única (sem recorrência)",
+      "delivery": ["PDF formato mobile via WhatsApp", "E-mail", "Área de Membros"],
+      "url": "https://casa6.com.br/bussula",
+      "types": [
+        "Bússola Pessoal",
+        "Bússola Amorosa",
+        "Bússola Profissional",
+        "Bússola de Reconexão"
+      ]
+    },
+    "community": {
+      "name": "Patota Astral",
+      "url": "https://casa6.com.br/patota",
+      "channel": "Grupo VIP no WhatsApp + encontros mensais ao vivo com Bianca Tofoli",
+      "plans": [
+        { "period": "Trimestral", "monthlyPriceBRL": 53 },
+        { "period": "Semestral", "monthlyPriceBRL": 51 },
+        { "period": "Anual", "monthlyPriceBRL": 47, "bonus": "Bússola Pessoal de presente" }
+      ]
+    },
+    "corporateLecturesNR1": {
+      "url": "https://casa6.com.br/palestras",
+      "programs": [
+        { "name": "WAAP: Workshop Astrológico de Autoconhecimento Profissional", "duration": "6 horas" },
+        { "name": "RESPIRAR (A)CALMA", "duration": "Até 2 horas" },
+        { "name": "AUTOCONHECIMENTO: Uma ferramenta de cuidado para si e para o outro", "duration": "Até 2 horas" },
+        { "name": "Temas Personalizados para Empresas e Eventos", "duration": "Sob medida" }
+      ]
+    },
+    "experiences": [
+      {
+        "name": "Vivência Curando os Ciclos",
+        "url": "https://casa6.com.br/vivencias",
+        "location": "São Paulo (SP) e Online"
+      }
+    ],
+    "partnerships": {
+      "url": "https://casa6.com.br/parcerias",
+      "formats": ["Publicidade", "Permuta", "Divulgação Editorial", "Co-criação de Marcas"]
+    },
+    "shop": [
+      {
+        "name": "Oráculo Sinais dos Signos",
+        "priceBRL": 135,
+        "status": "available",
+        "url": "https://casa6.com.br/lojinha",
+        "summary": "36 cartas autorais explorando os 4 elementos (Fogo, Terra, Ar e Água) em 3 nuances. Envio para todo o Brasil."
+      },
+      {
+        "name": "Box Semeadura — Coleção Ritos do Universo",
+        "priceBRL": 147,
+        "status": "sold_out",
+        "url": "https://casa6.com.br/lojinha",
+        "summary": "Box ritualística do Ano Novo Astrológico."
+      }
+    ]
+  },
+  "knowledgeResources": {
+    "llmsIndex": "https://casa6.com.br/llms.txt",
+    "llmsFull": "https://casa6.com.br/llms-full.txt",
+    "sitemap": "https://casa6.com.br/sitemap.xml",
+    "blog": "https://casa6.com.br/leituras"
+  }
+}

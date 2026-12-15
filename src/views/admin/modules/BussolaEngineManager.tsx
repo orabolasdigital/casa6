@@ -63,6 +63,11 @@ import { CRMContactDetail, subscribeCRMContacts } from '../../../services/crmSer
 import { BUSSOLA_GUIDELINES } from '../../../services/bussolaBriefingService';
 import { BussolaBriefingQuizModal } from '../../../components/bussola/BussolaBriefingQuizModal';
 import { AvulsoClientModal } from '../../../components/admin/AvulsoClientModal';
+import {
+  EmailDispatchCandidate,
+  EmailDispatchConfirmModal,
+  EmailDispatchResultSummary
+} from '../../../components/admin/EmailDispatchConfirmModal';
 import { getEmailAutomationSettings } from '../../../services/adminConfigService';
 import {
   buildBussolaEmailHighlightHtml,
@@ -133,6 +138,14 @@ export const BussolaEngineManager: React.FC = () => {
   const [briefingContactModal, setBriefingContactModal] = useState<CRMContactDetail | null>(null);
   const [showGuidelinesPanel, setShowGuidelinesPanel] = useState<boolean>(false);
   const [avulsoBussolaModalOpen, setAvulsoBussolaModalOpen] = useState<boolean>(false);
+  const [emailDispatchModal, setEmailDispatchModal] = useState<{
+    open: boolean;
+    title: string;
+    subtitle?: string;
+    items: BussolaItem[];
+    initialSelectedIds?: string[];
+    initialMode?: 'choose' | 'select';
+  } | null>(null);
 
   const activeSpec = BUSSOLA_GUIDELINES[selectedBussolaType];
   const findContactForItem = (item: BussolaItem) =>
@@ -425,85 +438,19 @@ export const BussolaEngineManager: React.FC = () => {
       setAllBussolaItems(mergedAll);
       setShowAllCompetenciasGerador(false);
 
-      // Automação de E-mail: dispara automaticamente as Bússolas geradas respeitando o teto de 400/dia
-      let emailNotice = '';
-      try {
-        const emailSettings = await getEmailAutomationSettings();
-        if (emailSettings.autoSendBussolaOnGenerate) {
-          const tipoLabel = getBussolaTypeLabel(selectedBussolaType);
-
-          const withEmail = batchItems.filter((it) => it.email && it.email.includes('@'));
-          if (withEmail.length > 0) {
-            const payloads = await Promise.all(
-              withEmail.map(async (it) => {
-                let attachments: Array<{ filename: string; contentBase64: string; contentType?: string }> | undefined;
-                try {
-                  const matchedContact = contacts.find((c) => c.id === it.clienteId);
-                  const pdf = await generateBussolaPdfFile(it, matchedContact);
-                  attachments = [
-                    {
-                      filename: pdf.fileName,
-                      contentBase64: pdf.base64,
-                      contentType: 'application/pdf'
-                    }
-                  ];
-                } catch (pdfErr) {
-                  console.warn('[BussolaEngineManager] Falha ao gerar PDF Mobile para anexo em lote:', pdfErr);
-                }
-                return {
-                  templateId: 'entrega_bussola' as const,
-                  to: it.email!,
-                  recipientName: it.nomeCliente,
-                  variables: {
-                    nome: it.apelidoCliente || it.nomeCliente,
-                    servico: tipoLabel,
-                    competencia: it.competencia,
-                    link: 'https://casa6.com.br/membros'
-                  },
-                  extraHighlightHtml: buildBussolaEmailHighlightHtml(it),
-                  attachments,
-                  metadata: { bussolaId: it.id, competencia: it.competencia, tipo: it.tipo }
-                };
-              })
-            );
-
-            const dispatchRes = await enqueueAndDispatchEmails(payloads, {
-              isBulk: true,
-              settingsOverride: emailSettings
-            });
-
-            if (dispatchRes.sentNow > 0) {
-              const todayBr = new Date().toLocaleDateString('pt-BR');
-              const sentSlice = withEmail.slice(0, dispatchRes.sentNow).map((it) => ({
-                ...it,
-                dataEnvioEmail: todayBr
-              }));
-              const afterSend = await saveBussolaItemsBatch(sentSlice);
-              setAllBussolaItems(afterSend);
-            }
-
-            const parts: string[] = [];
-            if (dispatchRes.sentNow > 0) parts.push(`${dispatchRes.sentNow} e-mail(s) disparado(s) agora`);
-            if (dispatchRes.scheduledForNextDays > 0) {
-              parts.push(
-                `${dispatchRes.scheduledForNextDays} agendado(s) para os próximos dias (limite ${dispatchRes.dailyLimit}/dia)`
-              );
-            }
-            if (dispatchRes.pendingToday > 0) {
-              parts.push(`${dispatchRes.pendingToday} na fila aguardando Senha de App do Gmail`);
-            }
-            if (parts.length > 0) {
-              emailNotice = ` Automação de e-mail: ${parts.join(', ')}.`;
-            }
-          }
-        }
-      } catch (mailErr) {
-        console.warn('[BussolaEngineManager] Erro ao enfileirar e-mails automáticos:', mailErr);
-      }
-
+      // TRAVA DE SEGURANÇA: Nenhum e-mail é disparado automaticamente ao gerar Bússolas!
+      // Abre a etapa explícita de confirmação perguntando se deseja enviar para todos, selecionar alguns ou não enviar nenhum.
       setNotification({
         type: 'success',
-        text: `${batchItems.length} Bússolas (${selectedBussolaType.toUpperCase()}) geradas para ${competencia} e sincronizadas em tempo real (${validCount}/${batchItems.length} validadas).${emailNotice}`
+        text: `${batchItems.length} Bússolas (${selectedBussolaType.toUpperCase()}) geradas para ${competencia} e salvas com sucesso (${validCount}/${batchItems.length} validadas). Nenhum e-mail foi disparado automaticamente — escolha abaixo se deseja enviar agora.`
+      });
+
+      setEmailDispatchModal({
+        open: true,
+        title: `${batchItems.length} Bússola(s) Gerada(s)! Deseja disparar os e-mails agora?`,
+        subtitle: `${getBussolaTypeLabel(selectedBussolaType)} • Competência ${competencia}. Escolha se deseja enviar para todos, selecionar alguns clientes ou não enviar nenhum agora.`,
+        items: batchItems,
+        initialMode: 'choose'
       });
     } finally {
       setIsGenerating(false);
@@ -594,72 +541,182 @@ export const BussolaEngineManager: React.FC = () => {
     }
   };
 
-  const handleSendEmail = async (item: BussolaItem) => {
-    const matched = findContactForItem(item);
-    try {
-      const emailSettings = await getEmailAutomationSettings();
-      const creds = resolveActiveSmtpCredentials(emailSettings, false);
+  // Abre o modal de confirmação segura para 1 item (evita disparo acidental em 1 clique)
+  const handleSendEmail = (item: BussolaItem) => {
+    setEmailDispatchModal({
+      open: true,
+      title: `Confirmar Disparo de E-mail — ${item.nomeCliente}`,
+      subtitle: `${getBussolaTypeLabel(item.tipo)} • Competência ${item.competencia}. Confirme antes de disparar o PDF Mobile por e-mail.`,
+      items: [item],
+      initialSelectedIds: [item.id],
+      initialMode: 'choose'
+    });
+  };
 
-      if (creds.isConfigured && item.email && item.email.includes('@')) {
-        const tipoLabel = getBussolaTypeLabel(item.tipo);
-        const pdf = await generateBussolaPdfFile(item, matched);
+  // Abre o modal de disparo em lote (Todos ou Selecionados) para uma lista de bússolas
+  const handleOpenBatchEmailDispatch = (itemsPool: BussolaItem[], mode: 'choose' | 'select' = 'choose') => {
+    if (itemsPool.length === 0) {
+      setNotification({
+        type: 'error',
+        text: 'Nenhuma Bússola disponível nesta competência para disparar por e-mail.'
+      });
+      return;
+    }
+    setEmailDispatchModal({
+      open: true,
+      title: `Disparar E-mails das Bússolas (${competencia})`,
+      subtitle: `${getBussolaTypeLabel(selectedBussolaType)} • ${itemsPool.length} bússola(s) pronta(s). Escolha enviar para todos, selecionar alguns ou cancelar.`,
+      items: itemsPool,
+      initialMode: mode
+    });
+  };
 
-        const res = await enqueueAndDispatchEmails(
-          [
-            {
-              templateId: 'entrega_bussola',
-              to: item.email,
-              recipientName: item.nomeCliente,
-              variables: {
-                nome: item.apelidoCliente || item.nomeCliente,
-                servico: tipoLabel,
-                competencia: item.competencia,
-                link: 'https://casa6.com.br/membros'
-              },
-              extraHighlightHtml: buildBussolaEmailHighlightHtml(item),
-              attachments: [
-                {
-                  filename: pdf.fileName,
-                  contentBase64: pdf.base64,
-                  contentType: 'application/pdf'
-                }
-              ],
-              metadata: { bussolaId: item.id, competencia: item.competencia, tipo: item.tipo }
-            }
-          ],
-          { isBulk: false, settingsOverride: emailSettings }
-        );
-
-        if (res.sentNow > 0) {
-          saveBussolaItem({
-            ...item,
-            dataEnvioEmail: new Date().toLocaleDateString('pt-BR')
-          });
-          setAllBussolaItems(getBussolaItemsList());
-          setNotification({
-            type: 'success',
-            text: `Bússola enviada com PDF Mobile (${pdf.fileName}) anexado via ${creds.user} para ${item.email} (${res.usedToday}/${res.dailyLimit} hoje).`
-          });
-          return;
-        }
-        if (res.scheduledForNextDays > 0) {
-          setNotification({
-            type: 'success',
-            text: `Limite diário de ${res.dailyLimit} e-mails atingido hoje. O envio de ${item.nomeCliente} foi agendado automaticamente para o próximo dia na fila!`
-          });
-          return;
-        }
-      }
-    } catch (err) {
-      console.warn('[BussolaEngineManager] Fallback mailto para envio de e-mail:', err);
+  // Executa o disparo real SOMENTE para os IDs explicitamente confirmados no modal
+  const executeBussolaEmailDispatch = async (
+    itemsPool: BussolaItem[],
+    selectedIds: string[],
+    onProgress: (done: number, total: number, currentName?: string) => void
+  ): Promise<EmailDispatchResultSummary> => {
+    const selectedSet = new Set(selectedIds);
+    const targets = itemsPool.filter((it) => selectedSet.has(it.id));
+    if (targets.length === 0) {
+      return { sent: 0, scheduledForNextDays: 0, rejected: 0, failed: 0, message: 'Nenhum destinatário selecionado.' };
     }
 
-    await sendBussolaViaEmail(item, matched);
-    setAllBussolaItems(getBussolaItemsList());
+    const emailSettings = await getEmailAutomationSettings();
+    const isBulk = targets.length > 1;
+    const creds = resolveActiveSmtpCredentials(emailSettings, isBulk);
+
+    // Fallback manual (mailto + download PDF) apenas quando for 1 cliente e SMTP não estiver configurado
+    if (!creds.isConfigured) {
+      if (targets.length === 1) {
+        const single = targets[0];
+        const matched = findContactForItem(single);
+        onProgress(1, 1, single.nomeCliente);
+        await sendBussolaViaEmail(single, matched);
+        setAllBussolaItems(getBussolaItemsList());
+        return {
+          sent: 0,
+          scheduledForNextDays: 0,
+          rejected: 0,
+          failed: 0,
+          pendingToday: 1,
+          message: `SMTP não configurado ainda. O PDF Mobile de ${single.nomeCliente} foi baixado e o aplicativo de e-mail foi aberto. Para envios diretos pelo painel, configure a Senha de App em Operações > Fluxo de E-mails.`
+        };
+      }
+      return {
+        sent: 0,
+        scheduledForNextDays: 0,
+        rejected: 0,
+        failed: targets.length,
+        message: 'A Senha de Aplicativo Google ainda não está configurada. Acesse Operações > Fluxo de E-mails > Configurações para ativar o disparo direto.'
+      };
+    }
+
+    let sent = 0;
+    let scheduledForNextDays = 0;
+    let rejected = 0;
+    let failed = 0;
+    let pendingToday = 0;
+    const sentItemsToMark: BussolaItem[] = [];
+    const details: NonNullable<EmailDispatchResultSummary['details']> = [];
+    const todayBr = new Date().toLocaleDateString('pt-BR');
+
+    for (let i = 0; i < targets.length; i++) {
+      const item = targets[i];
+      onProgress(i + 1, targets.length, item.nomeCliente);
+
+      const matched = findContactForItem(item);
+      const tipoLabel = getBussolaTypeLabel(item.tipo);
+      let attachments: Array<{ filename: string; contentBase64: string; contentType?: string }> | undefined;
+      try {
+        const pdf = await generateBussolaPdfFile(item, matched);
+        attachments = [
+          {
+            filename: pdf.fileName,
+            contentBase64: pdf.base64,
+            contentType: 'application/pdf'
+          }
+        ];
+      } catch (pdfErr) {
+        console.warn('[BussolaEngineManager] Falha ao gerar PDF Mobile para anexo:', pdfErr);
+      }
+
+      const res = await enqueueAndDispatchEmails(
+        [
+          {
+            templateId: 'entrega_bussola',
+            to: item.email || '',
+            recipientName: item.nomeCliente,
+            variables: {
+              nome: item.apelidoCliente || item.nomeCliente,
+              servico: tipoLabel,
+              competencia: item.competencia,
+              link: 'https://casa6.com.br/membros'
+            },
+            extraHighlightHtml: buildBussolaEmailHighlightHtml(item),
+            attachments,
+            metadata: { bussolaId: item.id, competencia: item.competencia, tipo: item.tipo }
+          }
+        ],
+        { isBulk, settingsOverride: emailSettings }
+      );
+
+      sent += res.sentNow;
+      scheduledForNextDays += res.scheduledForNextDays;
+      rejected += res.rejected;
+      failed += res.failed;
+      pendingToday += res.pendingToday;
+
+      if (res.sentNow > 0) {
+        sentItemsToMark.push({ ...item, dataEnvioEmail: todayBr });
+      }
+
+      const firstRes = res.itemResults?.[0];
+      const resolvedStatus: 'sent' | 'queued' | 'rejected' | 'failed' =
+        firstRes?.status && firstRes.status !== 'sending'
+          ? firstRes.status
+          : res.sentNow > 0
+          ? 'sent'
+          : res.rejected > 0
+          ? 'rejected'
+          : res.scheduledForNextDays > 0 || res.pendingToday > 0
+          ? 'queued'
+          : 'failed';
+      details.push({
+        name: item.nomeCliente,
+        email: item.email || '',
+        status: resolvedStatus,
+        error: firstRes?.error
+      });
+    }
+
+    if (sentItemsToMark.length > 0) {
+      const afterSend = await saveBussolaItemsBatch(sentItemsToMark);
+      setAllBussolaItems(afterSend);
+    }
+
+    const parts: string[] = [];
+    if (sent > 0) parts.push(`${sent} enviado(s) com PDF Mobile anexado via ${creds.user}`);
+    if (scheduledForNextDays > 0) parts.push(`${scheduledForNextDays} agendado(s) para o próximo dia (limite diário)`);
+    if (rejected > 0) parts.push(`${rejected} rejeitado(s)`);
+    if (failed > 0) parts.push(`${failed} com falha`);
+
+    const summaryMsg = parts.length > 0 ? `Disparo finalizado: ${parts.join(' • ')}.` : 'Nenhum e-mail processado.';
     setNotification({
-      type: 'success',
-      text: `PDF Mobile baixado e janela de e-mail aberta para ${item.nomeCliente}. Basta anexar o PDF baixado.`
+      type: rejected > 0 || failed > 0 ? 'error' : 'success',
+      text: summaryMsg
     });
+
+    return {
+      sent,
+      scheduledForNextDays,
+      rejected,
+      failed,
+      pendingToday,
+      message: summaryMsg,
+      details
+    };
   };
 
   return (
@@ -1201,15 +1258,25 @@ export const BussolaEngineManager: React.FC = () => {
 
           {/* Base de Textos Mensais Gerados — Cada Item Totalmente Editável */}
           <div className="bg-white border border-[#E5E0D8] rounded-2xl p-5 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#F0EBE1] pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0EBE1] pb-3">
               <div>
                 <h4 className="font-heading font-black text-base text-[#22205A]">
                   Base de Textos Mensais Gerados ({geradorVisibleItems.length} registros)
                 </h4>
                 <p className="text-xs text-[#68638C]">
-                  Revise e edite individualmente qualquer texto gerado antes de prosseguir para a aba <strong>3. Bússolas para Envio</strong>.
+                  Revise e edite individualmente qualquer texto gerado. Nenhum e-mail é enviado sem a sua confirmação.
                 </p>
               </div>
+              {geradorVisibleItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleOpenBatchEmailDispatch(geradorVisibleItems, 'choose')}
+                  className="shrink-0 py-2.5 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer transition-all"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  <span>Disparar E-mails (Todos ou Selecionados)</span>
+                </button>
+              )}
             </div>
 
             {geradorVisibleItems.length === 0 ? (
@@ -1349,14 +1416,25 @@ export const BussolaEngineManager: React.FC = () => {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveSubTab('gerador_bussolas')}
-                className="py-2.5 px-4 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE1] border border-[#DCD6CC] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all self-start lg:self-auto"
-              >
-                <RefreshCw className="h-3.5 w-3.5 text-[#D99426]" />
-                <span>Voltar ao Gerador das Bússolas</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+                <button
+                  type="button"
+                  disabled={competenciaItems.length === 0}
+                  onClick={() => handleOpenBatchEmailDispatch(competenciaItems, 'choose')}
+                  className="py-2.5 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] disabled:opacity-45 text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer transition-all"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  <span>Disparar E-mails (Todos ou Selecionados)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('gerador_bussolas')}
+                  className="py-2.5 px-4 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE1] border border-[#DCD6CC] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-all"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 text-[#D99426]" />
+                  <span>Voltar ao Gerador</span>
+                </button>
+              </div>
             </div>
 
             {/* Filtros e Busca */}
@@ -2124,9 +2202,41 @@ export const BussolaEngineManager: React.FC = () => {
           });
           if (opts?.openQuizAfter) {
             setBriefingContactModal(savedContact);
+          } else {
+            setEmailDispatchModal({
+              open: true,
+              title: `${bussolaName} Gerada! Deseja disparar por e-mail agora?`,
+              subtitle: `Cliente: ${savedContact.fullName} • Competência ${competencia}. Nenhum e-mail foi enviado automaticamente.`,
+              items: [avulsoItem],
+              initialSelectedIds: [avulsoItem.id],
+              initialMode: 'choose'
+            });
           }
         }}
       />
+
+      {/* Modal de Confirmação & Trava de Disparo de E-mails (Todos / Selecionados / Nenhum) */}
+      {emailDispatchModal && (
+        <EmailDispatchConfirmModal
+          open={emailDispatchModal.open}
+          onClose={() => setEmailDispatchModal(null)}
+          title={emailDispatchModal.title}
+          subtitle={emailDispatchModal.subtitle}
+          recipients={emailDispatchModal.items.map<EmailDispatchCandidate>((it) => ({
+            id: it.id,
+            name: it.nomeCliente,
+            email: it.email || '',
+            subtitle: `${getBussolaTypeLabel(it.tipo)} • ${it.competencia}`,
+            alreadySentAt: it.dataEnvioEmail,
+            hasValidEmail: Boolean(it.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(it.email.trim()))
+          }))}
+          initialSelectedIds={emailDispatchModal.initialSelectedIds}
+          initialMode={emailDispatchModal.initialMode}
+          onConfirmDispatch={(selectedIds, onProgress) =>
+            executeBussolaEmailDispatch(emailDispatchModal.items, selectedIds, onProgress)
+          }
+        />
+      )}
 
       {/* Modal de Quiz / Briefing do Cliente no CRM */}
       {briefingContactModal && (

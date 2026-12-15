@@ -196,6 +196,13 @@ export interface RouteMeta {
   isAdmin: boolean;
   showInNav?: boolean;
   navLabel?: string;
+  keywords?: string[];
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article' | 'profile';
+  noIndex?: boolean;
+  publishedTime?: string;
+  articleSection?: string;
 }
 
 export type AnalyticsEventName =

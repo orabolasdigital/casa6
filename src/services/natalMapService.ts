@@ -1298,13 +1298,16 @@ export async function sendNatalMapByEmail(params: {
     const res = await enqueueAndDispatchEmails(
       [
         {
-          templateId: 'cadastro_site',
+          templateId: 'entrega_mapa_natal',
           to: targetEmail,
           recipientName: contact.fullName || contact.nome,
           cc: emailSettings.copyToBianca ? emailSettings.biancaNotificationEmail : undefined,
           variables: {
             nome: contact.apelido || contact.nome,
             servico: `Mapa Natal Completo (${chartData.sunSign} / ${chartData.moonSign} / ASC ${chartData.ascendantSign})`,
+            sol: chartData.sunSign,
+            lua: chartData.moonSign,
+            ascendente: chartData.ascendantSign,
             link: 'https://casa6.com.br/membros'
           },
           extraHighlightHtml: highlightHtml,
@@ -1340,9 +1343,12 @@ export async function sendNatalMapByEmail(params: {
       };
     }
 
+    const detailedError = res.itemResults?.[0]?.error;
     return {
       ok: false,
-      message: 'Não foi possível concluir o disparo SMTP agora. Verifique a aba Fluxos > Automações & E-mail.'
+      message: detailedError
+        ? `Disparo não concluído (${res.rejected > 0 ? 'Rejeitado' : 'Falha'}): ${detailedError}`
+        : 'Não foi possível concluir o disparo SMTP agora. Verifique a aba Operações > Fluxo de E-mails.'
     };
   }
 

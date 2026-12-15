@@ -59,7 +59,7 @@ import {
   lookupCRMContactByEmail,
   saveCRMContactRecord
 } from '../../services/formValidation';
-import { saveCRMContactDetail } from '../../services/crmService';
+import { getCRMContactsList, saveCRMContactDetail } from '../../services/crmService';
 import { getEmailAutomationSettings } from '../../services/adminConfigService';
 import { enqueueAndDispatchEmails } from '../../services/emailAutomationService';
 import { saveAppointmentItem } from '../../services/agendaService';
@@ -78,6 +78,7 @@ interface MercadoPagoCheckoutModalProps {
     lastName?: string;
     email?: string;
     whatsapp?: string;
+    cpf?: string;
     birthData?: BirthData;
   };
   onSuccess?: (orderId: string) => void;
@@ -167,6 +168,9 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
       setLastName(customerData?.lastName || '');
       setEmail(customerData?.email || '');
       setWhatsapp(customerData?.whatsapp || '');
+      if (customerData?.cpf) {
+        setCpf(customerData.cpf);
+      }
       if (customerData?.birthData) {
         setBirthDay(customerData.birthData.birthDay || '');
         setBirthMonth(customerData.birthData.birthMonth || '');
@@ -366,29 +370,77 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
       setConfirmedVoucher(orderVoucher);
       setConfirmedBonus(bonusCode);
 
-      // Se for assinatura da Patota Astral, ativa no CRM na aba Patota com status de WhatsApp pendente para envio do link
-      if (serviceType === 'patota') {
-        try {
-          await saveCRMContactDetail({
-            nome: firstName.trim(),
-            sobrenome: lastName.trim(),
-            fullName: fullName.trim(),
-            email: cleanEmail,
-            whatsapp: whatsapp.trim(),
-            patotaStatus: 'Ativo',
-            patotaAssinatura: itemTitle.includes('Anual') ? 'Anual' : itemTitle.includes('Semestral') ? 'Semestral' : 'Trimestral',
-            patotaValor: String(amount),
-            patotaWhatsAppStatus: 'Pendente',
-            clienteDesde: new Date().toLocaleDateString('pt-BR'),
-            cadastro: new Date().toLocaleDateString('pt-BR'),
-            dataNascimento: birthDataPayload ? `${birthDataPayload.birthDay}/${birthDataPayload.birthMonth}/${birthDataPayload.birthYear}` : '',
-            horarioNascimento: birthDataPayload && birthDataPayload.birthHour ? `${birthDataPayload.birthHour}:${birthDataPayload.birthMinute || '00'}` : '',
-            cidade: birthDataPayload?.city || '',
-            uf: birthDataPayload?.state || 'SP'
-          });
-        } catch (crmPatotaErr) {
-          console.warn('[CRM Patota Sync Error]', crmPatotaErr);
-        }
+      // Sincroniza o cliente e o CPF no CRM (crm_contatos) para liberar acesso imediato na Área de Membros
+      try {
+        const existingContacts = await getCRMContactsList();
+        const existingMatch = existingContacts.find(
+          (c) => (c.email || '').trim().toLowerCase() === cleanEmail
+        );
+        const formattedBirthDate =
+          birthDataPayload && birthDataPayload.birthDay && birthDataPayload.birthMonth && birthDataPayload.birthYear
+            ? `${String(birthDataPayload.birthDay).padStart(2, '0')}/${String(birthDataPayload.birthMonth).padStart(2, '0')}/${birthDataPayload.birthYear}`
+            : existingMatch?.dataNascimento || '';
+        const formattedBirthTime =
+          birthDataPayload && birthDataPayload.birthHour
+            ? `${String(birthDataPayload.birthHour).padStart(2, '0')}:${String(birthDataPayload.birthMinute || '00').padStart(2, '0')}`
+            : existingMatch?.horarioNascimento || '';
+
+        const prevHistory = existingMatch?.servicesHistory || [];
+        const newHistoryEntry = {
+          id: result.orderId || `srv_${Date.now()}`,
+          serviceName: itemTitle,
+          date: new Date().toLocaleDateString('pt-BR'),
+          amount: Number(amount) || 0,
+          status: 'concluido' as const
+        };
+
+        const mergedTags = Array.from(
+          new Set([
+            ...(existingMatch?.tags || []),
+            serviceType === 'patota'
+              ? 'Patota Astral'
+              : serviceType === 'bussula'
+              ? itemTitle
+              : serviceType === 'atendimento'
+              ? itemTitle
+              : 'Lojinha Casa 6'
+          ])
+        );
+
+        await saveCRMContactDetail({
+          ...(existingMatch || {}),
+          id: existingMatch?.id,
+          nome: firstName.trim() || existingMatch?.nome || 'Cliente',
+          sobrenome: lastName.trim() || existingMatch?.sobrenome || '',
+          fullName: fullName.trim() || existingMatch?.fullName,
+          email: cleanEmail,
+          cpf: cleanCpf,
+          whatsapp: whatsapp.trim() || existingMatch?.whatsapp || '',
+          ...(serviceType === 'patota'
+            ? {
+                patotaStatus: 'Ativo' as const,
+                patotaAssinatura: itemTitle.includes('Anual')
+                  ? ('Anual' as const)
+                  : itemTitle.includes('Semestral')
+                  ? ('Semestral' as const)
+                  : ('Trimestral' as const),
+                patotaValor: String(amount),
+                patotaWhatsAppStatus: 'Pendente' as const,
+                clienteDesde: existingMatch?.clienteDesde || new Date().toLocaleDateString('pt-BR')
+              }
+            : {}),
+          cadastro: new Date().toLocaleDateString('pt-BR'),
+          ultimaEntrega: new Date().toLocaleDateString('pt-BR'),
+          dataNascimento: formattedBirthDate,
+          horarioNascimento: formattedBirthTime,
+          cidade: birthDataPayload?.city || existingMatch?.cidade || '',
+          uf: birthDataPayload?.state || existingMatch?.uf || 'SP',
+          tags: mergedTags,
+          totalInvested: (existingMatch?.totalInvested || 0) + (Number(amount) || 0),
+          servicesHistory: [newHistoryEntry, ...prevHistory]
+        });
+      } catch (crmSyncErr) {
+        console.warn('[CRM Checkout Sync Error]', crmSyncErr);
       }
 
       // Disparo automático de e-mail personalizado Casa 6 e vinculação na Agenda (bianca.tofoli@gmail.com)

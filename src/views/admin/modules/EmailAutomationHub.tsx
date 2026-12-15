@@ -27,7 +27,15 @@ import {
   RotateCcw,
   Play,
   HelpCircle,
-  ExternalLink
+  ExternalLink,
+  Search,
+  Download,
+  Paperclip,
+  XCircle,
+  AlertTriangle,
+  Trash2,
+  Lock,
+  X
 } from 'lucide-react';
 import {
   DEFAULT_EMAIL_TEMPLATES,
@@ -39,27 +47,41 @@ import {
 import {
   EmailQueueItem,
   buildBussolaEmailHighlightHtml,
+  cancelEmailQueueItem,
   formatDateKeyBR,
   getSentCountForDate,
   getTodayDateKey,
   processDueEmailQueue,
   renderCasa6EmailHTML,
   resolveActiveSmtpCredentials,
+  retryEmailQueueItems,
   sendTestAutomationEmail,
   subscribeEmailQueue,
   testSmtpConnection
 } from '../../../services/emailAutomationService';
 import { syncGoogleCalendarFromIcs } from '../../../services/agendaService';
 
+export type EmailHubInnerTab = 'fila' | 'modelos' | 'conexao';
+
 interface EmailAutomationHubProps {
   config: EmailAutomationSettings;
   onChange: (next: EmailAutomationSettings) => void;
   onNotify: (n: { type: 'success' | 'error'; text: string }) => void;
+  initialInnerTab?: EmailHubInnerTab;
+  focusRequest?: {
+    tab: EmailHubInnerTab;
+    templateId?: EmailTemplateId;
+    nonce: number;
+  } | null;
 }
 
 const SAMPLE_PREVIEW_VARS: Record<string, string> = {
   nome: 'Maria Clara',
-  servico: 'Mapa Natal Individual',
+  email: 'mariaclara@exemplo.com',
+  servico: 'Mapa Natal Completo',
+  sol: 'Sagitário',
+  lua: 'Câncer',
+  ascendente: 'Libra',
   plano: 'Plano Anual (com Bússola Pessoal de presente)',
   valor: 'R$ 350,00',
   data: new Date().toLocaleDateString('pt-BR'),
@@ -75,9 +97,11 @@ const SAMPLE_PREVIEW_VARS: Record<string, string> = {
 export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
   config,
   onChange,
-  onNotify
+  onNotify,
+  initialInnerTab = 'conexao',
+  focusRequest = null
 }) => {
-  const [innerTab, setInnerTab] = useState<'conexao' | 'modelos' | 'fila'>('conexao');
+  const [innerTab, setInnerTab] = useState<EmailHubInnerTab>(initialInnerTab);
   const [showGmailPass, setShowGmailPass] = useState(false);
   const [showWorkspacePass, setShowWorkspacePass] = useState(false);
 
@@ -86,12 +110,27 @@ export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [isSyncingCalendar, setIsSyncingCalendar] = useState(false);
   const [isProcessingQueue, setIsProcessingQueue] = useState(false);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
 
-  const [selectedTemplateId, setSelectedTemplateId] = useState<EmailTemplateId>('entrega_bussola');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<EmailTemplateId>('boas_vindas_novo_site');
   const [testTargetEmail, setTestTargetEmail] = useState<string>(config.senderGmail || 'bianca.tofoli@gmail.com');
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    setInnerTab(focusRequest.tab);
+    if (focusRequest.templateId) {
+      setSelectedTemplateId(focusRequest.templateId);
+    }
+  }, [focusRequest]);
 
   const [queueItems, setQueueItems] = useState<EmailQueueItem[]>([]);
   const [sentTodayCount, setSentTodayCount] = useState<number>(0);
+
+  // Filtros da aba Fluxo & Histórico
+  const [flowStatusFilter, setFlowStatusFilter] = useState<'all' | 'sent' | 'rejected' | 'failed' | 'queued_today' | 'scheduled'>('all');
+  const [flowTemplateFilter, setFlowTemplateFilter] = useState<string>('all');
+  const [flowSearch, setFlowSearch] = useState<string>('');
+  const [inspectingItem, setInspectingItem] = useState<EmailQueueItem | null>(null);
 
   const todayKey = getTodayDateKey(0);
 
@@ -141,6 +180,7 @@ export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
   const queueStats = useMemo(() => {
     const queuedToday = queueItems.filter((q) => q.status === 'queued' && q.scheduledDate <= todayKey).length;
     const futureItems = queueItems.filter((q) => q.status === 'queued' && q.scheduledDate > todayKey);
+    const rejectedCount = queueItems.filter((q) => q.status === 'rejected').length;
     const failedCount = queueItems.filter((q) => q.status === 'failed').length;
     const sentTotal = queueItems.filter((q) => q.status === 'sent').length;
 
@@ -153,10 +193,54 @@ export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
       queuedToday,
       futureCount: futureItems.length,
       futureSchedule: Array.from(futureByDate.entries()).sort((a, b) => a[0].localeCompare(b[0])),
+      rejectedCount,
       failedCount,
       sentTotal
     };
   }, [queueItems, todayKey]);
+
+  const templateNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    config.templates.forEach((t) => {
+      map[t.id] = t.name;
+    });
+    DEFAULT_EMAIL_TEMPLATES.forEach((t) => {
+      if (!map[t.id]) map[t.id] = t.name;
+    });
+    return map;
+  }, [config.templates]);
+
+  const filteredQueueItems = useMemo(() => {
+    const q = flowSearch.trim().toLowerCase();
+    return queueItems.filter((item) => {
+      if (flowStatusFilter === 'sent' && item.status !== 'sent') return false;
+      if (flowStatusFilter === 'rejected' && item.status !== 'rejected') return false;
+      if (flowStatusFilter === 'failed' && item.status !== 'failed') return false;
+      if (flowStatusFilter === 'queued_today' && !(item.status === 'queued' && item.scheduledDate <= todayKey)) return false;
+      if (flowStatusFilter === 'scheduled' && !(item.status === 'queued' && item.scheduledDate > todayKey)) return false;
+
+      if (flowTemplateFilter !== 'all' && item.templateId !== flowTemplateFilter) return false;
+
+      if (q) {
+        const hay = [
+          item.recipientName,
+          item.to,
+          item.subject,
+          item.errorMessage,
+          item.rejectionReason,
+          item.senderEmailUsed,
+          templateNameById[item.templateId],
+          ...(item.attachmentFileNames || [])
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+
+      return true;
+    });
+  }, [queueItems, flowStatusFilter, flowTemplateFilter, flowSearch, todayKey, templateNameById]);
 
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -236,13 +320,84 @@ export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
         onNotify({ type: 'error', text: res.error });
       } else {
         onNotify({
-          type: 'success',
-          text: `Fila processada: ${res.sent} enviado(s) hoje (${res.usedToday}/${res.dailyLimit}), ${res.rescheduledTomorrow} reagendado(s) para amanhã, ${res.failed} falha(s).`
+          type: res.rejected > 0 || res.failed > 0 ? 'error' : 'success',
+          text: `Fila processada: ${res.sent} enviado(s) hoje (${res.usedToday}/${res.dailyLimit}), ${res.rescheduledTomorrow} reagendado(s) para amanhã, ${res.rejected} rejeitado(s), ${res.failed} falha(s).`
         });
       }
     } finally {
       setIsProcessingQueue(false);
     }
+  };
+
+  const handleRetrySingleItem = async (item: EmailQueueItem) => {
+    setRetryingId(item.id);
+    try {
+      const res = await retryEmailQueueItems([item.id]);
+      getSentCountForDate(todayKey).then(setSentTodayCount);
+      onNotify({ type: res.ok ? 'success' : 'error', text: res.message });
+    } finally {
+      setRetryingId(null);
+    }
+  };
+
+  const handleCancelQueuedItem = async (item: EmailQueueItem) => {
+    await cancelEmailQueueItem(item.id);
+    onNotify({
+      type: 'success',
+      text: `Envio pendente para ${item.recipientName} (${item.to}) removido da fila.`
+    });
+  };
+
+  const handleExportFlowCsv = () => {
+    const header = [
+      'Data Programada',
+      'Data/Hora Envio',
+      'Destinatário',
+      'E-mail',
+      'Modelo',
+      'Assunto',
+      'Anexos',
+      'Remetente',
+      'Status',
+      'Motivo Rejeição / Erro'
+    ];
+    const escapeCsv = (val?: string) => `"${String(val || '').replace(/"/g, '""')}"`;
+    const rows = filteredQueueItems.map((it) => {
+      const statusLabel =
+        it.status === 'sent'
+          ? 'Enviado'
+          : it.status === 'rejected'
+          ? 'Rejeitado'
+          : it.status === 'failed'
+          ? 'Falha'
+          : it.scheduledDate > todayKey
+          ? 'Agendado'
+          : 'Na Fila Hoje';
+      return [
+        formatDateKeyBR(it.scheduledDate),
+        it.sentAt ? new Date(it.sentAt).toLocaleString('pt-BR') : '',
+        it.recipientName,
+        it.to,
+        templateNameById[it.templateId] || it.templateId,
+        it.subject,
+        (it.attachmentFileNames || []).join('; '),
+        it.senderEmailUsed || config.senderGmail,
+        statusLabel,
+        it.rejectionReason || it.errorMessage || ''
+      ]
+        .map(escapeCsv)
+        .join(',');
+    });
+    const csv = '\uFEFF' + [header.map(escapeCsv).join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fluxo_emails_casa6_${todayKey}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
 
   const updateSelectedTemplate = (patch: Partial<EmailTemplateConfig>) => {
@@ -268,15 +423,22 @@ export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setInnerTab('conexao')}
+            onClick={() => setInnerTab('fila')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              innerTab === 'conexao'
+              innerTab === 'fila'
                 ? 'bg-[#22205A] text-[#F0B55E] shadow-xs'
                 : 'bg-white text-[#554F70] border border-[#E5E0D8] hover:bg-[#F3EFEA]'
             }`}
           >
-            <KeyRound className="h-3.5 w-3.5" />
-            <span>1. Conexão Gmail, Workspace &amp; Agenda</span>
+            <Clock className="h-3.5 w-3.5" />
+            <span>
+              Disparos, Rejeitados &amp; Fila ({queueItems.length})
+            </span>
+            {(queueStats.rejectedCount > 0 || queueStats.failedCount > 0) && (
+              <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">
+                {queueStats.rejectedCount + queueStats.failedCount}
+              </span>
+            )}
           </button>
 
           <button
@@ -289,22 +451,20 @@ export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>2. Modelos Personalizados ({config.templates.length})</span>
+            <span>Mensagens Padrões de E-mail ({config.templates.length})</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setInnerTab('fila')}
+            onClick={() => setInnerTab('conexao')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
-              innerTab === 'fila'
+              innerTab === 'conexao'
                 ? 'bg-[#22205A] text-[#F0B55E] shadow-xs'
                 : 'bg-white text-[#554F70] border border-[#E5E0D8] hover:bg-[#F3EFEA]'
             }`}
           >
-            <Clock className="h-3.5 w-3.5" />
-            <span>
-              3. Fila &amp; Limite ({sentTodayCount}/{activeCreds.dailyLimit} hoje)
-            </span>
+            <KeyRound className="h-3.5 w-3.5" />
+            <span>Configurações Gmail, Workspace &amp; Agenda</span>
           </button>
         </div>
 
@@ -631,17 +791,15 @@ export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
               </div>
 
               <div className="space-y-2.5 text-xs text-[#22205A]">
-                <label className="flex items-start gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={config.autoSendBussolaOnGenerate}
-                    onChange={(e) => onChange({ ...config, autoSendBussolaOnGenerate: e.target.checked })}
-                    className="rounded accent-[#22205A] mt-0.5"
-                  />
-                  <span>
-                    <strong>Disparo automático das Bússolas ao gerar:</strong> assim que gerar as bússolas no painel, cada cliente recebe automaticamente no e-mail (respeitando 400/dia e reagendando o restante para o dia seguinte).
-                  </span>
-                </label>
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 flex items-start gap-2.5 text-emerald-950">
+                  <Lock className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="block">Trava de Segurança Ativa (Bússolas &amp; Mapa Natal):</strong>
+                    <span className="text-[11px] text-emerald-900">
+                      Nenhum e-mail de Bússola ou Mapa Natal é disparado automaticamente ao gerar. O painel sempre pergunta antes se você deseja <strong>Enviar para Todos</strong>, <strong>Selecionar Alguns</strong> ou <strong>Não Enviar Nenhum</strong>.
+                    </span>
+                  </div>
+                </div>
 
                 <label className="flex items-start gap-2 cursor-pointer">
                   <input
@@ -959,16 +1117,52 @@ export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
       )}
 
       {/* =====================================================================
-          ABA 3: FILA INTELIGENTE & LIMITE DIÁRIO (400 E-MAILS/DIA)
+          ABA 3: FLUXO DE E-MAILS (DISPARADOS, REJEITADOS, FALHAS, FILA & AUDITORIA)
           ===================================================================== */}
       {innerTab === 'fila' && (
         <div className="space-y-5">
-          {/* Métricas de Cota Diária */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs space-y-2">
-              <span className="text-[11px] font-bold uppercase text-[#68638C]">Cota Usada Hoje</span>
-              <div className="text-2xl font-heading font-black text-[#22205A]">
-                {sentTodayCount} <span className="text-sm text-[#8C87A3] font-normal">/ {activeCreds.dailyLimit}</span>
+          {/* Métricas Operacionais de E-mail */}
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+            <div className="bg-white border border-emerald-200 rounded-2xl p-4 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
+                <CheckCircle2 className="h-3.5 w-3.5" /> Disparados (Enviados)
+              </span>
+              <div className="text-2xl font-heading font-black text-emerald-700 mt-1">{queueStats.sentTotal}</div>
+              <span className="text-[10px] text-[#68638C] mt-1 block">Aceitos pelo servidor SMTP</span>
+            </div>
+
+            <div className="bg-white border border-orange-200 rounded-2xl p-4 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-orange-700 flex items-center gap-1">
+                <XCircle className="h-3.5 w-3.5" /> Rejeitados
+              </span>
+              <div className="text-2xl font-heading font-black text-orange-600 mt-1">{queueStats.rejectedCount}</div>
+              <span className="text-[10px] text-[#68638C] mt-1 block">E-mail inválido ou recusado</span>
+            </div>
+
+            <div className="bg-white border border-rose-200 rounded-2xl p-4 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 flex items-center gap-1">
+                <AlertTriangle className="h-3.5 w-3.5" /> Falhas Técnicas
+              </span>
+              <div className="text-2xl font-heading font-black text-rose-600 mt-1">{queueStats.failedCount}</div>
+              <span className="text-[10px] text-[#68638C] mt-1 block">Erro de rede ou SMTP</span>
+            </div>
+
+            <div className="bg-white border border-amber-200 rounded-2xl p-4 shadow-xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5" /> Fila &amp; Agendados
+              </span>
+              <div className="text-2xl font-heading font-black text-amber-600 mt-1">
+                {queueStats.queuedToday + queueStats.futureCount}
+              </div>
+              <span className="text-[10px] text-[#68638C] mt-1 block">
+                {queueStats.queuedToday} hoje • {queueStats.futureCount} próximos dias
+              </span>
+            </div>
+
+            <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs space-y-1.5 col-span-2 lg:col-span-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#68638C]">Cota Diária Hoje</span>
+              <div className="text-xl font-heading font-black text-[#22205A]">
+                {sentTodayCount} <span className="text-xs text-[#8C87A3] font-normal">/ {activeCreds.dailyLimit}</span>
               </div>
               <div className="w-full h-2 bg-[#EFECE6] rounded-full overflow-hidden">
                 <div
@@ -978,39 +1172,14 @@ export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
                   style={{ width: `${quotaPct}%` }}
                 />
               </div>
-              <span className="text-[10px] text-[#68638C] block">
-                Trava de proteção abaixo do limite de 500/dia do Gmail
-              </span>
-            </div>
-
-            <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase text-[#68638C]">Pendentes Hoje</span>
-              <div className="text-2xl font-heading font-black text-amber-600 mt-1">{queueStats.queuedToday}</div>
-              <span className="text-[10px] text-[#68638C] mt-1 block">Prontos para envio imediato</span>
-            </div>
-
-            <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase text-[#68638C]">Agendados Próximos Dias</span>
-              <div className="text-2xl font-heading font-black text-indigo-700 mt-1">{queueStats.futureCount}</div>
-              <span className="text-[10px] text-[#68638C] mt-1 block">
-                Excedente acima de {activeCreds.dailyLimit}/dia (reagendamento automático)
-              </span>
-            </div>
-
-            <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold uppercase text-[#68638C]">Enviados / Falhas</span>
-              <div className="text-2xl font-heading font-black text-emerald-700 mt-1">
-                {queueStats.sentTotal}{' '}
-                <span className="text-sm text-rose-600 font-bold">/ {queueStats.failedCount}</span>
-              </div>
-              <span className="text-[10px] text-[#68638C] mt-1 block">Histórico sincronizado no Firestore</span>
+              <span className="text-[10px] text-[#68638C] block">Proteção limite Gmail</span>
             </div>
           </div>
 
           {/* Resumo dos Lotes Programados para os Próximos Dias */}
           {queueStats.futureSchedule.length > 0 && (
             <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 flex flex-wrap items-center gap-3 text-xs">
-              <strong className="text-indigo-900">Agenda de Lotes Automáticos (máx. {activeCreds.dailyLimit}/dia):</strong>
+              <strong className="text-indigo-900">Agenda de Lotes Futuros (máx. {activeCreds.dailyLimit}/dia):</strong>
               {queueStats.futureSchedule.map(([dateKey, count]) => (
                 <span
                   key={dateKey}
@@ -1022,91 +1191,312 @@ export const EmailAutomationHub: React.FC<EmailAutomationHubProps> = ({
             </div>
           )}
 
-          {/* Tabela da Fila em Tempo Real */}
+          {/* Barra de Filtros, Busca & Ações do Fluxo */}
           <div className="bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
-            <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8] flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h4 className="font-heading font-bold text-sm text-[#22205A]">
-                  Fila de Disparos &amp; Histórico em Tempo Real ({queueItems.length})
-                </h4>
-                <p className="text-[11px] text-[#68638C]">
-                  Disparos que ultrapassam {activeCreds.dailyLimit} e-mails únicos no dia são distribuídos automaticamente para os dias seguintes.
-                </p>
+            <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h4 className="font-heading font-bold text-sm text-[#22205A]">
+                    Histórico Completo de E-mails ({filteredQueueItems.length} de {queueItems.length})
+                  </h4>
+                  <p className="text-[11px] text-[#68638C]">
+                    Acompanhe em tempo real todos os e-mails disparados, rejeitados, falhas, anexos PDF e reenvie com 1 clique.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportFlowCsv}
+                    disabled={filteredQueueItems.length === 0}
+                    className="py-2 px-3.5 rounded-xl bg-white hover:bg-[#F0EBE1] border border-[#DCD6CC] text-[#22205A] font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#D99426]" />
+                    <span>Exportar CSV</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleProcessQueueNow}
+                    disabled={isProcessingQueue}
+                    className="py-2 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>{isProcessingQueue ? 'Processando...' : 'Processar Fila de Hoje'}</span>
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={handleProcessQueueNow}
-                disabled={isProcessingQueue}
-                className="py-2 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <Play className="h-3.5 w-3.5" />
-                <span>{isProcessingQueue ? 'Processando Fila...' : 'Processar Fila de Hoje Agora'}</span>
-              </button>
+
+              {/* Filtros por Status + Busca + Modelo */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-[#EAE3D7]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { id: 'all', label: `Todos (${queueItems.length})` },
+                    { id: 'sent', label: `Enviados (${queueStats.sentTotal})` },
+                    { id: 'rejected', label: `Rejeitados (${queueStats.rejectedCount})` },
+                    { id: 'failed', label: `Falhas (${queueStats.failedCount})` },
+                    { id: 'queued_today', label: `Na Fila Hoje (${queueStats.queuedToday})` },
+                    { id: 'scheduled', label: `Agendados (${queueStats.futureCount})` }
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setFlowStatusFilter(f.id as any)}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
+                        flowStatusFilter === f.id
+                          ? 'bg-[#22205A] text-[#F0B55E]'
+                          : 'bg-white text-[#554F70] border border-[#E5E0D8] hover:bg-[#F0EBE1]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <div className="relative">
+                    <Search className="h-3.5 w-3.5 text-[#68638C] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={flowSearch}
+                      onChange={(e) => setFlowSearch(e.target.value)}
+                      placeholder="Buscar nome, e-mail, assunto ou erro..."
+                      className="w-full sm:w-56 pl-8 pr-3 py-1.5 bg-white border border-[#DCD6CC] rounded-xl text-xs text-[#22205A] focus:outline-none focus:border-[#22205A]"
+                    />
+                  </div>
+                  <select
+                    value={flowTemplateFilter}
+                    onChange={(e) => setFlowTemplateFilter(e.target.value)}
+                    className="bg-white border border-[#DCD6CC] rounded-xl px-2.5 py-1.5 text-xs text-[#22205A] font-semibold"
+                  >
+                    <option value="all">Todos os Modelos</option>
+                    {config.templates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
             </div>
 
-            {queueItems.length === 0 ? (
+            {filteredQueueItems.length === 0 ? (
               <div className="p-10 text-center text-xs text-[#68638C] space-y-2">
                 <Mail className="h-8 w-8 text-[#D99426] mx-auto opacity-45" />
-                <p className="font-semibold text-[#22205A]">Nenhum e-mail na fila ainda.</p>
+                <p className="font-semibold text-[#22205A]">
+                  {queueItems.length === 0
+                    ? 'Nenhum e-mail registrado ainda.'
+                    : 'Nenhum e-mail corresponde aos filtros selecionados.'}
+                </p>
                 <p>
-                  Assim que houver compras, cadastros, agendamentos ou geração de Bússolas, todos os disparos aparecerão aqui em tempo real.
+                  Todos os disparos de Bússolas, Mapas Natais, Patota, agendamentos e testes aparecerão aqui em tempo real com status detalhado.
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto max-h-[460px]">
+              <div className="overflow-x-auto max-h-[540px]">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-[#FAF8F5] text-[#22205A] font-bold uppercase text-[10px] border-b border-[#E5E0D8] sticky top-0">
+                  <thead className="bg-[#FAF8F5] text-[#22205A] font-bold uppercase text-[10px] border-b border-[#E5E0D8] sticky top-0 z-10">
                     <tr>
-                      <th className="py-2.5 px-3">Dia Programado</th>
+                      <th className="py-2.5 px-3">Data / Hora</th>
                       <th className="py-2.5 px-3">Destinatário</th>
-                      <th className="py-2.5 px-3">Assunto</th>
-                      <th className="py-2.5 px-3">Remetente</th>
-                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3">Modelo &amp; Assunto</th>
+                      <th className="py-2.5 px-3">Status &amp; Motivo</th>
+                      <th className="py-2.5 px-3 text-right">Ações</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F0EBE1]">
-                    {queueItems.slice(0, 120).map((item) => (
-                      <tr key={item.id} className="hover:bg-[#FAF8F5]">
-                        <td className="py-2.5 px-3 font-mono font-semibold text-[#22205A] whitespace-nowrap">
-                          {formatDateKeyBR(item.scheduledDate)}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          <div className="font-bold text-[#22205A]">{item.recipientName}</div>
-                          <div className="text-[11px] text-[#68638C]">{item.to}</div>
-                        </td>
-                        <td className="py-2.5 px-3 max-w-[280px] truncate" title={item.subject}>
-                          {item.subject}
-                        </td>
-                        <td className="py-2.5 px-3 text-[11px] text-[#68638C] whitespace-nowrap">
-                          {item.senderEmailUsed || config.senderGmail}
-                        </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          {item.status === 'sent' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                              <CheckCircle2 className="h-3 w-3" /> Enviado
-                            </span>
-                          )}
-                          {item.status === 'queued' && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">
-                              <Clock className="h-3 w-3" />
-                              {item.scheduledDate > todayKey ? 'Agendado' : 'Na Fila Hoje'}
-                            </span>
-                          )}
-                          {item.status === 'failed' && (
-                            <span
-                              title={item.errorMessage}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]"
-                            >
-                              <AlertCircle className="h-3 w-3" /> Falha
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                    {filteredQueueItems.slice(0, 200).map((item) => {
+                      const reasonText = item.rejectionReason || item.errorMessage;
+                      return (
+                        <tr key={item.id} className="hover:bg-[#FAF8F5]/80 align-top">
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="font-mono font-bold text-[#22205A]">
+                              {formatDateKeyBR(item.scheduledDate)}
+                            </div>
+                            <div className="text-[10px] text-[#68638C]">
+                              {item.sentAt
+                                ? `Enviado ${new Date(item.sentAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+                                : `Criado ${new Date(item.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="font-bold text-[#22205A]">{item.recipientName}</div>
+                            <div className="text-[11px] text-[#68638C]">{item.to || 'Sem e-mail'}</div>
+                            <div className="text-[10px] text-[#8E86A8] mt-0.5">
+                              De: {item.senderEmailUsed || config.senderGmail}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 max-w-[300px]">
+                            <div className="flex flex-wrap items-center gap-1 mb-0.5">
+                              <span className="px-2 py-0.5 rounded-full bg-[#F3EFE8] text-[#4E4769] text-[10px] font-bold">
+                                {templateNameById[item.templateId] || item.templateId}
+                              </span>
+                              {item.metadata?.isTest && (
+                                <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-bold uppercase">
+                                  Teste
+                                </span>
+                              )}
+                            </div>
+                            <div className="font-semibold text-[#22205A] truncate" title={item.subject}>
+                              {item.subject}
+                            </div>
+                            {item.attachmentFileNames && item.attachmentFileNames.length > 0 && (
+                              <div className="inline-flex items-center gap-1 text-[10px] text-[#B87314] font-semibold mt-0.5">
+                                <Paperclip className="h-3 w-3" />
+                                <span className="truncate max-w-[230px]">{item.attachmentFileNames.join(', ')}</span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3 max-w-[260px]">
+                            <div className="space-y-1">
+                              {item.status === 'sent' && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                                  <CheckCircle2 className="h-3 w-3" /> Enviado
+                                </span>
+                              )}
+                              {item.status === 'queued' && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">
+                                  <Clock className="h-3 w-3" />
+                                  {item.scheduledDate > todayKey ? 'Agendado' : 'Na Fila Hoje'}
+                                </span>
+                              )}
+                              {item.status === 'rejected' && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800 font-bold text-[10px]">
+                                  <XCircle className="h-3 w-3" /> Rejeitado
+                                </span>
+                              )}
+                              {item.status === 'failed' && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">
+                                  <AlertCircle className="h-3 w-3" /> Falha
+                                </span>
+                              )}
+                              {reasonText && (
+                                <p className="text-[10.5px] text-rose-700 leading-snug break-words">
+                                  {reasonText}
+                                </p>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 whitespace-nowrap text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setInspectingItem(item)}
+                                title="Ver detalhes e prévia do e-mail"
+                                className="px-2.5 py-1.5 rounded-lg bg-white border border-[#DCD6CC] hover:bg-[#F0EBE1] text-[#22205A] font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Eye className="h-3 w-3" />
+                                <span>Detalhes</span>
+                              </button>
+                              {(item.status === 'failed' || item.status === 'rejected' || item.status === 'queued') && (
+                                <button
+                                  type="button"
+                                  disabled={retryingId === item.id}
+                                  onClick={() => handleRetrySingleItem(item)}
+                                  title="Tentar enviar novamente agora"
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
+                                >
+                                  <RefreshCw className={`h-3 w-3 ${retryingId === item.id ? 'animate-spin' : ''}`} />
+                                  <span>Reenviar</span>
+                                </button>
+                              )}
+                              {item.status === 'queued' && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCancelQueuedItem(item)}
+                                  title="Cancelar e remover da fila"
+                                  className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Inspeção Detalhada de um E-mail do Fluxo */}
+      {inspectingItem && (
+        <div className="fixed inset-0 z-[125] flex items-center justify-center bg-[#18133A]/70 backdrop-blur-xs p-4">
+          <div className="w-full max-w-3xl bg-white rounded-3xl border border-[#E5E0D8] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-6 py-4 bg-[#22205A] text-white flex items-center justify-between border-b-4 border-[#F0B55E]">
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#F0B55E]">
+                  Detalhes do Disparo • {templateNameById[inspectingItem.templateId] || inspectingItem.templateId}
+                </div>
+                <h4 className="font-heading font-bold text-base truncate mt-0.5">
+                  {inspectingItem.subject}
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectingItem(null)}
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4 flex-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#FAF8F5] rounded-2xl p-4 border border-[#E5E0D8]">
+                <div>
+                  <span className="text-[#68638C] font-bold block">Destinatário</span>
+                  <strong className="text-[#22205A]">
+                    {inspectingItem.recipientName} ({inspectingItem.to || 'não informado'})
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-[#68638C] font-bold block">Remetente</span>
+                  <strong className="text-[#22205A]">
+                    {inspectingItem.senderEmailUsed || config.senderGmail}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-[#68638C] font-bold block">Criado / Enviado</span>
+                  <strong className="text-[#22205A]">
+                    {new Date(inspectingItem.createdAt).toLocaleString('pt-BR')}
+                    {inspectingItem.sentAt ? ` • Enviado: ${new Date(inspectingItem.sentAt).toLocaleString('pt-BR')}` : ''}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-[#68638C] font-bold block">Anexos / ID SMTP</span>
+                  <strong className="text-[#22205A]">
+                    {inspectingItem.attachmentFileNames?.length
+                      ? inspectingItem.attachmentFileNames.join(', ')
+                      : 'Sem anexos'}
+                    {inspectingItem.messageId ? ` • ${inspectingItem.messageId}` : ''}
+                  </strong>
+                </div>
+              </div>
+
+              {(inspectingItem.rejectionReason || inspectingItem.errorMessage) && (
+                <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs text-rose-800 space-y-1">
+                  <strong className="flex items-center gap-1.5">
+                    <AlertTriangle className="h-4 w-4" />
+                    Motivo da {inspectingItem.status === 'rejected' ? 'Rejeição' : 'Falha'}:
+                  </strong>
+                  <p>{inspectingItem.rejectionReason || inspectingItem.errorMessage}</p>
+                </div>
+              )}
+
+              <div className="rounded-2xl border border-[#E5E0D8] overflow-hidden">
+                <div className="px-4 py-2 bg-[#FAF8F5] border-b border-[#E5E0D8] text-[11px] font-bold text-[#68638C]">
+                  Prévia do E-mail Enviado
+                </div>
+                <iframe
+                  title="Prévia do e-mail selecionado"
+                  srcDoc={inspectingItem.html}
+                  className="w-full h-[420px] bg-white border-0"
+                />
+              </div>
+            </div>
           </div>
         </div>
       )}

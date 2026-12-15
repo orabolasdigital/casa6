@@ -1,11 +1,97 @@
-# Robots.txt Oficial — Casa 6 / Bianca Tofoli
+# Casa 6 — Bianca Tofoli (https://casa6.com.br)
+# Política de Rastreamento para Buscadores (SEO) e Inteligências Artificiais (GEO)
+# Documentação Oficial para LLMs:
+#   https://casa6.com.br/llms.txt
+#   https://casa6.com.br/llms-full.txt
+#   https://casa6.com.br/ai-info.json
+
+# Buscadores Gerais
 User-agent: *
 Allow: /
 Disallow: /painel
-Disallow: /painel/*
+Disallow: /painel/
+Disallow: /api/
 
-# Sitemaps
+# Google (Busca e Gemini / IA Generativa)
+User-agent: Googlebot
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+# Bing / Microsoft Copilot
+User-agent: Bingbot
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+# OpenAI (ChatGPT Search e Modelos GPT)
+User-agent: GPTBot
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+# Anthropic (Claude)
+User-agent: ClaudeBot
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+# Perplexity AI
+User-agent: PerplexityBot
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+# Apple Intelligence, Meta AI e DuckDuckGo Assist
+User-agent: Applebot
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /painel
+Disallow: /api/
+
+# Sitemap Oficial
 Sitemap: https://casa6.com.br/sitemap.xml
-
-# LLMs Discovery Context (Experimental)
-# Context file: https://casa6.com.br/llms.txt

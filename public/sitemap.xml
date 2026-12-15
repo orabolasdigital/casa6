@@ -1,82 +1,221 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!-- Rotas Institucionais Principais -->
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+
+  <!-- Página Inicial -->
   <url>
     <loc>https://casa6.com.br/</loc>
-    <lastmod>2026-09-29</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/02c8e0_916db28bdef7413a82fde89b9ce7f738~mv2.png</image:loc>
+      <image:title>Casa 6 — Bianca Tofoli Astrologia Contemporânea</image:title>
+    </image:image>
   </url>
+
+  <!-- Sobre Bianca Tofoli -->
   <url>
     <loc>https://casa6.com.br/sobre</loc>
-    <lastmod>2026-09-29</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/02c8e0_eebda8070c014b7e9e29291edb53c2c7~mv2.jpg</image:loc>
+      <image:title>Bianca Tofoli — Astróloga, Palestrante e Fundadora da Casa 6</image:title>
+    </image:image>
   </url>
+
+  <!-- Atendimentos e Consultas Astrológicas -->
   <url>
     <loc>https://casa6.com.br/atendimentos</loc>
-    <lastmod>2026-09-29</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.95</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/02c8e0_6f75e1ba77e0487b87f65a9c03f759a8~mv2.png</image:loc>
+      <image:title>Consultas de Mapa Natal e Revolução Solar — Casa 6</image:title>
+    </image:image>
   </url>
-  <url>
-    <loc>https://casa6.com.br/patota-astral</loc>
-    <lastmod>2026-09-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://casa6.com.br/vivencias</loc>
-    <lastmod>2026-09-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://casa6.com.br/palestras</loc>
-    <lastmod>2026-09-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://casa6.com.br/blog</loc>
-    <lastmod>2026-09-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://casa6.com.br/loja</loc>
-    <lastmod>2026-09-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
+
+  <!-- As 4 Bússolas Astrológicas em PDF -->
   <url>
     <loc>https://casa6.com.br/bussula</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/02c8e0_6cc3960cc29f4d3586c5ef79473245fd~mv2.png</image:loc>
+      <image:title>Bússolas Astrológicas Personalizadas — Pessoal, Amorosa, Profissional e Reconexão</image:title>
+    </image:image>
+  </url>
+
+  <!-- Patota Astral -->
+  <url>
+    <loc>https://casa6.com.br/patota</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/02c8e0_e5132493b4a14c0498c5df95ee68c593~mv2.png</image:loc>
+      <image:title>Patota Astral — Comunidade VIP de Astrologia no WhatsApp</image:title>
+    </image:image>
+  </url>
+
+  <!-- Palestras Corporativas e NR-1 -->
+  <url>
+    <loc>https://casa6.com.br/palestras</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/02c8e0_427896bbb9fc41d19b341c27b8911c11~mv2.png</image:loc>
+      <image:title>Palestras Corporativas e Workshops NR-1 — Bianca Tofoli</image:title>
+    </image:image>
+  </url>
+
+  <!-- Vivências (Curando os Ciclos) -->
+  <url>
+    <loc>https://casa6.com.br/vivencias</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
+
+  <!-- Parcerias Estratégicas -->
+  <url>
+    <loc>https://casa6.com.br/parcerias</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- Lojinha Casa 6 -->
+  <url>
+    <loc>https://casa6.com.br/lojinha</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/224d2b_61c6fe47b70047d087eeaf239622e74a~mv2.jpeg</image:loc>
+      <image:title>Oráculo Sinais dos Signos — 36 Cartas Autorais Casa 6</image:title>
+    </image:image>
+  </url>
+
+  <!-- Caderno Astral (Blog) -->
+  <url>
+    <loc>https://casa6.com.br/leituras</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Artigos Individuais do Caderno Astral -->
+  <url>
+    <loc>https://casa6.com.br/leituras/eclipse-lunar-em-peixes-e-solar-em-virgem-o-que-podemos-esperar-do-mes-de-setembro-2025</loc>
+    <lastmod>2025-09-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=80&amp;w=1200&amp;auto=format&amp;fit=crop</image:loc>
+      <image:title>Eclipse Lunar em Peixes e Solar em Virgem: O que esperar de Setembro/2025</image:title>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://casa6.com.br/leituras/mercurio-retrogrado-o-que-significa-ele-em-leao</loc>
+    <lastmod>2025-07-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&amp;w=1200&amp;auto=format&amp;fit=crop</image:loc>
+      <image:title>Mercúrio Retrógrado: O que significa ele em Leão?</image:title>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://casa6.com.br/leituras/o-significado-da-eclipse-1-1</loc>
+    <lastmod>2025-03-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/4e25e6_ce08add5cc744fef98db54df079d83ea~mv2.webp/v1/fill/w_774,h_484,al_c,q_85/4e25e6_ce08add5cc744fef98db54df079d83ea~mv2.webp</image:loc>
+      <image:title>Ano Novo Astrológico: O que é isso e por que este recomeço será diferente?</image:title>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://casa6.com.br/leituras/o-significado-da-eclipse-1</loc>
+    <lastmod>2025-03-12</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/4e25e6_df45a33a5c7b4046b0d73fe2ef60078e~mv2.png/v1/fill/w_1300,h_735,al_c,q_90/4e25e6_df45a33a5c7b4046b0d73fe2ef60078e~mv2.png</image:loc>
+      <image:title>Eclipse Lunar em Virgem: A Lua de Sangue que Revela e Cura!</image:title>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://casa6.com.br/leituras/mercurio-influencia-no-que-fazer-ou-nao-fazer</loc>
+    <lastmod>2025-02-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/2feeec_5413fbe5a80947fdb71f2bdc55b60b00~mv2_d_7200_4800_s_4_2.jpg/v1/fill/w_2000,h_1333,al_c,q_90,usm_0.66_1.00_0.01/2feeec_5413fbe5a80947fdb71f2bdc55b60b00~mv2_d_7200_4800_s_4_2.jpg</image:loc>
+      <image:title>Mercúrio Retrógrado: O que fazer e evitar nesse período?</image:title>
+    </image:image>
+  </url>
+
+  <url>
+    <loc>https://casa6.com.br/leituras/o-significado-da-eclipse</loc>
+    <lastmod>2025-02-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://static.wixstatic.com/media/2feeec_5ba1606844d64da09a6379c7d46a5d36~mv2_d_5455_4286_s_4_2.jpg/v1/fill/w_2000,h_1571,al_c,q_90,usm_0.66_1.00_0.01/2feeec_5ba1606844d64da09a6379c7d46a5d36~mv2_d_5455_4286_s_4_2.jpg</image:loc>
+      <image:title>O Significado do Eclipse</image:title>
+    </image:image>
+  </url>
+
+  <!-- Área de Membros -->
   <url>
     <loc>https://casa6.com.br/membros</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <!-- Documentação para IAs / LLMs -->
+  <url>
+    <loc>https://casa6.com.br/llms.txt</loc>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
-  <!-- Rotas Legais -->
+  <url>
+    <loc>https://casa6.com.br/llms-full.txt</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Páginas Legais -->
   <url>
     <loc>https://casa6.com.br/politica-de-privacidade</loc>
-    <lastmod>2026-09-29</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://casa6.com.br/termos</loc>
-    <lastmod>2026-09-29</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://casa6.com.br/politica-de-cookies</loc>
-    <lastmod>2026-09-29</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

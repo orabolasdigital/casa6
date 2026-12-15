@@ -1,0 +1,22 @@
+{
+  "name": "Casa 6 — Bianca Tofoli",
+  "short_name": "Casa 6",
+  "description": "Astrologia contemporânea, Mapa Astral, 4 Bússolas em PDF, Patota Astral, Vivências e Palestras NR-1 por Bianca Tofoli.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4EFE6",
+  "theme_color": "#22205A",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "https://static.wixstatic.com/media/02c8e0_bce65db1891746ca848f16f8403ddaed~mv2.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://static.wixstatic.com/media/02c8e0_ca7fa008704748b4a7569ca66a02a3bb~mv2.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

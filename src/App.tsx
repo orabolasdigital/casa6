@@ -4,9 +4,8 @@
  * Aplicação Principal e Roteador Central (Etapa 1 - Fundação Congelada)
  */
 
-import React, { useState, useEffect } from 'react';
-import { APP_ROUTES } from './config/routes';
-import { RouteMeta } from './types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { buildRouteSEO } from './services/seoSchemaService';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { SEOMeta } from './components/common/SEOMeta';
@@ -86,37 +85,17 @@ export default function App() {
     trackAnalyticsEvent('open_booking', { serviceId: serviceId || 'default' });
   };
 
-  // Resolução de Metadados de SEO para a Rota Atual
-  const resolveCurrentRouteMeta = (): RouteMeta => {
-    if (currentPath.startsWith('/painel')) return APP_ROUTES.painel;
-    if (currentPath === '/sobre') return APP_ROUTES.sobre;
-    if (currentPath === '/atendimentos') return APP_ROUTES.atendimentos;
-    if (currentPath.startsWith('/atendimentos/')) return APP_ROUTES.atendimentoDetalhe;
-    if (currentPath === '/bussola' || currentPath === '/bussola-guia' || currentPath === '/bussula' || currentPath === '/bussula-guia') return APP_ROUTES.bussula;
-    if (currentPath === '/membros' || currentPath === '/painel-membro') return APP_ROUTES.membros;
-    if (currentPath === '/patota' || currentPath === '/patota-astral') return APP_ROUTES.patota;
-    if (currentPath === '/vivencias') return APP_ROUTES.vivencias;
-    if (currentPath.startsWith('/vivencias/')) return APP_ROUTES.vivenciaDetalhe;
-    if (currentPath === '/palestras' || currentPath === '/encontros') return APP_ROUTES.palestras;
-    if (currentPath === '/parcerias' || currentPath === '/Parcerias') return APP_ROUTES.parcerias;
-    if (currentPath === '/leituras' || currentPath === '/blog') return APP_ROUTES.leituras;
-    if (currentPath.startsWith('/leituras/') || currentPath.startsWith('/blog/')) return APP_ROUTES.blogDetalhe;
-    if (currentPath === '/lojinha' || currentPath === '/loja') return APP_ROUTES.lojinha;
-    if (currentPath.startsWith('/lojinha/') || currentPath.startsWith('/loja/')) return APP_ROUTES.lojaDetalhe;
-    if (currentPath === '/politica-de-privacidade') return APP_ROUTES.privacidade;
-    if (currentPath === '/termos') return APP_ROUTES.termos;
-    if (currentPath === '/politica-de-cookies') return APP_ROUTES.cookies;
-
-    return APP_ROUTES.home;
-  };
-
-  const currentMeta = resolveCurrentRouteMeta();
+  // Resolução Dinâmica de Metadados e Schema.org JSON-LD (SEO & GEO)
+  const { meta: currentMeta, schema: currentSchema } = useMemo(
+    () => buildRouteSEO(currentPath),
+    [currentPath]
+  );
   const isAdminRoute = currentPath.startsWith('/painel');
 
   return (
     <div className={`min-h-screen flex flex-col overflow-x-hidden w-full max-w-full ${isAdminRoute ? 'admin-scope' : 'protected-content'}`}>
-      {/* Injeção Dinâmica de SEO & JSON-LD */}
-      <SEOMeta meta={currentMeta} />
+      {/* Injeção Dinâmica de SEO, OpenGraph, Twitter & JSON-LD */}
+      <SEOMeta meta={currentMeta} schema={currentSchema} />
 
       {/* Camada Anticópia Feedback */}
       {!isAdminRoute && <AntiCopyBanner />}

@@ -63,6 +63,11 @@ import {
 import { AstroChartMandala } from '../../../components/AstroChartMandala';
 import { BussolaEngineManager } from './BussolaEngineManager';
 import { AvulsoClientModal } from '../../../components/admin/AvulsoClientModal';
+import {
+  EmailDispatchCandidate,
+  EmailDispatchConfirmModal,
+  EmailDispatchResultSummary
+} from '../../../components/admin/EmailDispatchConfirmModal';
 
 type CalculatorMainTab = 'mapa_natal' | 'bussola';
 type NatalWorkflowStep = 'mapa_crm' | 'analise_bianca' | 'mapa_envio';
@@ -96,8 +101,16 @@ export const OperationsCalculator: React.FC<{
   const [isSavingAnalysis, setIsSavingAnalysis] = useState<boolean>(false);
   const [isSendingEmail, setIsSendingEmail] = useState<boolean>(false);
 
-  // Notificações e Modal de Cadastro Avulso
+  // Notificações e Modais
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [emailDispatchModal, setEmailDispatchModal] = useState<{
+    open: boolean;
+    title: string;
+    subtitle?: string;
+    contactIds: string[];
+    initialSelectedIds?: string[];
+    initialMode?: 'choose' | 'select';
+  } | null>(null);
   const [avulsoModalOpen, setAvulsoModalOpen] = useState<boolean>(false);
 
   // Assinaturas em tempo real: CRM + Análises de Mapa Natal
@@ -273,6 +286,18 @@ export const OperationsCalculator: React.FC<{
       });
       if (advanceToDelivery) {
         setNatalStep('mapa_envio');
+        // TRAVA DE SEGURANÇA: nunca dispara automaticamente — pergunta se deseja enviar agora, selecionar alguns ou não enviar
+        const allReadyIds = Array.from(
+          new Set([currentContact.id, ...Object.keys(analysesMap)])
+        );
+        setEmailDispatchModal({
+          open: true,
+          title: `Mapa Natal Pronto! Deseja disparar por e-mail agora?`,
+          subtitle: `Dossiê de "${currentContact.fullName || currentContact.nome}" salvo com sucesso. Nenhum e-mail foi disparado automaticamente.`,
+          contactIds: allReadyIds,
+          initialSelectedIds: [currentContact.id],
+          initialMode: allReadyIds.length > 1 ? 'select' : 'choose'
+        });
       }
     } finally {
       setIsSavingAnalysis(false);
@@ -335,22 +360,145 @@ export const OperationsCalculator: React.FC<{
     });
   };
 
-  const handleDeliverEmail = async () => {
+  const openNatalEmailDispatchModal = async (scope: 'current' | 'all_saved') => {
     if (!currentContact || !chartData) return;
     const resolvedAnalysis = buildResolvedAnalysisRecord();
-    if (!resolvedAnalysis) return;
-    setIsSendingEmail(true);
-    try {
+    if (resolvedAnalysis) {
       const persisted = await saveNatalAnalysisRecord(resolvedAnalysis);
-      const res = await sendNatalMapByEmail({
-        contact: currentContact,
-        chartData,
-        analysis: persisted
+      setAnalysesMap((prev) => ({ ...prev, [persisted.contactId]: persisted }));
+    }
+
+    if (scope === 'all_saved') {
+      const allReadyIds = Array.from(new Set([currentContact.id, ...Object.keys(analysesMap)]));
+      setEmailDispatchModal({
+        open: true,
+        title: `Disparar Mapas Natais por E-mail (${allReadyIds.length} prontos)`,
+        subtitle: 'Escolha enviar para todos os clientes com Mapa Natal salvo, selecionar alguns ou cancelar.',
+        contactIds: allReadyIds,
+        initialMode: 'choose'
       });
-      if (res.updatedRecord) {
-        setAnalysesMap((prev) => ({ ...prev, [res.updatedRecord!.contactId]: res.updatedRecord! }));
+      return;
+    }
+
+    setEmailDispatchModal({
+      open: true,
+      title: `Confirmar Disparo de E-mail — Mapa Natal`,
+      subtitle: `Destinatário: ${currentContact.fullName || currentContact.nome}. Nenhum e-mail é enviado sem sua confirmação.`,
+      contactIds: [currentContact.id],
+      initialSelectedIds: [currentContact.id],
+      initialMode: 'choose'
+    });
+  };
+
+  const executeNatalEmailDispatch = async (
+    selectedIds: string[],
+    onProgress: (done: number, total: number, currentName?: string) => void
+  ): Promise<EmailDispatchResultSummary> => {
+    if (selectedIds.length === 0) {
+      return { sent: 0, scheduledForNextDays: 0, rejected: 0, failed: 0, message: 'Nenhum cliente selecionado.' };
+    }
+
+    setIsSendingEmail(true);
+    let sent = 0;
+    let scheduledForNextDays = 0;
+    let rejected = 0;
+    let failed = 0;
+    const details: NonNullable<EmailDispatchResultSummary['details']> = [];
+
+    try {
+      for (let i = 0; i < selectedIds.length; i++) {
+        const contactId = selectedIds[i];
+        const targetContact = contacts.find((c) => c.id === contactId);
+        if (!targetContact) continue;
+
+        onProgress(i + 1, selectedIds.length, targetContact.fullName || targetContact.nome);
+
+        const isCurrent = currentContact?.id === targetContact.id;
+        const targetChart: NatalChartData =
+          isCurrent && chartData
+            ? chartData
+            : calculateFullNatalChart(
+                targetContact.fullName || targetContact.nome || 'Cliente CRM',
+                targetContact.dataNascimento || '15/05/1992',
+                targetContact.horarioNascimento || '12:00',
+                targetContact.cidade || 'São Paulo',
+                targetContact.uf || 'SP'
+              );
+
+        const savedAnalysis: NatalMapAnalysisRecord =
+          (isCurrent ? buildResolvedAnalysisRecord() : analysesMap[targetContact.id]) || {
+            id: targetContact.id,
+            contactId: targetContact.id,
+            clientName: targetContact.fullName || targetContact.nome,
+            clientEmail: targetContact.email || '',
+            clientWhatsapp: targetContact.whatsapp || targetContact.telefone || '',
+            rawMeetingNotes: '',
+            checkpoints: [],
+            closingMessage,
+            updatedAt: new Date().toISOString()
+          };
+
+        const persisted = await saveNatalAnalysisRecord(savedAnalysis);
+        const res = await sendNatalMapByEmail({
+          contact: targetContact,
+          chartData: targetChart,
+          analysis: persisted
+        });
+
+        if (res.updatedRecord) {
+          setAnalysesMap((prev) => ({ ...prev, [res.updatedRecord!.contactId]: res.updatedRecord! }));
+        }
+
+        if (res.ok) {
+          if (res.message.toLowerCase().includes('agendado')) {
+            scheduledForNextDays++;
+            details.push({
+              name: targetContact.fullName || targetContact.nome,
+              email: targetContact.email || '',
+              status: 'queued',
+              error: res.message
+            });
+          } else {
+            sent++;
+            details.push({
+              name: targetContact.fullName || targetContact.nome,
+              email: targetContact.email || '',
+              status: 'sent'
+            });
+          }
+        } else {
+          const isRej = res.message.toLowerCase().includes('rejeitado') || res.message.toLowerCase().includes('inválido');
+          if (isRej) rejected++;
+          else failed++;
+          details.push({
+            name: targetContact.fullName || targetContact.nome,
+            email: targetContact.email || '',
+            status: isRej ? 'rejected' : 'failed',
+            error: res.message
+          });
+        }
       }
-      setNotification({ type: res.ok ? 'success' : 'error', text: res.message });
+
+      const parts: string[] = [];
+      if (sent > 0) parts.push(`${sent} Mapa(s) Natal(is) enviado(s) por e-mail`);
+      if (scheduledForNextDays > 0) parts.push(`${scheduledForNextDays} agendado(s) para o próximo dia`);
+      if (rejected > 0) parts.push(`${rejected} rejeitado(s)`);
+      if (failed > 0) parts.push(`${failed} com falha`);
+
+      const summaryMsg = parts.length > 0 ? `Disparo finalizado: ${parts.join(' • ')}.` : 'Nenhum envio realizado.';
+      setNotification({
+        type: rejected > 0 || failed > 0 ? 'error' : 'success',
+        text: summaryMsg
+      });
+
+      return {
+        sent,
+        scheduledForNextDays,
+        rejected,
+        failed,
+        message: summaryMsg,
+        details
+      };
     } finally {
       setIsSendingEmail(false);
     }
@@ -1224,12 +1372,24 @@ export const OperationsCalculator: React.FC<{
                     <button
                       type="button"
                       disabled={isSendingEmail}
-                      onClick={handleDeliverEmail}
+                      onClick={() => openNatalEmailDispatchModal('current')}
                       className="py-2.5 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] disabled:opacity-50 text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer"
                     >
                       <Mail className="h-4 w-4" />
-                      <span>{isSendingEmail ? 'Enviando E-mail...' : 'Enviar E-mail Automático'}</span>
+                      <span>{isSendingEmail ? 'Enviando E-mail...' : 'Disparar E-mail (Confirmar)'}</span>
                     </button>
+
+                    {savedAnalysesCount > 0 && (
+                      <button
+                        type="button"
+                        disabled={isSendingEmail}
+                        onClick={() => openNatalEmailDispatchModal('all_saved')}
+                        className="py-2.5 px-4 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE1] border border-[#22205A]/25 text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer"
+                      >
+                        <Mail className="h-4 w-4 text-[#D99426]" />
+                        <span>Disparar em Lote ({Math.max(1, savedAnalysesCount)})</span>
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -1328,6 +1488,42 @@ export const OperationsCalculator: React.FC<{
           });
         }}
       />
+
+      {/* Modal de Confirmação & Trava de Disparo de E-mails (Mapa Natal: Todos / Selecionados / Nenhum) */}
+      {emailDispatchModal && (
+        <EmailDispatchConfirmModal
+          open={emailDispatchModal.open}
+          onClose={() => setEmailDispatchModal(null)}
+          title={emailDispatchModal.title}
+          subtitle={emailDispatchModal.subtitle}
+          recipients={emailDispatchModal.contactIds
+            .map((cid) => contacts.find((c) => c.id === cid))
+            .filter((c): c is CRMContactDetail => Boolean(c))
+            .map<EmailDispatchCandidate>((c) => {
+              const rec = analysesMap[c.id];
+              const signosSummary =
+                c.sol || c.lua || c.ascendente
+                  ? `Sol ${c.sol || '—'} • Lua ${c.lua || '—'} • ASC ${c.ascendente || '—'}`
+                  : 'Mapa Natal Salvo';
+              return {
+                id: c.id,
+                name: c.fullName || c.nome,
+                email: c.email || rec?.clientEmail || '',
+                subtitle: signosSummary,
+                alreadySentAt: rec?.sentEmailAt,
+                hasValidEmail: Boolean(
+                  (c.email || rec?.clientEmail) &&
+                    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((c.email || rec?.clientEmail || '').trim())
+                )
+              };
+            })}
+          initialSelectedIds={emailDispatchModal.initialSelectedIds}
+          initialMode={emailDispatchModal.initialMode}
+          onConfirmDispatch={(selectedIds, onProgress) =>
+            executeNatalEmailDispatch(selectedIds, onProgress)
+          }
+        />
+      )}
     </div>
   );
 };

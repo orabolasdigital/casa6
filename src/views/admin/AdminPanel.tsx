@@ -46,12 +46,14 @@ import { getCurrentUser, isPatotaOnlyUser, loginWithAdminAccount, logoutAdminSes
 import { authenticateAdminUser, getAdminUsersList } from '../../services/adminUsersService';
 import { CRMContactDetail, getCRMContactsList } from '../../services/crmService';
 import { AppointmentItem, getAppointmentsList } from '../../services/agendaService';
+import { subscribeEmailQueue } from '../../services/emailAutomationService';
 
 // Módulos
 import { OperationsCalculator } from './modules/OperationsCalculator';
 import { OperationsAgenda } from './modules/OperationsAgenda';
 import { OperationsCRM } from './modules/OperationsCRM';
 import { OperationsCashflow } from './modules/OperationsCashflow';
+import { OperationsEmailFlow } from './modules/OperationsEmailFlow';
 import { ServicesManager, ServiceSubTab } from './modules/ServicesManager';
 import { FlowsManager, FlowSubTab } from './modules/FlowsManager';
 import { PagesManager } from './modules/PagesManager';
@@ -64,6 +66,7 @@ export type AdminItemKey =
   | 'operacoes_calculadora'
   | 'operacoes_agenda'
   | 'operacoes_fluxo_caixa'
+  | 'operacoes_fluxo_emails'
   // 2. Site & Catálogo (Sem duplicidade)
   | 'site_servicos'
   | 'site_paginas'
@@ -101,6 +104,7 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
   // Dados Operacionais
   const [contacts, setContacts] = useState<CRMContactDetail[]>([]);
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
+  const [emailIssuesCount, setEmailIssuesCount] = useState<number>(0);
 
   // Login
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
@@ -136,9 +140,16 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
     const unsub = subscribeAuth((state) => {
       setCurrentUser(state.user);
     });
+    const unsubMail = subscribeEmailQueue((items) => {
+      const issues = items.filter((it) => it.status === 'rejected' || it.status === 'failed').length;
+      setEmailIssuesCount(issues);
+    });
     refreshAdminUsers();
     refreshOperationalData();
-    return () => unsub();
+    return () => {
+      unsub();
+      unsubMail();
+    };
   }, []);
 
   const isPatotaOnly = isPatotaOnlyUser(currentUser);
@@ -395,7 +406,7 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
                   <h3 className="font-heading font-black text-xs uppercase tracking-wider text-white">
                     OPERAÇÕES
                   </h3>
-                  <span className="text-[10px] text-[#DAD2C4]/70">CRM Geral, Calculadora, Agenda & Caixa</span>
+                  <span className="text-[10px] text-[#DAD2C4]/70">CRM, Calculadora, Agenda, Caixa &amp; E-mails</span>
                 </div>
               </div>
               {openSections.operacoes ? (
@@ -469,6 +480,25 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
                     <CreditCard className="h-3.5 w-3.5" />
                     <span>Fluxo de Caixa</span>
                   </div>
+                </button>
+
+                <button
+                  onClick={() => setActiveItem('operacoes_fluxo_emails')}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                    activeItem === 'operacoes_fluxo_emails'
+                      ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
+                      : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Mail className="h-3.5 w-3.5" />
+                    <span>Fluxo de E-mails</span>
+                  </div>
+                  {emailIssuesCount > 0 && (
+                    <span className="text-[9px] bg-rose-500 text-white px-1.5 py-0.2 rounded-full font-bold">
+                      {emailIssuesCount}
+                    </span>
+                  )}
                 </button>
               </div>
             )}
@@ -628,6 +658,7 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
             )}
             {activeItem === 'operacoes_agenda' && <OperationsAgenda />}
             {activeItem === 'operacoes_fluxo_caixa' && <OperationsCashflow />}
+            {activeItem === 'operacoes_fluxo_emails' && <OperationsEmailFlow />}
 
             {/* 2. SITE & CATÁLOGO (CONSOLIDADO SEM DUPLICIDADE) */}
             {activeItem === 'site_servicos' && <ServicesManager initialSubTab="serv_atendimentos" showInternalTabs />}
