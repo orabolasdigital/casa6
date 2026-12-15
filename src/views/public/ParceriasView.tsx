@@ -617,25 +617,11 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
           </RevealOnScroll>
 
           <div className="space-y-8">
-            {cms.experienceCases.map((exp, idx) => {
-              const isFeaturedEvent = exp.id === 'parceria-evento-totalpass' || idx === 0;
-              return (
+            {cms.experienceCases.map((exp, idx) => (
               <RevealOnScroll key={exp.id} delayMs={idx * 80}>
-                <article
-                  className={`bg-white/95 backdrop-blur-xs rounded-[28px] p-5 sm:p-8 transition-all duration-400 space-y-6 ${
-                    isFeaturedEvent
-                      ? 'border-2 border-[#F0B55E]/80 shadow-[0_18px_48px_rgba(240,181,94,0.16)]'
-                      : 'border border-[#EADBCC]/85 shadow-[0_14px_38px_rgba(43,37,102,0.04)] hover:shadow-[0_20px_48px_rgba(43,37,102,0.08)]'
-                  }`}
-                >
+                <article className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/85 p-5 sm:p-8 shadow-[0_14px_38px_rgba(43,37,102,0.04)] hover:shadow-[0_20px_48px_rgba(43,37,102,0.08)] transition-all duration-400 space-y-6">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#EFE8DC]">
-                    <div className="space-y-1.5">
-                      {isFeaturedEvent && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#F0B55E] text-[#2B2566] text-[10px] font-extrabold uppercase tracking-wider shadow-2xs">
-                          <Sparkles className="h-3 w-3" />
-                          <span>Destaque · Último Evento do Ano</span>
-                        </span>
-                      )}
+                    <div className="space-y-1">
                       <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C987F] block">
                         {exp.tag}
                       </span>
@@ -672,8 +658,7 @@ export const ParceriasView: React.FC<ParceriasViewProps> = () => {
                   {renderCaseMosaic(exp.brand, exp.photos, idx)}
                 </article>
               </RevealOnScroll>
-              );
-            })}
+            ))}
           </div>
         </section>
 

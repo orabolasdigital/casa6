@@ -612,9 +612,17 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
           </RevealOnScroll>
 
           <div className="space-y-7 sm:space-y-9">
-            {cms.events.map((eventCase, eventIdx) => (
+            {cms.events.map((eventCase, eventIdx) => {
+              const isFeaturedEvent = eventCase.id === 'evento-totalpass' || eventIdx === 0;
+              return (
               <RevealOnScroll key={eventCase.id} delayMs={eventIdx * 70}>
-                <article className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-[#EADBCC]/80 p-5 sm:p-7 shadow-[0_12px_36px_rgba(43,37,102,0.04)] hover:shadow-[0_18px_46px_rgba(43,37,102,0.08)] transition-all duration-400 space-y-5">
+                <article
+                  className={`bg-white/95 backdrop-blur-xs rounded-[28px] p-5 sm:p-7 transition-all duration-400 space-y-5 ${
+                    isFeaturedEvent
+                      ? 'border-2 border-[#F0B55E]/80 shadow-[0_18px_46px_rgba(240,181,94,0.16)]'
+                      : 'border border-[#EADBCC]/80 shadow-[0_12px_36px_rgba(43,37,102,0.04)] hover:shadow-[0_18px_46px_rgba(43,37,102,0.08)]'
+                  }`}
+                >
                   {/* Cabeçalho Uniforme do Evento (com Ícone Padronizado) */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EFE8DC]">
                     <div className="flex items-center gap-3.5">
@@ -629,6 +637,12 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
                       </div>
 
                       <div>
+                        {isFeaturedEvent && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 mb-1 rounded-full bg-[#F0B55E] text-[#2B2566] text-[9.5px] font-extrabold uppercase tracking-wider shadow-2xs">
+                            <Sparkles className="h-2.5 w-2.5" />
+                            <span>Destaque · Último Evento do Ano</span>
+                          </span>
+                        )}
                         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C987F] block">
                           {eventCase.category}
                         </span>
@@ -652,7 +666,8 @@ export const PalestrasView: React.FC<PalestrasViewProps> = () => {
                   {renderEventGallery(eventCase)}
                 </article>
               </RevealOnScroll>
-            ))}
+              );
+            })}
           </div>
         </section>
 
