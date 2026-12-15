@@ -35,10 +35,10 @@ export const INITIAL_ADMIN_USERS: AdminUser[] = [
     id: 'caio',
     username: 'Caio',
     password: 'caio',
-    role: 'operador',
+    role: 'admin',
     isProtected: false,
     createdAt: '2026-11-18T00:00:00.000Z',
-    updatedAt: '2026-11-18T00:00:00.000Z'
+    updatedAt: '2026-12-15T00:00:00.000Z'
   },
   {
     id: 'larissa',
@@ -51,16 +51,16 @@ export const INITIAL_ADMIN_USERS: AdminUser[] = [
   },
   {
     id: 'suporte',
-    username: 'Suporte',
+    username: 'Programador',
     password: '2000&Trinta5',
     role: 'master',
     isProtected: true,
     createdAt: '2026-11-18T00:00:00.000Z',
-    updatedAt: '2026-12-03T00:00:00.000Z'
+    updatedAt: '2026-12-15T00:00:00.000Z'
   }
 ];
 
-const PREFERRED_LOGIN_ORDER = ['bianca', 'caio', 'larissa', 'suporte'];
+const PREFERRED_LOGIN_ORDER = ['bianca', 'caio', 'larissa', 'programador', 'suporte'];
 
 function sortAdminUsers(users: AdminUser[]): AdminUser[] {
   return [...users].sort((a, b) => {
@@ -87,16 +87,35 @@ function getLocalAdminUsers(): AdminUser[] {
     let parsed = JSON.parse(raw) as AdminUser[];
     let changed = false;
 
-    // Garante que o Suporte sempre exista e esteja com a senha atualizada
+    // Garante que o Programador (mestre protegido) sempre exista com nome e senha atualizados
     const suporteSeed = INITIAL_ADMIN_USERS.find((u) => u.id === 'suporte')!;
-    const existingSuporteIdx = parsed.findIndex((u) => u.id === 'suporte' || u.username.toLowerCase() === 'suporte');
+    const existingSuporteIdx = parsed.findIndex(
+      (u) => u.id === 'suporte' || u.username.toLowerCase() === 'suporte' || u.username.toLowerCase() === 'programador'
+    );
     if (existingSuporteIdx === -1) {
       parsed = [...parsed, suporteSeed];
       changed = true;
-    } else if (parsed[existingSuporteIdx].password !== suporteSeed.password) {
+    } else if (
+      parsed[existingSuporteIdx].password !== suporteSeed.password ||
+      parsed[existingSuporteIdx].username !== suporteSeed.username
+    ) {
       parsed[existingSuporteIdx] = {
         ...parsed[existingSuporteIdx],
+        username: suporteSeed.username,
         password: suporteSeed.password,
+        role: 'master',
+        isProtected: true,
+        updatedAt: new Date().toISOString()
+      };
+      changed = true;
+    }
+
+    // Garante que Caio esteja como Administrador
+    const caioIdx = parsed.findIndex((u) => u.id === 'caio' || u.username.toLowerCase() === 'caio');
+    if (caioIdx !== -1 && parsed[caioIdx].role !== 'admin') {
+      parsed[caioIdx] = {
+        ...parsed[caioIdx],
+        role: 'admin',
         updatedAt: new Date().toISOString()
       };
       changed = true;
@@ -142,20 +161,40 @@ export async function getAdminUsersList(): Promise<AdminUser[]> {
       if (!snapshot.empty) {
         const remoteUsers = snapshot.docs.map((d) => d.data() as AdminUser);
 
-        // Garante que o Suporte mestre nunca se perca e esteja com a senha sincronizada
+        // Garante que o Programador mestre nunca se perca e esteja com nome e senha sincronizados
         const suporteSeed = INITIAL_ADMIN_USERS.find((u) => u.id === 'suporte')!;
-        const suporteIdx = remoteUsers.findIndex((u) => u.id === 'suporte' || u.username.toLowerCase() === 'suporte');
+        const suporteIdx = remoteUsers.findIndex(
+          (u) => u.id === 'suporte' || u.username.toLowerCase() === 'suporte' || u.username.toLowerCase() === 'programador'
+        );
         if (suporteIdx === -1) {
           await setDoc(doc(db, 'admin_users', 'suporte'), suporteSeed);
           remoteUsers.push(suporteSeed);
-        } else if (remoteUsers[suporteIdx].password !== suporteSeed.password) {
+        } else if (
+          remoteUsers[suporteIdx].password !== suporteSeed.password ||
+          remoteUsers[suporteIdx].username !== suporteSeed.username
+        ) {
           const updatedSuporte = {
             ...remoteUsers[suporteIdx],
+            username: suporteSeed.username,
             password: suporteSeed.password,
+            role: 'master' as const,
+            isProtected: true,
             updatedAt: new Date().toISOString()
           };
           await setDoc(doc(db, 'admin_users', remoteUsers[suporteIdx].id || 'suporte'), updatedSuporte, { merge: true });
           remoteUsers[suporteIdx] = updatedSuporte;
+        }
+
+        // Garante que Caio esteja com perfil de Administrador no Firestore
+        const caioIdx = remoteUsers.findIndex((u) => u.id === 'caio' || u.username.toLowerCase() === 'caio');
+        if (caioIdx !== -1 && remoteUsers[caioIdx].role !== 'admin') {
+          const updatedCaio = {
+            ...remoteUsers[caioIdx],
+            role: 'admin' as const,
+            updatedAt: new Date().toISOString()
+          };
+          await setDoc(doc(db, 'admin_users', remoteUsers[caioIdx].id || 'caio'), updatedCaio, { merge: true });
+          remoteUsers[caioIdx] = updatedCaio;
         }
 
         // Garante que a Larissa (Patota Astral) esteja provisionada no Firestore
@@ -196,7 +235,10 @@ export async function authenticateAdminUser(
   const normalized = username.trim().toLowerCase();
 
   const found = users.find(
-    (u) => u.username.trim().toLowerCase() === normalized && u.password === passwordAttempt
+    (u) =>
+      (u.username.trim().toLowerCase() === normalized ||
+        (u.id === 'suporte' && (normalized === 'suporte' || normalized === 'programador'))) &&
+      u.password === passwordAttempt
   );
 
   return found || null;
@@ -276,9 +318,14 @@ export async function updateAdminUser(
     throw new Error('Usuário não encontrado.');
   }
 
-  // O Suporte não pode ser alterado de nenhuma forma
-  if (targetUser.isProtected || targetUser.id === 'suporte' || targetUser.username.toLowerCase() === 'suporte') {
-    throw new Error('O usuário Suporte é um administrador mestre protegido e não pode ser alterado ou ajustado.');
+  // O Programador (mestre protegido) não pode ser alterado de nenhuma forma
+  if (
+    targetUser.isProtected ||
+    targetUser.id === 'suporte' ||
+    targetUser.username.toLowerCase() === 'suporte' ||
+    targetUser.username.toLowerCase() === 'programador'
+  ) {
+    throw new Error('O usuário Programador é um administrador mestre protegido e não pode ser alterado ou ajustado.');
   }
 
   // Se for operador (Caio ou Larissa), só pode alterar seu próprio cadastro
@@ -350,9 +397,14 @@ export async function deleteAdminUser(
     throw new Error('Usuário não encontrado.');
   }
 
-  // Suporte não pode ser excluído
-  if (targetUser.isProtected || targetUser.id === 'suporte' || targetUser.username.toLowerCase() === 'suporte') {
-    throw new Error('O usuário Suporte é um administrador mestre e não pode ser removido.');
+  // Programador não pode ser excluído
+  if (
+    targetUser.isProtected ||
+    targetUser.id === 'suporte' ||
+    targetUser.username.toLowerCase() === 'suporte' ||
+    targetUser.username.toLowerCase() === 'programador'
+  ) {
+    throw new Error('O usuário Programador é um administrador mestre e não pode ser removido.');
   }
 
   // Operador não pode excluir ninguém

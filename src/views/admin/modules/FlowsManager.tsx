@@ -725,7 +725,7 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
                 Usuários do Painel de Controle
               </h3>
               <p className="text-xs text-[#68638C]">
-                <strong>Suporte</strong> (Mestre protegido), <strong>Bianca</strong> (Administradora) e <strong>Caio</strong> (Operador).
+                <strong>Programador</strong> (Mestre protegido), <strong>Bianca</strong> e <strong>Caio</strong> (Administradores) e <strong>Larissa</strong> (Patota Astral — Restrito).
               </p>
             </div>
 
@@ -745,11 +745,17 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {adminUsers.map((u) => {
-              const isSuporte = u.username.toLowerCase() === 'suporte';
+              const isMasterUser =
+                u.role === 'master' ||
+                u.isProtected ||
+                u.id === 'suporte' ||
+                u.username.toLowerCase() === 'suporte' ||
+                u.username.toLowerCase() === 'programador';
               const isSelf = currentUser.displayName?.toLowerCase() === u.username.toLowerCase();
+              const isBianca = u.username.toLowerCase() === 'bianca';
               return (
                 <div key={u.id} className="bg-white border border-[#E5E0D8] rounded-2xl p-5 space-y-3 shadow-xs relative">
-                  {isSuporte && (
+                  {isMasterUser && (
                     <span className="absolute top-4 right-4 text-[9px] bg-[#FAF8F5] text-[#D99426] border border-[#DCD6CC] px-2 py-0.5 rounded-full font-bold uppercase">
                       Mestre Protegido
                     </span>
@@ -760,7 +766,9 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
                       {u.role === 'master'
                         ? 'Super Mestre'
                         : u.role === 'admin'
-                        ? 'Administradora'
+                        ? isBianca
+                          ? 'Administradora'
+                          : 'Administrador'
                         : u.role === 'patota_operador'
                         ? 'Patota Astral (Restrito)'
                         : 'Operador'}
@@ -768,10 +776,10 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
                   </div>
 
                   <p className="text-xs text-[#554F70] leading-relaxed">
-                    {isSuporte
-                      ? 'Administrador mestre inalterável para suporte e manutenção da plataforma.'
-                      : u.username.toLowerCase() === 'bianca'
-                      ? 'Administradora: gerencia outros membros, senhas e configurações gerais.'
+                    {isMasterUser
+                      ? 'Administrador mestre inalterável para programação e manutenção da plataforma.'
+                      : u.role === 'admin'
+                      ? `${isBianca ? 'Administradora' : 'Administrador'}: gerencia outros membros, senhas e configurações gerais.`
                       : u.role === 'patota_operador'
                       ? 'Acesso exclusivo à Patota Astral: compras, lista de cadastrados, contatos, planos e envio de mensagens.'
                       : 'Operador básico: opera ferramentas do dia a dia e pode alterar sua própria senha.'}
@@ -780,7 +788,7 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
                   <div className="pt-3 border-t border-[#F0EBE1] flex items-center justify-between text-xs">
                     <span className="text-[#68638C]">Status: Ativo</span>
                     <div className="flex items-center gap-2">
-                      {(!isSuporte && (isAdminUser || isSelf)) && (
+                      {(!isMasterUser && (isAdminUser || isSelf)) && (
                         <button
                           onClick={() => {
                             setEditingTargetUser(u);
@@ -792,7 +800,7 @@ export const FlowsManager: React.FC<FlowsManagerProps> = ({
                           Editar
                         </button>
                       )}
-                      {(!isSuporte && isAdminUser && !isSelf) && (
+                      {(!isMasterUser && isAdminUser && !isSelf) && (
                         <button
                           onClick={() => handleDeleteUser(u)}
                           className="text-red-500 hover:text-red-700 font-bold"
