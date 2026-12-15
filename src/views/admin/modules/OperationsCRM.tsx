@@ -2316,70 +2316,12 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     )}
 
                     {activeSubTab === 'mapas' && (
-                      <>
-                    <th onClick={() => toggleSort('sol')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[110px]">
-                      <div className="flex items-center justify-between">
-                        <span>Sol ☉</span>
-                        {sortColumn === 'sol' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-                      </div>
-                    </th>
-
-                    <th onClick={() => toggleSort('lua')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[110px]">
-                      <div className="flex items-center justify-between">
-                        <span>Lua ☽</span>
-                        {sortColumn === 'lua' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-                      </div>
-                    </th>
-
-                    <th onClick={() => toggleSort('ascendente')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[120px]">
-                      <div className="flex items-center justify-between">
-                        <span>ASC (Ascendente)</span>
-                        {sortColumn === 'ascendente' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-                      </div>
-                    </th>
-
-                    <th onClick={() => toggleSort('venus')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[110px]">
-                      <div className="flex items-center justify-between">
-                        <span>Vênus ♀</span>
-                        {sortColumn === 'venus' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-                      </div>
-                    </th>
-
-                    <th onClick={() => toggleSort('marte')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[110px]">
-                      <div className="flex items-center justify-between">
-                        <span>Marte ♂</span>
-                        {sortColumn === 'marte' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-                      </div>
-                    </th>
-
-                    <th onClick={() => toggleSort('quiron')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[100px]">
-                      <div className="flex items-center justify-between">
-                        <span>Quíron</span>
-                        {sortColumn === 'quiron' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-                      </div>
-                    </th>
-
-                    <th onClick={() => toggleSort('jupiter')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[110px]">
-                      <div className="flex items-center justify-between">
-                        <span>Júpiter ♃</span>
-                        {sortColumn === 'jupiter' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-                      </div>
-                    </th>
-
-                    <th onClick={() => toggleSort('saturno')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[110px]">
-                      <div className="flex items-center justify-between">
-                        <span>Saturno ♄</span>
-                        {sortColumn === 'saturno' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-                      </div>
-                    </th>
-
-                    <th onClick={() => toggleSort('meioDoCeu')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[110px]">
-                      <div className="flex items-center justify-between">
-                        <span>MC (Meio Céu)</span>
-                        {sortColumn === 'meioDoCeu' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-                      </div>
-                    </th>
-                      </>
+                      <th className="py-3 px-3 border-r border-[#EAE5DC] bg-purple-50/40 whitespace-nowrap min-w-[120px] text-center">
+                        <div className="flex items-center justify-center gap-1.5 text-[#22205A]">
+                          <Compass className="h-3.5 w-3.5 text-[#D99426]" />
+                          <span>Mapa</span>
+                        </div>
+                      </th>
                     )}
                   </>
                 )}
@@ -2795,47 +2737,24 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                         )}
 
                         {activeSubTab === 'mapas' && (
-                          <>
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC]">
-                          {contact.sol ? (
-                            <span className="font-semibold text-[#22205A] flex items-center gap-1">
-                              <span>{SIGN_SYMBOLS[contact.sol] || '☉'}</span>
-                              <span>{contact.sol}</span>
-                            </span>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC]">
-                          {contact.lua ? (
-                            <span className="font-medium text-[#443F64] flex items-center gap-1">
-                              <span>{SIGN_SYMBOLS[contact.lua] || '☽'}</span>
-                              <span>{contact.lua}</span>
-                            </span>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC]">
-                          {contact.ascendente ? (
-                            <span className="font-medium text-[#443F64] flex items-center gap-1">
-                              <span className="text-[10px] font-bold text-[#D99426]">ASC</span>
-                              <span>{contact.ascendente}</span>
-                            </span>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC]">{contact.venus || '—'}</td>
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC]">{contact.marte || '—'}</td>
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC]">{contact.quiron || '—'}</td>
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC]">{contact.jupiter || '—'}</td>
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC]">{contact.saturno || '—'}</td>
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC]">{contact.meioDoCeu || '—'}</td>
-                          </>
+                          <td
+                            className="py-2 px-2.5 border-r border-[#EAE5DC] bg-purple-50/20 text-center whitespace-nowrap"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {contact.dataNascimento ? (
+                              <button
+                                type="button"
+                                onClick={() => setMandalaContact(contact)}
+                                title="Abrir Mandala do Mapa Natal"
+                                className="!min-h-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] leading-tight font-bold cursor-pointer transition-all bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] shadow-2xs whitespace-nowrap"
+                              >
+                                <Compass className="h-2.5 w-2.5 text-[#F0B55E]" />
+                                <span>Ver Mapa</span>
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-[#8C87A3]">—</span>
+                            )}
+                          </td>
                         )}
                       </>
                     )}
@@ -2897,20 +2816,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       </td>
                     )}
 
-                    {/* Coluna Fixa: Ações (Limpa e objetiva) */}
+                    {/* Coluna Fixa: Ações (Limpa e objetiva — apenas ícones) */}
                     <td className="py-2.5 px-3 text-right sticky right-0 bg-[#FAF8F5] group-hover:bg-[#F5F2EB] z-10 shadow-xs">
                       <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-                        {/* Se estiver em Mapa Natal: Botão compacto para abrir Mandala (removido da aba Bússola) */}
-                        {activeSubTab === 'mapas' && contact.dataNascimento && (
-                          <button
-                            onClick={() => setMandalaContact(contact)}
-                            title="Visualizar Mandala Astrológica Oficial (Astro.com)"
-                            className="!min-h-0 flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] leading-tight font-bold cursor-pointer transition-all bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] shadow-xs whitespace-nowrap"
-                          >
-                            <Compass className="h-3 w-3 text-[#F0B55E]" />
-                            <span>Ver Mapa</span>
-                          </button>
-                        )}
 
                         <button
                           onClick={() => setSelectedContact(contact)}
