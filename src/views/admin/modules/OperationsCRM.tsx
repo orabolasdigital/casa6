@@ -332,6 +332,10 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     }
   };
 
+  // Regra oficial: Bússola Pessoal automática APENAS para Patota Ativo com assinatura Anual
+  const isPatotaAnualAtivo = (c: CRMContactDetail) =>
+    c.patotaStatus === 'Ativo' && String(c.patotaAssinatura || '').toLowerCase().includes('anual');
+
   // Controle unificado de tags de grupo (Patota, Bússola, Mapa Natal) — 1 clique para adicionar ou remover de qualquer aba
   const getContactGroupTags = (contact: CRMContactDetail) => {
     const rawTags = contact.tags || [];
@@ -340,16 +344,15 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       contact.patotaStatus === 'Inativo' ||
       rawTags.includes('Patota') ||
       rawTags.includes('Patota Ativa');
+    const hasBoughtBussola = Boolean(
+      contact.bussolaBriefings?.pessoal ||
+        contact.bussolaBriefings?.amorosa ||
+        contact.bussolaBriefings?.profissional ||
+        contact.bussolaBriefings?.reconexao ||
+        rawTags.includes('Bússola')
+    );
     const inBussola =
-      !rawTags.includes('Oculto Bússola') &&
-      (rawTags.includes('Bússola') ||
-        rawTags.includes('Assinante Bússola') ||
-        (contact.patotaStatus === 'Ativo' &&
-          Boolean(contact.dataNascimento && contact.horarioNascimento && contact.cidade && contact.uf) &&
-          (() => {
-            const t = calculatePatotaTenure(contact.clienteDesde, contact.apelido || contact.nome);
-            return t.months >= 12 || t.days >= 365;
-          })()));
+      !rawTags.includes('Oculto Bússola') && (isPatotaAnualAtivo(contact) || hasBoughtBussola);
     const inMapaNatal =
       !rawTags.includes('Oculto Mapas') &&
       (rawTags.includes('Mapa Natal') ||
@@ -722,7 +725,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       const nameKey = normalizeMatchKey(contact.fullName || `${contact.nome} ${contact.sobrenome}`);
       const phoneKey = (contact.whatsapp || contact.telefone || '').replace(/\D/g, '').slice(-10);
 
-      // 1. Bússolas geradas (ex.: "Bússola Pessoal Janeiro", "Bússola Pessoal Fevereiro", ...)
+      // 1. Bússolas geradas: só exibe para quem é Patota Ativo Anual (Pessoal) ou adquiriu/preencheu briefing daquele tipo
       const matchedBussolas = new Map<string, BussolaItem>();
       [
         ...(bussolasByClientId.get(contact.id) || []),
@@ -733,7 +736,14 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       Array.from(matchedBussolas.values())
         .sort((a, b) => (a.competencia || '').localeCompare(b.competencia || ''))
         .forEach((item) => {
-          addTag(formatBussolaTagLabel(item), 'bussola');
+          const isAllowedPessoal =
+            item.tipo === 'pessoal' &&
+            (isPatotaAnualAtivo(contact) || Boolean(contact.bussolaBriefings?.pessoal));
+          const isAllowedOther =
+            item.tipo !== 'pessoal' && Boolean((contact.bussolaBriefings as any)?.[item.tipo]);
+          if (isAllowedPessoal || isAllowedOther) {
+            addTag(formatBussolaTagLabel(item), 'bussola');
+          }
         });
 
       // 2. Mapas Natais gerados
@@ -765,17 +775,27 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         }
       });
 
+      // 1. Bússola Pessoal automática APENAS para Patota Ativo Anual; demais apenas se tiver compra/briefing
+      if (isPatotaAnualAtivo(contact) && !(contact.tags || []).includes('Oculto Bússola')) {
+        addTag('Bússola Pessoal', 'bussola');
+      }
+      if (contact.bussolaBriefings?.pessoal) addTag('Bússola Pessoal', 'bussola');
+      if (contact.bussolaBriefings?.amorosa) addTag('Bússola Amorosa', 'bussola');
+      if (contact.bussolaBriefings?.profissional) addTag('Bússola Profissional', 'bussola');
+      if (contact.bussolaBriefings?.reconexao) addTag('Bússola de Reconexão', 'bussola');
+
       if (contact.patotaStatus === 'Ativo') {
         addTag('Patota Astral', 'produto');
       }
 
-      // 4. Filtra apenas tags manuais que correspondem a produtos/serviços reais (remove "Sol em ...", UFs como "SP/SC", "Assinante Bússola", etc.)
+      // 4. Filtra apenas tags manuais de produtos/serviços reais (respeitando regra de Bússola só para Patota Anual/comprador)
       (contact.tags || []).forEach((t) => {
         const clean = String(t || '').trim();
         const norm = normalizeMatchKey(clean);
         if (!norm || INTERNAL_CRM_TAGS.has(norm)) return;
         if (/^sol em /i.test(clean) || /^lua em /i.test(clean) || /^asc/i.test(clean)) return;
         if (/^[A-Z]{2}$/.test(clean)) return; // UF (SP, RJ, SC...)
+        if (/bússola|bussola/i.test(clean) && !isPatotaAnualAtivo(contact) && !contact.bussolaBriefings) return;
         const isProductTag =
           /bússola|bussola|patota|mapa natal|mapa astral|revolução|revolucao|pronto socorro|combo|oráculo|oraculo|box|atendimento/i.test(
             clean
@@ -854,17 +874,17 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         }
       }
 
-      // 2. Sub-Aba: Bússola (Tag Bússola / Assinante Bússola ou Patota Astral > 1 ano + dados natais completos)
+      // 2. Sub-Aba: Bússola (APENAS Patota Ativo Anual ou quem comprou/ativou Bússola)
       if (activeSubTab === 'bussola') {
         if (contact.tags?.includes('Oculto Bússola')) return false;
-        const isBussolaSubscriber =
-          contact.tags?.includes('Assinante Bússola') || contact.tags?.includes('Bússola');
-        if (!isBussolaSubscriber) {
-          if (contact.patotaStatus !== 'Ativo') return false;
-          const tenure = calculatePatotaTenure(contact.clienteDesde, contact.apelido || contact.nome);
-          if (tenure.months < 12 && tenure.days < 365) return false;
-          if (!contact.dataNascimento || !contact.horarioNascimento || !contact.cidade || !contact.uf) return false;
-        }
+        const hasBoughtOrManualBussola = Boolean(
+          contact.tags?.includes('Bússola') ||
+            contact.bussolaBriefings?.pessoal ||
+            contact.bussolaBriefings?.amorosa ||
+            contact.bussolaBriefings?.profissional ||
+            contact.bussolaBriefings?.reconexao
+        );
+        if (!isPatotaAnualAtivo(contact) && !hasBoughtOrManualBussola) return false;
       }
 
       // 3. Sub-Aba: Mapa Natal (Tag Mapa Natal ou cadastros com mapa natal calculado)
@@ -2215,12 +2235,12 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
                     <th
                       onClick={() => toggleSort('produtos')}
-                      className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#FAF6EE] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[190px]"
+                      className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#FAF6EE] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[175px]"
                     >
                       <div className="flex items-center justify-between gap-1.5 text-[#22205A]">
                         <div className="flex items-center gap-1.5">
                           <Tag className="h-3.5 w-3.5 text-[#D99426]" />
-                          <span>Produtos</span>
+                          <span>Serviços</span>
                         </div>
                         {sortColumn === 'produtos' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2443,19 +2463,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       </span>
                     </td>
 
-                    {/* Nome */}
+                    {/* Nome (limpo, sem tags) */}
                     <td className="py-2.5 px-3 border-r border-[#EAE5DC] font-bold text-[#22205A]">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span>{contact.nome}</span>
-                        {contact.tags?.includes('Assinante Bússola') && (
-                          <span
-                            title="Assinante Oficial da Bússola"
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold bg-[#FAF2E6] text-[#D99426] border border-[#E9D4B5] rounded-md whitespace-nowrap"
-                          >
-                            🧭 Bússola
-                          </span>
-                        )}
-                      </div>
+                      <span>{contact.nome}</span>
                     </td>
 
                     {/* Sobrenome */}
@@ -2591,7 +2601,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                           ? `Clique para remover "${tag.label}" do filtro`
                                           : `Clique para filtrar pessoas com "${tag.label}"`
                                       }
-                                      className={`!min-h-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] leading-tight font-bold border whitespace-nowrap transition-all cursor-pointer ${
+                                      className={`!min-h-0 inline-flex items-center px-1.5 py-[1px] rounded-full text-[9px] leading-tight font-bold border whitespace-nowrap transition-all cursor-pointer ${
                                         isSelected
                                           ? 'bg-[#22205A] text-[#F0B55E] border-[#22205A] ring-1 ring-[#F0B55E]'
                                           : colorClass
@@ -2880,7 +2890,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                       ? `Clique para remover da aba ${tg.key} (mantém no Geral)`
                                       : `Clique para incluir na aba ${tg.key}`
                                   }
-                                  className={`!min-h-0 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] leading-tight font-bold border transition-all cursor-pointer whitespace-nowrap ${
+                                  className={`!min-h-0 inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[9px] leading-tight font-bold border transition-all cursor-pointer whitespace-nowrap ${
                                     tg.active
                                       ? `${tg.activeClass} hover:opacity-80`
                                       : 'bg-white text-[#9D98B3] border-dashed border-[#D8D2C6] hover:border-[#22205A] hover:text-[#22205A]'

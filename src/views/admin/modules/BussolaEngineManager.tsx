@@ -267,14 +267,30 @@ export const BussolaEngineManager: React.FC = () => {
     return text.length >= 10;
   }, [activeBiancaAnalysis]);
 
-  // Contagem de Assinantes com Tag
+  // Regra Oficial de Elegibilidade da Bússola:
+  // - Bússola Pessoal automática APENAS para membros ativos da Patota com assinatura Anual (ou briefing explícito)
+  // - Demais Bússolas (Amorosa, Profissional, Reconexão) apenas para quem preencheu briefing / adquiriu aquele tipo
   const assinantesContatos = useMemo(() => {
     return contacts.filter((c) => {
-      const hasTag = c.tags && c.tags.includes('Assinante Bússola');
-      const isPatotaAtivo = c.patotaStatus === 'Ativo';
-      return hasTag || isPatotaAtivo;
+      if ((c.tags || []).includes('Oculto Bússola')) return false;
+      const isPatotaAnualAtivo =
+        c.patotaStatus === 'Ativo' && String(c.patotaAssinatura || '').toLowerCase().includes('anual');
+
+      if (selectedBussolaType === 'pessoal') {
+        return isPatotaAnualAtivo || Boolean(c.bussolaBriefings?.pessoal);
+      }
+      if (selectedBussolaType === 'amorosa') {
+        return Boolean(c.bussolaBriefings?.amorosa);
+      }
+      if (selectedBussolaType === 'profissional') {
+        return Boolean(c.bussolaBriefings?.profissional);
+      }
+      if (selectedBussolaType === 'reconexao') {
+        return Boolean(c.bussolaBriefings?.reconexao);
+      }
+      return false;
     });
-  }, [contacts]);
+  }, [contacts, selectedBussolaType]);
 
   // Itens da competência atual (base para Aba 2 e Aba 3)
   const competenciaItems = useMemo(() => {
