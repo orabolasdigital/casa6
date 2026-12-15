@@ -170,7 +170,14 @@ type SortColumn =
   | 'patotaStatus'
   | 'patotaAssinatura'
   | 'clienteDesde'
-  | 'ultimaEntrega';
+  | 'ultimaEntrega'
+  | 'produtos'
+  | 'patotaTempo'
+  | 'patotaStatusCol'
+  | 'patotaGrupo'
+  | 'bussolaTipo'
+  | 'mapa'
+  | 'tag';
 
 type SortOrder = 'asc' | 'desc';
 
@@ -939,10 +946,47 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
   ]);
 
   const sortedContacts = useMemo(() => {
+    const getSortValue = (c: CRMContactDetail): string | number => {
+      if (sortColumn === 'produtos') {
+        return (contactTagsMap.get(c.id) || []).map((t) => t.label).join(', ');
+      }
+      if (sortColumn === 'patotaTempo') {
+        const sub = calculatePatotaSubscriptionState(c);
+        return sub.elapsedDays || 0;
+      }
+      if (sortColumn === 'patotaStatusCol') {
+        const sub = calculatePatotaSubscriptionState(c);
+        return sub.statusCode === 'vencido' || sub.statusCode === 'cancelado' ? 'Renovar' : 'Vigente';
+      }
+      if (sortColumn === 'patotaGrupo') {
+        const sub = calculatePatotaSubscriptionState(c);
+        if (sub.statusCode === 'vencido' || sub.statusCode === 'cancelado') return 'Remover do Grupo';
+        return sub.groupAccessState === 'ingressar' ? 'Enviar Link do Grupo' : 'No Grupo';
+      }
+      if (sortColumn === 'bussolaTipo') {
+        const tags = (contactTagsMap.get(c.id) || []).map((t) => t.label).join(' ');
+        return tags || (c.patotaStatus === 'Ativo' ? 'Pessoal' : '');
+      }
+      if (sortColumn === 'mapa') {
+        return c.dataNascimento ? 1 : 0;
+      }
+      if (sortColumn === 'tag') {
+        const m = getContactGroupTags(c);
+        return [m.inPatota ? 'Patota' : '', m.inBussola ? 'Bússola' : '', m.inMapaNatal ? 'Mapa Natal' : '']
+          .filter(Boolean)
+          .join(', ');
+      }
+      if (sortColumn === 'dataNascimento' || sortColumn === 'cadastro' || sortColumn === 'clienteDesde') {
+        const parsed = parseDate(String(c[sortColumn] || ''));
+        if (parsed) return parsed.year * 10000 + parsed.month * 100 + parsed.day;
+      }
+      return (c as any)[sortColumn] ?? '';
+    };
+
     return [...filteredContacts].sort((a, b) => {
       let comparison = 0;
-      const valA = a[sortColumn];
-      const valB = b[sortColumn];
+      const valA = getSortValue(a);
+      const valB = getSortValue(b);
 
       if (valA === undefined || valA === null || valA === '') return 1;
       if (valB === undefined || valB === null || valB === '') return -1;
@@ -955,7 +999,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
       return sortOrder === 'asc' ? comparison : -comparison;
     });
-  }, [filteredContacts, sortColumn, sortOrder]);
+  }, [filteredContacts, sortColumn, sortOrder, contactTagsMap]);
 
   const totalPages = Math.ceil(sortedContacts.length / pageSize) || 1;
   const paginatedContacts = useMemo(() => {
@@ -2169,10 +2213,16 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       </div>
                     </th>
 
-                    <th className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#FAF6EE] whitespace-nowrap min-w-[190px]">
-                      <div className="flex items-center gap-1.5 text-[#22205A]">
-                        <Tag className="h-3.5 w-3.5 text-[#D99426]" />
-                        <span>Produtos</span>
+                    <th
+                      onClick={() => toggleSort('produtos')}
+                      className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#FAF6EE] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[190px]"
+                    >
+                      <div className="flex items-center justify-between gap-1.5 text-[#22205A]">
+                        <div className="flex items-center gap-1.5">
+                          <Tag className="h-3.5 w-3.5 text-[#D99426]" />
+                          <span>Produtos</span>
+                        </div>
+                        {sortColumn === 'produtos' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
                   </>
@@ -2236,26 +2286,40 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     </th>
 
                     {/* Tempo (Cronômetro corrido no grupo — vermelho quando vencido) */}
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-amber-50/70 whitespace-nowrap min-w-[140px]">
-                      <div className="flex items-center gap-1.5 text-[#22205A]">
-                        <Timer className="h-3.5 w-3.5 text-[#D99426]" />
-                        <span>Tempo</span>
+                    <th
+                      onClick={() => toggleSort('patotaTempo')}
+                      className="py-3 px-3 border-r border-[#EAE5DC] bg-amber-50/70 cursor-pointer hover:bg-amber-100/70 whitespace-nowrap min-w-[140px]"
+                    >
+                      <div className="flex items-center justify-between gap-1.5 text-[#22205A]">
+                        <div className="flex items-center gap-1.5">
+                          <Timer className="h-3.5 w-3.5 text-[#D99426]" />
+                          <span>Tempo</span>
+                        </div>
+                        {sortColumn === 'patotaTempo' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
                     {/* Status (Vigente ou Renovar) */}
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-purple-50/50 whitespace-nowrap min-w-[115px] text-center">
+                    <th
+                      onClick={() => toggleSort('patotaStatusCol')}
+                      className="py-3 px-3 border-r border-[#EAE5DC] bg-purple-50/50 cursor-pointer hover:bg-purple-100/60 whitespace-nowrap min-w-[115px] text-center"
+                    >
                       <div className="flex items-center justify-center gap-1.5 text-[#22205A]">
                         <Award className="h-3.5 w-3.5 text-[#7C3AED]" />
                         <span>Status</span>
+                        {sortColumn === 'patotaStatusCol' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
                     {/* Grupo (Controle manual: Enviar Link do Grupo / No Grupo / Remover do Grupo) */}
-                    <th className="py-3 px-3 border-r border-[#EAE5DC] bg-emerald-50/70 whitespace-nowrap min-w-[160px] text-center">
+                    <th
+                      onClick={() => toggleSort('patotaGrupo')}
+                      className="py-3 px-3 border-r border-[#EAE5DC] bg-emerald-50/70 cursor-pointer hover:bg-emerald-100/70 whitespace-nowrap min-w-[160px] text-center"
+                    >
                       <div className="flex items-center justify-center gap-1.5 text-emerald-900">
                         <Send className="h-3.5 w-3.5 text-emerald-700" />
                         <span>Grupo</span>
+                        {sortColumn === 'patotaGrupo' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
                   </>
@@ -2307,19 +2371,29 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     </th>
 
                     {activeSubTab === 'bussola' && (
-                      <th className="py-3 px-3 border-r border-[#EAE5DC] bg-indigo-50/50 whitespace-nowrap min-w-[170px]">
-                        <div className="flex items-center gap-1.5 text-[#22205A]">
-                          <Compass className="h-3.5 w-3.5 text-indigo-600" />
-                          <span>Bússola</span>
+                      <th
+                        onClick={() => toggleSort('bussolaTipo')}
+                        className="py-3 px-3 border-r border-[#EAE5DC] bg-indigo-50/50 cursor-pointer hover:bg-indigo-100/60 whitespace-nowrap min-w-[170px]"
+                      >
+                        <div className="flex items-center justify-between gap-1.5 text-[#22205A]">
+                          <div className="flex items-center gap-1.5">
+                            <Compass className="h-3.5 w-3.5 text-indigo-600" />
+                            <span>Bússola</span>
+                          </div>
+                          {sortColumn === 'bussolaTipo' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                         </div>
                       </th>
                     )}
 
                     {activeSubTab === 'mapas' && (
-                      <th className="py-3 px-3 border-r border-[#EAE5DC] bg-purple-50/40 whitespace-nowrap min-w-[120px] text-center">
+                      <th
+                        onClick={() => toggleSort('mapa')}
+                        className="py-3 px-3 border-r border-[#EAE5DC] bg-purple-50/40 cursor-pointer hover:bg-purple-100/60 whitespace-nowrap min-w-[120px] text-center"
+                      >
                         <div className="flex items-center justify-center gap-1.5 text-[#22205A]">
                           <Compass className="h-3.5 w-3.5 text-[#D99426]" />
                           <span>Mapa</span>
+                          {sortColumn === 'mapa' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                         </div>
                       </th>
                     )}
@@ -2328,10 +2402,16 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
                 {/* Coluna Tag (Exibida apenas em Patota, Bússola e Mapa Natal — nunca duplicada na aba Geral) */}
                 {!patotaOnly && (activeSubTab === 'patota' || activeSubTab === 'bussola' || activeSubTab === 'mapas') && (
-                  <th className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#F7F4EE] whitespace-nowrap min-w-[165px]">
-                    <div className="flex items-center gap-1 text-[#22205A]">
-                      <Sparkles className="h-3 w-3 text-[#D99426]" />
-                      <span>Tag</span>
+                  <th
+                    onClick={() => toggleSort('tag')}
+                    className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#F7F4EE] cursor-pointer hover:bg-[#EFECE6] whitespace-nowrap min-w-[165px]"
+                  >
+                    <div className="flex items-center justify-between gap-1 text-[#22205A]">
+                      <div className="flex items-center gap-1">
+                        <Sparkles className="h-3 w-3 text-[#D99426]" />
+                        <span>Tag</span>
+                      </div>
+                      {sortColumn === 'tag' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                     </div>
                   </th>
                 )}

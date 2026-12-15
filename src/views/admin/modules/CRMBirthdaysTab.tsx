@@ -20,7 +20,10 @@ import {
   CheckCircle2,
   Gift,
   Calendar,
-  UserMinus
+  UserMinus,
+  ChevronUp,
+  ChevronDown,
+  ArrowUpDown
 } from 'lucide-react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isFirebaseReady } from '../../../services/firebase';
@@ -143,6 +146,18 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
     });
   }, []);
 
+  const [sortCol, setSortCol] = useState<'day' | 'cliente' | 'signo' | 'whatsapp'>('day');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+
+  const toggleBirthdaySort = (col: 'day' | 'cliente' | 'signo' | 'whatsapp') => {
+    if (sortCol === col) {
+      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortCol(col);
+      setSortDir('asc');
+    }
+  };
+
   const birthdayContacts = useMemo(() => {
     return contacts
       .filter((c) => !(c.tags || []).includes('Oculto Aniversariantes'))
@@ -153,8 +168,26 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
         return { contact: c, month, day };
       })
       .filter((x) => x.month === selectedMonth)
-      .sort((a, b) => (a.day || 99) - (b.day || 99));
-  }, [contacts, selectedMonth]);
+      .sort((a, b) => {
+        let cmp = 0;
+        if (sortCol === 'day') {
+          cmp = (a.day || 99) - (b.day || 99);
+        } else if (sortCol === 'cliente') {
+          cmp = (a.contact.fullName || a.contact.nome || '').localeCompare(
+            b.contact.fullName || b.contact.nome || '',
+            'pt-BR'
+          );
+        } else if (sortCol === 'signo') {
+          cmp = (a.contact.sol || a.contact.dataNascimento || '').localeCompare(
+            b.contact.sol || b.contact.dataNascimento || '',
+            'pt-BR'
+          );
+        } else if (sortCol === 'whatsapp') {
+          cmp = (a.contact.whatsapp || '').localeCompare(b.contact.whatsapp || '', 'pt-BR', { numeric: true });
+        }
+        return sortDir === 'asc' ? cmp : -cmp;
+      });
+  }, [contacts, selectedMonth, sortCol, sortDir]);
 
   const handleConfirmRemoveFromBirthdays = async () => {
     if (!removalTarget) return;
@@ -411,10 +444,33 @@ export const CRMBirthdaysTab: React.FC<CRMBirthdaysTabProps> = ({
             <table className="w-full text-xs">
               <thead>
                 <tr className="bg-[#FAF8F5] border-b border-[#E5E0D8] text-[10px] uppercase text-[#68638C]">
-                  <th className="py-3 px-4 text-left">Dia</th>
-                  <th className="py-3 px-4 text-left">Cliente</th>
-                  <th className="py-3 px-4 text-left">Nascimento / Signo</th>
-                  <th className="py-3 px-4 text-left">WhatsApp</th>
+                  {(
+                    [
+                      { key: 'day', label: 'Dia' },
+                      { key: 'cliente', label: 'Cliente' },
+                      { key: 'signo', label: 'Nascimento / Signo' },
+                      { key: 'whatsapp', label: 'WhatsApp' }
+                    ] as const
+                  ).map((col) => (
+                    <th
+                      key={col.key}
+                      onClick={() => toggleBirthdaySort(col.key)}
+                      className="py-3 px-4 text-left cursor-pointer hover:bg-[#F3EFEA] select-none transition-colors"
+                    >
+                      <div className="inline-flex items-center gap-1.5">
+                        <span>{col.label}</span>
+                        {sortCol === col.key ? (
+                          sortDir === 'asc' ? (
+                            <ChevronUp className="h-3.5 w-3.5 text-[#22205A]" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5 text-[#22205A]" />
+                          )
+                        ) : (
+                          <ArrowUpDown className="h-3 w-3 opacity-40" />
+                        )}
+                      </div>
+                    </th>
+                  ))}
                   <th className="py-3 px-4 text-right">Ações Rápidas</th>
                 </tr>
               </thead>
