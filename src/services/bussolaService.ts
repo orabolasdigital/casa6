@@ -29,6 +29,11 @@ import {
   buildAstroBriefingSummaryForContact,
   resolveAnswerLabels
 } from './bussolaBriefingService';
+import {
+  buildDirectWhatsAppUrl,
+  resolveNormalizedWhatsAppPhone,
+  triggerPdfDownloadAndOpenWhatsApp
+} from '../utils/whatsappHelper';
 
 export type BussolaType = 'pessoal' | 'amorosa' | 'profissional' | 'reconexao';
 
@@ -2731,41 +2736,16 @@ export function resolveClientWhatsAppPhone(
   item: BussolaItem,
   contact?: CRMContactDetail
 ): string {
-  const dddDigits = (contact?.ddd || '').replace(/\D/g, '').replace(/^0+/, '');
-  const candidates = [item.whatsapp, contact?.whatsapp, contact?.telefone];
-
-  for (const raw of candidates) {
-    if (!raw || !raw.trim()) continue;
-    const trimmed = raw.trim();
-    const isExplicitIntl = trimmed.startsWith('+');
-    let digits = trimmed.replace(/\D/g, '');
-    if (!digits) continue;
-
-    if (isExplicitIntl) {
-      if (digits.length >= 10) return digits;
-      continue;
-    }
-
-    digits = digits.replace(/^0+/, '');
-    if ((digits.length === 8 || digits.length === 9) && dddDigits.length === 2) {
-      digits = `${dddDigits}${digits}`;
-    }
-
-    if (digits.length === 10 || digits.length === 11) {
-      return `55${digits}`;
-    }
-    if (digits.length >= 12) {
-      return digits;
-    }
-  }
-
-  return '';
+  return resolveNormalizedWhatsAppPhone(
+    [item.whatsapp, contact?.whatsapp, contact?.telefone],
+    contact?.ddd
+  );
 }
 
 /**
  * Envia o ARQUIVO PDF da Bússola diretamente para o WhatsApp cadastrado do(a) cliente:
  * - Sempre resolve o número específico do cadastro (Bússola ou CRM), sem abrir seletor avulso de contatos.
- * - Baixa o arquivo .pdf oficial e abre a conversa direta (wa.me/<numero>) com a mensagem pronta.
+ * - Baixa o arquivo .pdf oficial e abre o WhatsApp Web diretamente na conversa do contato com a mensagem pronta.
  */
 export async function sendBussolaPdfViaWhatsApp(
   item: BussolaItem,
@@ -2792,19 +2772,7 @@ export async function sendBussolaPdfViaWhatsApp(
     dataEnvioWhatsapp: new Date().toLocaleDateString('pt-BR')
   });
 
-  // Dispara o download automático do arquivo .pdf oficial
-  const blobUrl = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = blobUrl;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-
-  // Abre diretamente a conversa no WhatsApp do número cadastrado do(a) cliente
-  const encodedText = encodeURIComponent(introMessage);
-  window.open(`https://wa.me/${cleanPhone}?text=${encodedText}`, '_blank');
+  triggerPdfDownloadAndOpenWhatsApp(blob, fileName, cleanPhone, introMessage);
 
   return { mode: 'download_and_whatsapp', fileName, phone: cleanPhone };
 }
@@ -2822,7 +2790,6 @@ export function sendBussolaViaWhatsApp(
   }
 
   const text = formatBussolaWhatsAppMessage(item);
-  const encodedText = encodeURIComponent(text);
 
   saveBussolaItem({
     ...item,
@@ -2830,7 +2797,7 @@ export function sendBussolaViaWhatsApp(
     dataEnvioWhatsapp: new Date().toLocaleDateString('pt-BR')
   });
 
-  window.open(`https://wa.me/${cleanPhone}?text=${encodedText}`, '_blank');
+  window.open(buildDirectWhatsAppUrl(cleanPhone, text), '_blank', 'noopener,noreferrer');
   return { ok: true, phone: cleanPhone };
 }
 

@@ -15,6 +15,10 @@ import { CRMContactDetail } from './crmService';
 import { NatalChartData, SIGN_ELEMENTS, SIGN_SYMBOLS } from '../utils/astroEngine';
 import { getEmailAutomationSettings } from './adminConfigService';
 import { enqueueAndDispatchEmails, resolveActiveSmtpCredentials } from './emailAutomationService';
+import {
+  resolveNormalizedWhatsAppPhone,
+  triggerPdfDownloadAndOpenWhatsApp
+} from '../utils/whatsappHelper';
 
 export interface NatalCheckpointSection {
   id: string;
@@ -673,10 +677,317 @@ export function renderNatalMapDocumentHTML(params: {
 }
 
 /**
+ * Renderiza a Mandala Astrológica oficial (padrão Astro.com / Placidus) em PNG de alta resolução (1200x1200)
+ * via Canvas 2D para embutir com nitidez fotográfica no PDF oficial do Mapa Natal.
+ */
+export function renderNatalMandalaPngDataUrl(chartData: NatalChartData): string | null {
+  if (typeof document === 'undefined') return null;
+
+  const size = 1200;
+  const center = size / 2;
+  const outerRadius = 516;
+  const signsInnerRadius = 426;
+  const housesInnerRadius = 296;
+  const aspectsCenterRadius = 218;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  // Fundo branco limpo
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, size, size);
+
+  const ascLong = chartData.houses[0]?.longitude || 0;
+
+  const toCanvasAngle = (longitude: number) => {
+    const angleDeg = 180 - (longitude - ascLong);
+    return (-angleDeg * Math.PI) / 180;
+  };
+
+  const getCoord = (longitude: number, radius: number) => {
+    const a = toCanvasAngle(longitude);
+    return {
+      x: center + radius * Math.cos(a),
+      y: center + radius * Math.sin(a),
+      angle: a
+    };
+  };
+
+  const signs = [
+    'Áries', 'Touro', 'Gêmeos', 'Câncer', 'Leão', 'Virgem',
+    'Libra', 'Escorpião', 'Sagitário', 'Capricórnio', 'Aquário', 'Peixes'
+  ];
+
+  const getSignStyle = (sign: string) => {
+    const el = SIGN_ELEMENTS[sign];
+    if (el === 'Fogo') return { fill: '#FEF2F2', stroke: '#FCA5A5', text: '#DC2626' };
+    if (el === 'Terra') return { fill: '#ECFDF5', stroke: '#6EE7B7', text: '#059669' };
+    if (el === 'Ar') return { fill: '#FFFBEB', stroke: '#FCD34D', text: '#D97706' };
+    return { fill: '#EFF6FF', stroke: '#93C5FD', text: '#2563EB' };
+  };
+
+  // Círculo externo de base
+  ctx.beginPath();
+  ctx.arc(center, center, outerRadius, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#DCD6CC';
+  ctx.stroke();
+
+  // 1. Anel exterior dos 12 Signos do Zodíaco
+  signs.forEach((sign, i) => {
+    const startLong = i * 30;
+    const endLong = (i + 1) * 30;
+    const startA = toCanvasAngle(startLong);
+    const endA = toCanvasAngle(endLong);
+    const style = getSignStyle(sign);
+
+    ctx.beginPath();
+    ctx.arc(center, center, outerRadius, startA, endA, false);
+    ctx.arc(center, center, signsInnerRadius, endA, startA, true);
+    ctx.closePath();
+    ctx.fillStyle = style.fill;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = style.stroke;
+    ctx.stroke();
+
+    // Marcações sutis de graus a cada 10°
+    for (let deg = 10; deg < 30; deg += 10) {
+      const pOut = getCoord(startLong + deg, signsInnerRadius + 10);
+      const pIn = getCoord(startLong + deg, signsInnerRadius);
+      ctx.beginPath();
+      ctx.moveTo(pOut.x, pOut.y);
+      ctx.lineTo(pIn.x, pIn.y);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = style.stroke;
+      ctx.stroke();
+    }
+
+    // Símbolo do signo (forçando variação textual \uFE0E para não virar emoji colorido)
+    const midCoord = getCoord(startLong + 15, (outerRadius + signsInnerRadius) / 2);
+    ctx.save();
+    ctx.fillStyle = style.text;
+    ctx.font = 'bold 38px "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols", "DejaVu Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${SIGN_SYMBOLS[sign] || ''}\uFE0E`, midCoord.x, midCoord.y);
+    ctx.restore();
+  });
+
+  // Borda interna do anel zodiacal
+  ctx.beginPath();
+  ctx.arc(center, center, signsInnerRadius, 0, Math.PI * 2);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#2B2566';
+  ctx.stroke();
+
+  // Borda sutil separando anel planetário da numeração das casas
+  ctx.beginPath();
+  ctx.arc(center, center, housesInnerRadius, 0, Math.PI * 2);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#E8E2D6';
+  ctx.stroke();
+
+  // 2. As 12 Casas Placidus
+  chartData.houses.forEach((house, idx) => {
+    const startCoord = getCoord(house.longitude, signsInnerRadius);
+    const endCoord = getCoord(house.longitude, aspectsCenterRadius);
+    const nextHouse = chartData.houses[(idx + 1) % 12];
+    const diff = (nextHouse.longitude - house.longitude + 360) % 360;
+    const midHouseLong = (house.longitude + diff / 2) % 360;
+    const numCoord = getCoord(midHouseLong, (housesInnerRadius + aspectsCenterRadius) / 2);
+
+    const isAsc = house.houseNumber === 1;
+    const isMc = house.houseNumber === 10;
+    const isAxis = isAsc || isMc || house.houseNumber === 4 || house.houseNumber === 7;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(startCoord.x, startCoord.y);
+    ctx.lineTo(endCoord.x, endCoord.y);
+    ctx.strokeStyle = isAsc ? '#D99426' : isMc ? '#7C3AED' : isAxis ? '#2B2566' : '#CBD5E1';
+    ctx.lineWidth = isAsc || isMc ? 4.5 : isAxis ? 3 : 1.8;
+    if (!isAxis) ctx.setLineDash([6, 5]);
+    ctx.stroke();
+    ctx.restore();
+
+    // Numeração da Casa
+    ctx.save();
+    ctx.fillStyle = isAsc ? '#D99426' : isMc ? '#7C3AED' : '#3B82F6';
+    ctx.font = 'bold 23px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(house.houseNumber), numCoord.x, numCoord.y);
+    ctx.restore();
+  });
+
+  // Seta oficial do Ascendente (AC) à esquerda (9 horas)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(center - outerRadius - 26, center);
+  ctx.lineTo(center - signsInnerRadius, center);
+  ctx.strokeStyle = '#D99426';
+  ctx.lineWidth = 6.5;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(center - outerRadius - 30, center - 11);
+  ctx.lineTo(center - outerRadius - 8, center);
+  ctx.lineTo(center - outerRadius - 30, center + 11);
+  ctx.closePath();
+  ctx.fillStyle = '#D99426';
+  ctx.fill();
+
+  ctx.fillStyle = '#D99426';
+  ctx.font = '900 24px "Helvetica Neue", Helvetica, Arial, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('AC', center - outerRadius - 36, center);
+  ctx.restore();
+
+  // Seta oficial do Meio do Céu (MC)
+  if (chartData.houses[9]) {
+    const mcLong = chartData.houses[9].longitude;
+    const mcOuter = getCoord(mcLong, outerRadius + 28);
+    const mcInner = getCoord(mcLong, signsInnerRadius);
+    const mcLabel = getCoord(mcLong, outerRadius + 52);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(mcOuter.x, mcOuter.y);
+    ctx.lineTo(mcInner.x, mcInner.y);
+    ctx.strokeStyle = '#7C3AED';
+    ctx.lineWidth = 5.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#7C3AED';
+    ctx.font = '900 24px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MC', mcLabel.x, mcLabel.y);
+    ctx.restore();
+  }
+
+  // 3. Círculo interno de Aspectos com gradiente suave
+  const grad = ctx.createRadialGradient(center, center, 10, center, center, aspectsCenterRadius);
+  grad.addColorStop(0, '#FFFFFF');
+  grad.addColorStop(0.85, '#FAF8F5');
+  grad.addColorStop(1, '#F0ECE4');
+
+  ctx.beginPath();
+  ctx.arc(center, center, aspectsCenterRadius, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#DCD6CC';
+  ctx.stroke();
+
+  // Linhas de Aspectos no centro
+  chartData.aspects.slice(0, 32).forEach((aspect) => {
+    const p1 = chartData.planets.find((p) => p.name === aspect.planet1);
+    const p2 = chartData.planets.find((p) => p.name === aspect.planet2);
+    if (!p1 || !p2) return;
+
+    const c1 = getCoord(p1.longitude, aspectsCenterRadius - 3);
+    const c2 = getCoord(p2.longitude, aspectsCenterRadius - 3);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(c1.x, c1.y);
+    ctx.lineTo(c2.x, c2.y);
+    ctx.strokeStyle = aspect.color || '#64748B';
+    ctx.globalAlpha = 0.78;
+    ctx.lineWidth = 2.4;
+    if (aspect.type === 'Sextil' || aspect.type === 'Quadratura') {
+      ctx.setLineDash([8, 6]);
+    } else if (aspect.type === 'Quincúncio' || aspect.type === 'Semissextil') {
+      ctx.setLineDash([4, 4]);
+    }
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 4. Planetas plotados no anel planetário com anti-colisão radial
+  const sortedPlanets = [...chartData.planets].sort((a, b) => a.longitude - b.longitude);
+  const ringRadii = [374, 332, 394];
+  let lastPlacedLong = -999;
+  let slotIdx = 0;
+
+  sortedPlanets.forEach((planet) => {
+    const angularDist = Math.abs(planet.longitude - lastPlacedLong);
+    if (angularDist < 12) {
+      slotIdx = (slotIdx + 1) % ringRadii.length;
+    } else {
+      slotIdx = 0;
+    }
+    lastPlacedLong = planet.longitude;
+
+    const r = ringRadii[slotIdx];
+    const pos = getCoord(planet.longitude, r);
+    const tickOuter = getCoord(planet.longitude, signsInnerRadius);
+    const tickInner = getCoord(planet.longitude, signsInnerRadius - 12);
+
+    // Traço fino indicando o grau exato no zodíaco
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(tickOuter.x, tickOuter.y);
+    ctx.lineTo(tickInner.x, tickInner.y);
+    ctx.strokeStyle = '#2B2566';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Medalha do planeta
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, 23, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#22205A';
+    ctx.stroke();
+
+    // Símbolo do planeta
+    ctx.fillStyle = '#22205A';
+    ctx.font = 'bold 26px "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols", "DejaVu Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${planet.symbol}\uFE0E`, pos.x, pos.y + 1);
+
+    // Indicador de retrógrado (R)
+    if (planet.isRetrograde) {
+      ctx.beginPath();
+      ctx.arc(pos.x + 17, pos.y - 16, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#EF4444';
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 13px "Helvetica Neue", Helvetica, Arial, sans-serif';
+      ctx.fillText('R', pos.x + 17, pos.y - 15.5);
+    }
+    ctx.restore();
+  });
+
+  // Centro decorativo
+  ctx.beginPath();
+  ctx.arc(center, center, 11, 0, Math.PI * 2);
+  ctx.fillStyle = '#22205A';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(center, center, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#F0B55E';
+  ctx.fill();
+
+  return canvas.toDataURL('image/png');
+}
+
+/**
  * Gera um arquivo PDF real (.pdf) em A4 Retrato via jsPDF com paginação controlada bloco a bloco:
- * - Página 1: Capa Oficial + Dados Natais + Tríade + Balanço de Elementos e Modalidades
+ * - Página 1: Capa Oficial + Dados Natais + Mandala Astrológica Oficial (PNG alta definição) + Tríade Principal
  * - Página 2: Planetas + Cúspides das 12 Casas (100% dentro da mesma página, sem cortes!)
- * - Página 3: Matriz de Aspectos Principais
+ * - Página 3: Equilíbrio dos 4 Elementos, Modalidades + Matriz de Aspectos Principais
  * - Páginas seguintes: Interpretações Cósmicas + Análise da Bianca (Índice e Checkpoints),
  *   medindo a altura de cada bloco antes de desenhar para NUNCA cortar nenhum cartão ao meio!
  */
@@ -735,48 +1046,99 @@ export async function generateNatalMapPdfFile(
     doc.text(`Página ${pageNumber}`, 194, 290, { align: 'right' });
   };
 
-  // ==================== PÁGINA 1: CAPA + SÍNTESE + ELEMENTOS ====================
+  // ==================== PÁGINA 1: CAPA + MANDALA ASTROLÓGICA OFICIAL + SÍNTESE ====================
   doc.setFillColor(...NOITE);
-  doc.rect(0, 0, 210, 108, 'F');
+  doc.rect(0, 0, 210, 74, 'F');
   doc.setFillColor(...SOL);
-  doc.rect(0, 108, 210, 2, 'F');
+  doc.rect(0, 74, 210, 1.8, 'F');
   doc.setFillColor(...LUA);
-  doc.rect(0, 110, 210, 187, 'F');
+  doc.rect(0, 75.8, 210, 221.2, 'F');
 
   doc.setDrawColor(...SOL);
   doc.setLineWidth(0.5);
-  doc.rect(10, 10, 190, 90);
+  doc.rect(10, 8, 190, 58);
 
   doc.setTextColor(...SOL);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text('CASA 6  ·  BIANCA TOFOLI  ·  ASTROLOGIA & AUTOCONHECIMENTO', 105, 26, { align: 'center' });
+  doc.setFontSize(9.5);
+  doc.text('CASA 6  ·  BIANCA TOFOLI  ·  ASTROLOGIA & AUTOCONHECIMENTO', 105, 18, { align: 'center' });
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('times', 'bold');
-  doc.setFontSize(26);
-  doc.text('MAPA NATAL OFICIAL', 105, 44, { align: 'center' });
+  doc.setFontSize(23.5);
+  doc.text('MAPA NATAL OFICIAL', 105, 32, { align: 'center' });
 
   doc.setTextColor(...SOL);
   doc.setFont('times', 'bold');
-  doc.setFontSize(20);
-  doc.text(cleanTxt(chartData.clientName), 105, 62, { align: 'center' });
+  doc.setFontSize(17.5);
+  doc.text(cleanTxt(chartData.clientName), 105, 44.5, { align: 'center' });
 
   doc.setTextColor(230, 226, 244);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10.5);
+  doc.setFontSize(9.5);
   const birthLine = `Nascimento: ${chartData.birthDateStr} às ${chartData.birthTimeStr || '12:00'}  ·  ${chartData.city || 'São Paulo'} - ${chartData.state || 'SP'}`;
-  doc.text(cleanTxt(birthLine), 105, 76, { align: 'center' });
-  doc.setFontSize(9);
-  doc.text(`Sistema de Casas Placidus  ·  Tempo Sideral: ${chartData.siderealTime}`, 105, 86, { align: 'center' });
+  doc.text(cleanTxt(birthLine), 105, 54.5, { align: 'center' });
+  doc.setFontSize(8.5);
+  doc.text(`Sistema de Casas Placidus  ·  Tempo Sideral: ${chartData.siderealTime}`, 105, 61.5, { align: 'center' });
 
-  // Bloco Tríade Principal + Meio do Céu
-  let y = 122;
+  // Card Oficial da Mandala do Mapa Astral
+  const mandalaCardY = 82;
+  const mandalaCardH = 152;
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(229, 222, 201);
+  doc.roundedRect(16, mandalaCardY, 178, mandalaCardH, 4, 4, 'FD');
+  doc.setFillColor(...SOL);
+  doc.rect(16, mandalaCardY, 178, 1.5, 'F');
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12.5);
+  doc.setTextColor(...NOITE);
+  doc.text('Mandala Astrológica Oficial', 105, mandalaCardY + 9, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...CINZA);
+  doc.text('Carta Natal Geocêntrica · Sistema Placidus', 105, mandalaCardY + 14.5, { align: 'center' });
+
+  const mandalaPng = renderNatalMandalaPngDataUrl(chartData);
+  if (mandalaPng) {
+    const imgSize = 123;
+    doc.addImage(mandalaPng, 'PNG', (210 - imgSize) / 2, mandalaCardY + 17, imgSize, imgSize, 'natal-mandala', 'FAST');
+  }
+
+  // Legenda compacta dos aspectos e eixos abaixo da Mandala
+  const legendY = mandalaCardY + mandalaCardH - 6.5;
+  const legendItems: Array<{ label: string; color: [number, number, number] }> = [
+    { label: 'Trígono', color: [5, 150, 105] },
+    { label: 'Sextil', color: [37, 99, 235] },
+    { label: 'Quadratura', color: [220, 38, 38] },
+    { label: 'Oposição', color: [185, 28, 28] },
+    { label: 'AC (Ascendente)', color: [217, 148, 38] },
+    { label: 'MC (Meio do Céu)', color: [124, 58, 237] }
+  ];
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.4);
+  const itemGap = 7.5;
+  const dotAndPad = 3.2;
+  const totalLegendW = legendItems.reduce(
+    (acc, item, i) => acc + dotAndPad + doc.getTextWidth(item.label) + (i < legendItems.length - 1 ? itemGap : 0),
+    0
+  );
+  let lx = (210 - totalLegendW) / 2 + 1.2;
+  legendItems.forEach((item) => {
+    doc.setFillColor(...item.color);
+    doc.circle(lx, legendY - 1, 1.2, 'F');
+    doc.setTextColor(...GRAFITE);
+    doc.text(item.label, lx + 2.6, legendY);
+    lx += dotAndPad + doc.getTextWidth(item.label) + itemGap;
+  });
+
+  // Bloco Tríade Principal + Meio do Céu na parte inferior da Página 1
+  let y = 242;
   doc.setTextColor(...NOITE);
   doc.setFont('times', 'bold');
-  doc.setFontSize(14);
+  doc.setFontSize(12.5);
   doc.text('Síntese do Mapa (Tríade Principal & Meio do Céu)', 16, y);
-  y += 6;
+  y += 4.5;
 
   const big4 = [
     { label: 'SOL (Essência)', val: chartData.sunSign },
@@ -801,59 +1163,9 @@ export async function generateNatalMapPdfFile(
     doc.setTextColor(...NOITE);
     doc.text(b.val || '—', cx + cardW / 2, y + 18, { align: 'center' });
   });
-  y += 34;
-
-  // Bloco Balanço de 4 Elementos
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(229, 222, 201);
-  doc.roundedRect(16, y, 178, 52, 4, 4, 'FD');
-  doc.setFillColor(...NOITE);
-  doc.rect(16, y, 2, 52, 'F');
-  doc.setFont('times', 'bold');
-  doc.setFontSize(12.5);
-  doc.setTextColor(...NOITE);
-  doc.text(`Distribuição dos 4 Elementos (Dominante: ${chartData.elementsBalance.dominant})`, 23, y + 10);
-
-  const elems = [
-    { name: 'Fogo (Iniciativa)', pct: chartData.elementsBalance.fogo.percentage, color: [239, 68, 68] as [number, number, number] },
-    { name: 'Terra (Concretização)', pct: chartData.elementsBalance.terra.percentage, color: [16, 185, 129] as [number, number, number] },
-    { name: 'Ar (Mente & Trocas)', pct: chartData.elementsBalance.ar.percentage, color: [245, 158, 11] as [number, number, number] },
-    { name: 'Água (Sensibilidade)', pct: chartData.elementsBalance.agua.percentage, color: [59, 130, 246] as [number, number, number] }
-  ];
-  elems.forEach((el, i) => {
-    const ey = y + 18 + i * 8;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(...GRAFITE);
-    doc.text(el.name, 23, ey);
-    doc.setFillColor(238, 234, 226);
-    doc.roundedRect(70, ey - 3.2, 100, 3.6, 1.5, 1.5, 'F');
-    doc.setFillColor(...el.color);
-    doc.roundedRect(70, ey - 3.2, Math.max(2, el.pct), 3.6, 1.5, 1.5, 'F');
-    doc.text(`${el.pct}%`, 175, ey);
-  });
-  y += 60;
-
-  // Bloco Modalidades
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(229, 222, 201);
-  doc.roundedRect(16, y, 178, 30, 4, 4, 'FD');
-  doc.setFillColor(...SOL);
-  doc.rect(16, y, 2, 30, 'F');
-  doc.setFont('times', 'bold');
-  doc.setFontSize(12);
-  doc.setTextColor(...NOITE);
-  doc.text(`Ritmos e Modalidades (Dominante: ${chartData.modalitiesBalance.dominant})`, 23, y + 10);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(...GRAFITE);
-  doc.text(
-    `Cardinal (Iniciativa): ${chartData.modalitiesBalance.cardinal.percentage}%     |     Fixo (Constância): ${chartData.modalitiesBalance.fixo.percentage}%     |     Mutável (Flexibilidade): ${chartData.modalitiesBalance.mutavel.percentage}%`,
-    23,
-    y + 21
-  );
 
   doc.setTextColor(...CINZA);
+  doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.text('Casa 6 · Bianca Tofoli · casa6.com.br', 16, 290);
   doc.text('Página 1', 194, 290, { align: 'right' });
@@ -946,12 +1258,64 @@ export async function generateNatalMapPdfFile(
     doc.text(`${h.sign} ${h.degree}°${String(h.minute).padStart(2, '0')}'`, hx + 4.5, hy + 11.8);
   });
 
-  // ==================== PÁGINA 3: MATRIZ DE ASPECTOS PRINCIPAIS ====================
+  // ==================== PÁGINA 3: EQUILÍBRIO ENERGÉTICO & MATRIZ DE ASPECTOS PRINCIPAIS ====================
   doc.addPage();
   pageNumber++;
-  drawPageChrome('Matriz de Aspectos Principais', `${chartData.aspects.length} aspectos calculados`);
+  drawPageChrome('Equilíbrio Energético & Aspectos Principais', `${chartData.aspects.length} aspectos calculados`);
 
   let y3 = 31;
+
+  // Bloco Balanço de 4 Elementos
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(229, 222, 201);
+  doc.roundedRect(16, y3, 178, 49, 4, 4, 'FD');
+  doc.setFillColor(...NOITE);
+  doc.rect(16, y3, 2, 49, 'F');
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(...NOITE);
+  doc.text(`Distribuição dos 4 Elementos (Dominante: ${chartData.elementsBalance.dominant})`, 23, y3 + 9.5);
+
+  const elems = [
+    { name: 'Fogo (Iniciativa)', pct: chartData.elementsBalance.fogo.percentage, color: [239, 68, 68] as [number, number, number] },
+    { name: 'Terra (Concretização)', pct: chartData.elementsBalance.terra.percentage, color: [16, 185, 129] as [number, number, number] },
+    { name: 'Ar (Mente & Trocas)', pct: chartData.elementsBalance.ar.percentage, color: [245, 158, 11] as [number, number, number] },
+    { name: 'Água (Sensibilidade)', pct: chartData.elementsBalance.agua.percentage, color: [59, 130, 246] as [number, number, number] }
+  ];
+  elems.forEach((el, i) => {
+    const ey = y3 + 17 + i * 7.8;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.8);
+    doc.setTextColor(...GRAFITE);
+    doc.text(el.name, 23, ey);
+    doc.setFillColor(238, 234, 226);
+    doc.roundedRect(70, ey - 3, 100, 3.4, 1.5, 1.5, 'F');
+    doc.setFillColor(...el.color);
+    doc.roundedRect(70, ey - 3, Math.max(2, el.pct), 3.4, 1.5, 1.5, 'F');
+    doc.text(`${el.pct}%`, 175, ey);
+  });
+  y3 += 54;
+
+  // Bloco Modalidades
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(229, 222, 201);
+  doc.roundedRect(16, y3, 178, 26, 4, 4, 'FD');
+  doc.setFillColor(...SOL);
+  doc.rect(16, y3, 2, 26, 'F');
+  doc.setFont('times', 'bold');
+  doc.setFontSize(11.5);
+  doc.setTextColor(...NOITE);
+  doc.text(`Ritmos e Modalidades (Dominante: ${chartData.modalitiesBalance.dominant})`, 23, y3 + 9);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...GRAFITE);
+  doc.text(
+    `Cardinal (Iniciativa): ${chartData.modalitiesBalance.cardinal.percentage}%     |     Fixo (Constância): ${chartData.modalitiesBalance.fixo.percentage}%     |     Mutável (Flexibilidade): ${chartData.modalitiesBalance.mutavel.percentage}%`,
+    23,
+    y3 + 18.5
+  );
+  y3 += 35;
+
   doc.setFont('times', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(...NOITE);
@@ -1240,20 +1604,31 @@ export async function sendNatalMapByEmail(params: {
 }
 
 /**
- * Gera o arquivo PDF oficial (.pdf) sem cortes e envia para o WhatsApp da cliente:
- * - Em dispositivos com compartilhamento nativo de arquivos (mobile/tablet), compartilha o .pdf anexado.
- * - No desktop, baixa o arquivo .pdf automaticamente e abre o WhatsApp da cliente com a mensagem pronta para anexar.
+ * Gera o arquivo PDF oficial (.pdf) do Mapa Natal (com Mandala) e abre diretamente
+ * o WhatsApp Web (desktop) / WhatsApp (mobile) na conversa do contato cadastrado no CRM.
+ * Nunca abre seletor avulso de contatos quando o telefone não estiver cadastrado.
  */
 export async function sendNatalMapByWhatsApp(params: {
   contact: CRMContactDetail;
   chartData: NatalChartData;
   analysis: NatalMapAnalysisRecord;
-}): Promise<{ record: NatalMapAnalysisRecord; fileName: string; mode: 'native_share' | 'download_and_whatsapp' }> {
+}): Promise<{
+  record: NatalMapAnalysisRecord;
+  fileName: string;
+  mode: 'download_and_whatsapp' | 'missing_phone';
+  phone?: string;
+}> {
   const { contact, chartData, analysis } = params;
-  const { file, blob, fileName } = await generateNatalMapPdfFile(chartData, analysis);
+  const cleanPhone = resolveNormalizedWhatsAppPhone(
+    [contact.whatsapp, contact.telefone, analysis.clientWhatsapp],
+    contact.ddd
+  );
 
-  const cleanPhone = (contact.whatsapp || analysis.clientWhatsapp || '').replace(/\D/g, '');
-  const phoneWithCountry = cleanPhone ? (cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`) : '';
+  if (!cleanPhone) {
+    return { record: analysis, fileName: '', mode: 'missing_phone' };
+  }
+
+  const { blob, fileName } = await generateNatalMapPdfFile(chartData, analysis);
 
   const msg = `✨ *MAPA NATAL OFICIAL + ANÁLISE · CASA 6* ✨
 Olá, ${contact.apelido || contact.nome}! Segue em anexo o PDF oficial do seu Mapa Natal completo junto com a síntese da nossa análise:
@@ -1268,44 +1643,11 @@ _Bianca Tofoli · Casa 6_ 🪐`;
 
   const updatedRecord = await saveNatalAnalysisRecord({
     ...analysis,
+    clientWhatsapp: analysis.clientWhatsapp || cleanPhone,
     sentWhatsappAt: new Date().toLocaleDateString('pt-BR')
   });
 
-  if (
-    typeof navigator !== 'undefined' &&
-    typeof navigator.share === 'function' &&
-    typeof navigator.canShare === 'function'
-  ) {
-    try {
-      if (navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `Mapa Natal Oficial - ${chartData.clientName}`,
-          text: msg
-        });
-        return { record: updatedRecord, fileName, mode: 'native_share' };
-      }
-    } catch (err: any) {
-      if (err?.name === 'AbortError') {
-        return { record: updatedRecord, fileName, mode: 'native_share' };
-      }
-    }
-  }
+  triggerPdfDownloadAndOpenWhatsApp(blob, fileName, cleanPhone, msg);
 
-  const blobUrl = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = blobUrl;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-
-  const encoded = encodeURIComponent(msg);
-  window.open(
-    phoneWithCountry ? `https://wa.me/${phoneWithCountry}?text=${encoded}` : `https://wa.me/?text=${encoded}`,
-    '_blank'
-  );
-
-  return { record: updatedRecord, fileName, mode: 'download_and_whatsapp' };
+  return { record: updatedRecord, fileName, mode: 'download_and_whatsapp', phone: cleanPhone };
 }

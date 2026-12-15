@@ -583,7 +583,7 @@ function normDeg(deg: number): number {
   return d;
 }
 
-function degToSignAndDegree(deg: number): { sign: string; signDegree: number; signMinute: number; signSecond: number } {
+export function degToSignAndDegree(deg: number): { sign: string; signDegree: number; signMinute: number; signSecond: number } {
   const norm = normDeg(deg);
   const signIndex = Math.floor(norm / 30);
   const sign = ASTRO_SIGNS[signIndex % 12];

@@ -24,6 +24,7 @@ import { ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { AtendimentoProduct } from '../../services/catalogService';
 import { DEFAULT_ATENDIMENTOS_CMS, getAtendimentosCMS } from '../../services/siteServicesCMS';
 import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoCheckoutModal';
+import { trackAnalyticsEvent } from '../../services/analytics';
 
 interface AtendimentosViewProps {
   onOpenBooking?: (serviceId?: string) => void;

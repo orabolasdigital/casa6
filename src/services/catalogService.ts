@@ -707,7 +707,7 @@ export async function getLatestBlogPosts(limitCount = 3): Promise<BlogPostItem[]
     if (!snap.empty) {
       const posts: BlogPostItem[] = [];
       snap.forEach(docSnap => {
-        posts.push({ id: docSnap.id, ...(docSnap.data() as BlogPostItem) });
+        posts.push({ ...(docSnap.data() as BlogPostItem), id: docSnap.id });
       });
 
       if (posts.length > 0) {

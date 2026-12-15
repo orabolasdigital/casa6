@@ -335,13 +335,17 @@ export const OperationsCalculator: React.FC<{
       chartData,
       analysis: persisted
     });
+    if (res.mode === 'missing_phone') {
+      setNotification({
+        type: 'error',
+        text: `Nenhum número de WhatsApp válido encontrado no cadastro de "${currentContact.fullName || currentContact.nome}". Cadastre o telefone no CRM antes de enviar o PDF.`
+      });
+      return;
+    }
     setAnalysesMap((prev) => ({ ...prev, [res.record.contactId]: res.record }));
     setNotification({
       type: 'success',
-      text:
-        res.mode === 'native_share'
-          ? `Arquivo PDF "${res.fileName}" pronto para compartilhamento no WhatsApp!`
-          : `PDF "${res.fileName}" baixado e WhatsApp de "${currentContact.fullName || currentContact.nome}" aberto! Basta anexar o arquivo na conversa.`
+      text: `Arquivo PDF "${res.fileName}" baixado e WhatsApp Web de "${currentContact.fullName || currentContact.nome}" aberto! Basta anexar o PDF na conversa.`
     });
   };
 
@@ -1214,7 +1218,7 @@ export const OperationsCalculator: React.FC<{
                       <strong>E-mail:</strong> {currentContact.email || 'Não cadastrado'}
                     </span>
                     <span>
-                      <strong>WhatsApp:</strong> {currentContact.whatsapp || 'Não cadastrado'}
+                      <strong>WhatsApp:</strong> {currentContact.whatsapp || currentContact.telefone || 'Não cadastrado'}
                     </span>
                   </div>
 
