@@ -982,11 +982,6 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
             >
               {metrics.patotaTotal}
             </span>
-            {metrics.patotaAlertas > 0 && (
-              <span className="flex items-center gap-0.5 text-[10px] bg-rose-500 text-white font-black px-1.5 py-0.5 rounded-full animate-pulse shadow-xs">
-                🎉 {metrics.patotaAlertas}
-              </span>
-            )}
             {metrics.patotaPendentesLink > 0 && (
               <span className="flex items-center gap-0.5 text-[10px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full">
                 Link: {metrics.patotaPendentesLink}

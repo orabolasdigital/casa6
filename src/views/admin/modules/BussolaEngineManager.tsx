@@ -525,12 +525,20 @@ export const BussolaEngineManager: React.FC = () => {
   const handleConfirmWhatsAppText = () => {
     if (!whatsappChoiceItem) return;
     const target = whatsappChoiceItem;
-    sendBussolaViaWhatsApp(target);
+    const matched = findContactForItem(target);
+    const res = sendBussolaViaWhatsApp(target, matched);
+    if (!res.ok) {
+      setNotification({
+        type: 'error',
+        text: `Nenhum número de WhatsApp válido encontrado no cadastro de ${target.nomeCliente}. Cadastre o telefone no CRM antes de enviar.`
+      });
+      return;
+    }
     setAllBussolaItems(getBussolaItemsList());
     setWhatsappChoiceItem(null);
     setNotification({
       type: 'success',
-      text: `WhatsApp aberto com o texto corrido completo da Bússola de ${target.nomeCliente}!`
+      text: `WhatsApp direto de ${target.nomeCliente} aberto com o texto completo da Bússola!`
     });
   };
 
@@ -541,14 +549,18 @@ export const BussolaEngineManager: React.FC = () => {
     setIsGeneratingPdfShare(true);
     try {
       const res = await sendBussolaPdfViaWhatsApp(target, matched);
+      if (res.mode === 'missing_phone') {
+        setNotification({
+          type: 'error',
+          text: `Nenhum número de WhatsApp válido encontrado no cadastro de ${target.nomeCliente}. Cadastre o telefone no CRM antes de enviar o PDF.`
+        });
+        return;
+      }
       setAllBussolaItems(getBussolaItemsList());
       setWhatsappChoiceItem(null);
       setNotification({
         type: 'success',
-        text:
-          res.mode === 'native_share'
-            ? `Arquivo PDF "${res.fileName}" enviado para compartilhamento no WhatsApp!`
-            : `Arquivo PDF "${res.fileName}" baixado e WhatsApp de ${target.nomeCliente} aberto! Basta arrastar ou anexar o PDF na conversa.`
+        text: `Arquivo PDF "${res.fileName}" baixado e conversa direta no WhatsApp de ${target.nomeCliente} aberta! Basta anexar o PDF na conversa.`
       });
     } catch {
       setNotification({
@@ -1921,13 +1933,25 @@ export const BussolaEngineManager: React.FC = () => {
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="rounded-xl bg-[#FAF8F5] border border-[#E5DEC9] px-3.5 py-2.5 text-xs">
-                <div className="font-bold text-[#22205A]">{whatsappChoiceItem.nomeCliente}</div>
-                <div className="text-[11px] text-[#68638C]">
-                  Competência: <strong>{whatsappChoiceItem.competencia}</strong>
-                  {whatsappChoiceItem.whatsapp ? ` • WhatsApp: ${whatsappChoiceItem.whatsapp}` : ''}
-                </div>
-              </div>
+              {(() => {
+                const matchedContact = findContactForItem(whatsappChoiceItem);
+                const resolvedDisplayPhone =
+                  whatsappChoiceItem.whatsapp || matchedContact?.whatsapp || matchedContact?.telefone || '';
+                return (
+                  <div className="rounded-xl bg-[#FAF8F5] border border-[#E5DEC9] px-3.5 py-2.5 text-xs space-y-1">
+                    <div className="font-bold text-[#22205A]">{whatsappChoiceItem.nomeCliente}</div>
+                    <div className="text-[11px] text-[#68638C]">
+                      Competência: <strong>{whatsappChoiceItem.competencia}</strong>
+                      {resolvedDisplayPhone ? ` • WhatsApp: ${resolvedDisplayPhone}` : ''}
+                    </div>
+                    {!resolvedDisplayPhone && (
+                      <div className="text-[11px] font-bold text-rose-600">
+                        Sem WhatsApp cadastrado no CRM. Atualize o contato para abrir a conversa direta.
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="space-y-2.5">
                 {/* Opção 1: Enviar Arquivo PDF no WhatsApp */}
@@ -1950,7 +1974,7 @@ export const BussolaEngineManager: React.FC = () => {
                       </span>
                     </div>
                     <p className="text-[11px] text-[#DCD7EC] mt-1 leading-relaxed">
-                      Gera o arquivo <strong>.pdf</strong> personalizado da Casa 6 para anexar diretamente na mensagem do WhatsApp.
+                      Baixa o arquivo <strong>.pdf</strong> personalizado da Casa 6 e abre diretamente a conversa no WhatsApp cadastrado do(a) cliente.
                     </p>
                   </div>
                 </button>

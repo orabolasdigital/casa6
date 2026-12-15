@@ -1645,10 +1645,11 @@ export function generateBussolaContentForClient(
   const primaryTransitSign = extractPrimarySignFromTransit(transitSourceText);
   const casaAtivada = calculateBussolaHouse(asc, primaryTransitSign);
   const houseInfo = HOUSE_THEMES[casaAtivada] || HOUSE_THEMES[1];
+  const activeTipo = tipo as BussolaType;
   const houseTheme =
-    tipo === 'reconexao'
+    activeTipo === 'reconexao'
       ? houseInfo.pessoal
-      : houseInfo[tipo as 'pessoal' | 'amorosa' | 'profissional'];
+      : houseInfo[activeTipo as 'pessoal' | 'amorosa' | 'profissional'];
   const biancaTheme = extractBiancaTheme(transit);
   const dates = extractDatesFromTransit(transit);
 
@@ -1765,13 +1766,13 @@ export function generateBussolaContentForClient(
 
   // 6. Dias Astrais & Dias de Atenção (50–80 chars, datas reais do mês, anti-determinístico)
   const astralTemplates =
-    tipo === 'amorosa'
+    activeTipo === 'amorosa'
       ? [
           `${dates.favorable}: Favorece trocas afetivas leves e escuta. Puxe conversa boa.`,
           `${dates.favorable}: Abre espaço para combinados claros nos vínculos. Aproxime-se.`,
           `${dates.favorable}: Ganha fôlego a sintonia com pessoas queridas. Celebre junto.`
         ]
-      : tipo === 'profissional'
+      : activeTipo === 'profissional'
       ? [
           `${dates.favorable}: Favorece foco em metas e organização. Avance em um projeto.`,
           `${dates.favorable}: Abre espaço para conversas produtivas e clareza. Alinhe etapas.`,
@@ -1784,13 +1785,13 @@ export function generateBussolaContentForClient(
         ];
 
   const cautionTemplates =
-    tipo === 'amorosa'
+    activeTipo === 'amorosa'
       ? [
           `${dates.caution}: Pede atenção com ruídos nas trocas afetivas. Respire antes.`,
           `${dates.caution}: Sugere cautela com cobranças apressadas. Prefira a calma.`,
           `${dates.caution}: Convida ao recolhimento se o clima pesar. Escute primeiro.`
         ]
-      : tipo === 'profissional'
+      : activeTipo === 'profissional'
       ? [
           `${dates.caution}: Pede atenção com excesso de demandas na agenda. Faça pausas.`,
           `${dates.caution}: Sugere cautela ao fechar prazos apertados. Revise com calma.`,
@@ -2723,18 +2724,63 @@ export async function generateBussolaPdfFile(
 }
 
 /**
- * Envia o ARQUIVO PDF da Bússola pelo WhatsApp:
- * - Em dispositivos com compartilhamento nativo de arquivos (mobile/tablet), abre o share já com o .pdf anexado.
- * - No desktop (WhatsApp Web/Desktop), baixa o arquivo .pdf automaticamente e abre a conversa do cliente com mensagem pronta para anexar.
+ * Normaliza e resolve o número de WhatsApp cadastrado do(a) cliente a partir da Bússola e do CRM.
+ * Retorna string vazia caso não exista um telefone válido no cadastro.
+ */
+export function resolveClientWhatsAppPhone(
+  item: BussolaItem,
+  contact?: CRMContactDetail
+): string {
+  const dddDigits = (contact?.ddd || '').replace(/\D/g, '').replace(/^0+/, '');
+  const candidates = [item.whatsapp, contact?.whatsapp, contact?.telefone];
+
+  for (const raw of candidates) {
+    if (!raw || !raw.trim()) continue;
+    const trimmed = raw.trim();
+    const isExplicitIntl = trimmed.startsWith('+');
+    let digits = trimmed.replace(/\D/g, '');
+    if (!digits) continue;
+
+    if (isExplicitIntl) {
+      if (digits.length >= 10) return digits;
+      continue;
+    }
+
+    digits = digits.replace(/^0+/, '');
+    if ((digits.length === 8 || digits.length === 9) && dddDigits.length === 2) {
+      digits = `${dddDigits}${digits}`;
+    }
+
+    if (digits.length === 10 || digits.length === 11) {
+      return `55${digits}`;
+    }
+    if (digits.length >= 12) {
+      return digits;
+    }
+  }
+
+  return '';
+}
+
+/**
+ * Envia o ARQUIVO PDF da Bússola diretamente para o WhatsApp cadastrado do(a) cliente:
+ * - Sempre resolve o número específico do cadastro (Bússola ou CRM), sem abrir seletor avulso de contatos.
+ * - Baixa o arquivo .pdf oficial e abre a conversa direta (wa.me/<numero>) com a mensagem pronta.
  */
 export async function sendBussolaPdfViaWhatsApp(
   item: BussolaItem,
   contact?: CRMContactDetail
 ): Promise<{
-  mode: 'native_share' | 'download_and_whatsapp';
+  mode: 'download_and_whatsapp' | 'missing_phone';
   fileName: string;
+  phone?: string;
 }> {
-  const { file, blob, fileName } = await generateBussolaPdfFile(item, contact);
+  const cleanPhone = resolveClientWhatsAppPhone(item, contact);
+  if (!cleanPhone) {
+    return { mode: 'missing_phone', fileName: '' };
+  }
+
+  const { blob, fileName } = await generateBussolaPdfFile(item, contact);
 
   const tipoLabel = getBussolaTypeLabel(item.tipo);
 
@@ -2742,33 +2788,11 @@ export async function sendBussolaPdfViaWhatsApp(
 
   saveBussolaItem({
     ...item,
+    whatsapp: item.whatsapp || cleanPhone,
     dataEnvioWhatsapp: new Date().toLocaleDateString('pt-BR')
   });
 
-  // 1. Tenta compartilhamento nativo com arquivo PDF anexado (celular/tablet/navegadores com Web Share Level 2)
-  if (
-    typeof navigator !== 'undefined' &&
-    typeof navigator.share === 'function' &&
-    typeof navigator.canShare === 'function'
-  ) {
-    try {
-      if (navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `${tipoLabel} (${item.competencia}) - Casa 6`,
-          text: introMessage
-        });
-        return { mode: 'native_share', fileName };
-      }
-    } catch (shareErr: any) {
-      // Se usuário cancelou ou browser bloqueou, segue para o download + abertura da conversa no WhatsApp
-      if (shareErr?.name === 'AbortError') {
-        return { mode: 'native_share', fileName };
-      }
-    }
-  }
-
-  // 2. Desktop: dispara o download automático do arquivo .pdf + abre a conversa do cliente no WhatsApp
+  // Dispara o download automático do arquivo .pdf oficial
   const blobUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = blobUrl;
@@ -2778,38 +2802,36 @@ export async function sendBussolaPdfViaWhatsApp(
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
 
-  const rawPhone = (item.whatsapp || '').replace(/\D/g, '');
-  const cleanPhone = rawPhone ? (rawPhone.startsWith('55') ? rawPhone : `55${rawPhone}`) : '';
+  // Abre diretamente a conversa no WhatsApp do número cadastrado do(a) cliente
   const encodedText = encodeURIComponent(introMessage);
+  window.open(`https://wa.me/${cleanPhone}?text=${encodedText}`, '_blank');
 
-  if (cleanPhone && cleanPhone.length >= 10) {
-    window.open(`https://wa.me/${cleanPhone}?text=${encodedText}`, '_blank');
-  } else {
-    window.open(`https://api.whatsapp.com/send?text=${encodedText}`, '_blank');
-  }
-
-  return { mode: 'download_and_whatsapp', fileName };
+  return { mode: 'download_and_whatsapp', fileName, phone: cleanPhone };
 }
 
 /**
- * Disparo para o WhatsApp do(a) consulente (texto corrido)
+ * Disparo direto para o WhatsApp cadastrado do(a) consulente (texto corrido)
  */
-export function sendBussolaViaWhatsApp(item: BussolaItem): void {
+export function sendBussolaViaWhatsApp(
+  item: BussolaItem,
+  contact?: CRMContactDetail
+): { ok: boolean; phone?: string } {
+  const cleanPhone = resolveClientWhatsAppPhone(item, contact);
+  if (!cleanPhone) {
+    return { ok: false };
+  }
+
   const text = formatBussolaWhatsAppMessage(item);
-  const rawPhone = (item.whatsapp || '').replace(/\D/g, '');
-  const cleanPhone = rawPhone.startsWith('55') ? rawPhone : `55${rawPhone}`;
   const encodedText = encodeURIComponent(text);
 
   saveBussolaItem({
     ...item,
+    whatsapp: item.whatsapp || cleanPhone,
     dataEnvioWhatsapp: new Date().toLocaleDateString('pt-BR')
   });
 
-  if (cleanPhone && cleanPhone.length >= 10) {
-    window.open(`https://wa.me/${cleanPhone}?text=${encodedText}`, '_blank');
-  } else {
-    window.open(`https://api.whatsapp.com/send?text=${encodedText}`, '_blank');
-  }
+  window.open(`https://wa.me/${cleanPhone}?text=${encodedText}`, '_blank');
+  return { ok: true, phone: cleanPhone };
 }
 
 /**

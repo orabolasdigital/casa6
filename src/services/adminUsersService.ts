@@ -14,6 +14,8 @@ import { collection, doc, setDoc, getDocs, updateDoc, deleteDoc } from 'firebase
 import { AdminUser, UserProfile, UserRole } from '../types';
 import { db, isFirebaseReady, handleFirestoreError, OperationType } from './firebase';
 
+export type { AdminUser };
+
 const LOCAL_STORAGE_ADMIN_USERS_KEY = 'casa6_admin_users_repository';
 
 /**
