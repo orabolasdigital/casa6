@@ -19,7 +19,7 @@
  */
 
 import type { jsPDF } from 'jspdf';
-import { BussolaItem } from './bussolaService';
+import type { AstrologicalTransitMonth, BussolaItem } from './bussolaService';
 import { CRMContactDetail } from './crmService';
 import {
   BussolaBriefingSubmission,
@@ -77,6 +77,255 @@ function drawFooter(
   doc.text(String(pageNum), 190, 287, { align: 'right' });
 }
 
+function cleanParagraphLines(raw?: string): string[] {
+  return (raw || '')
+    .split(/\n+/)
+    .map((line) => cleanNoEmDash(line))
+    .filter(Boolean);
+}
+
+function isMeaningfulBiancaTransitText(text?: string): boolean {
+  const cleaned = (text || '').trim();
+  if (!cleaned) return false;
+  if (cleaned.startsWith('Geração baseada na Ficha Técnica oficial')) return false;
+  return true;
+}
+
+/**
+ * Adiciona 1 ou mais páginas paginadas com TODO o conteúdo escrito pela Bianca:
+ * - Resumo personalizado da Bianca (item.resumoBianca)
+ * - Checkpoints da Bianca (item.checkpointsBianca)
+ * - Análise mensal do céu escrita pela Bianca (1ª Quinzena, 2ª Quinzena / Interpretação do Mês)
+ * - Todos os campos editáveis da Bússola (Foco Mensal, Cuidados, Dias Astrais, Dias de Atenção,
+ *   Direcionamento Prático, Pergunta para o Diário e Palavra de Ordem)
+ */
+function appendBiancaNotesAndCheckpointsPages(
+  doc: jsPDF,
+  opts: {
+    item: BussolaItem;
+    transit?: AstrologicalTransitMonth;
+    startPageNum: number;
+    footerLeft: string;
+    sectionTitle?: string;
+    palette: {
+      bg: RGB;
+      primary: RGB;
+      accent: RGB;
+      cardBg: RGB;
+      text: RGB;
+    };
+  }
+): number {
+  const { item, transit, footerLeft, palette } = opts;
+  const resumoBiancaLines = cleanParagraphLines(item.resumoBianca);
+  const checkpointsList = cleanParagraphLines(item.checkpointsBianca).map((line) =>
+    line.replace(/^[-•*]\s*/, '').trim()
+  );
+
+  const primeiraQ = isMeaningfulBiancaTransitText(transit?.primeiraQuinzena)
+    ? cleanParagraphLines(transit?.primeiraQuinzena)
+    : [];
+  const segundaQ = isMeaningfulBiancaTransitText(transit?.segundaQuinzena)
+    ? cleanParagraphLines(transit?.segundaQuinzena)
+    : [];
+  const interpMes =
+    primeiraQ.length === 0 && segundaQ.length === 0 && isMeaningfulBiancaTransitText(transit?.interpretacaoMes)
+      ? cleanParagraphLines(transit?.interpretacaoMes)
+      : [];
+
+  const focoPrincipal = cleanNoEmDash(item.focoMensal || item.focoPrimeiraQuinzena || '');
+  const focoSegunda =
+    item.focoSegundaQuinzena &&
+    cleanNoEmDash(item.focoSegundaQuinzena) &&
+    cleanNoEmDash(item.focoSegundaQuinzena) !== focoPrincipal
+      ? cleanNoEmDash(item.focoSegundaQuinzena)
+      : '';
+  const cuidados = cleanParagraphLines(item.cuidados).map((l) => `• ${l.replace(/^[-•*]\s*/, '')}`);
+  const diasAstrais = cleanNoEmDash(item.diasAstrais || '');
+  const diasAtencao = cleanNoEmDash(item.diasAtencao || '');
+  const direcionamento = cleanParagraphLines(item.direcionamentoPratico).map(
+    (l) => `• ${l.replace(/^[-•*]\s*/, '')}`
+  );
+  const pergunta = cleanNoEmDash(item.perguntaDiario || '');
+  const palavra = cleanNoEmDash(item.palavraOrdem || '');
+
+  const blocks: Array<{ title: string; lines: string[]; accent?: RGB }> = [];
+
+  if (resumoBiancaLines.length > 0) {
+    const out: string[] = [];
+    resumoBiancaLines.forEach((p, idx) => {
+      out.push(...doc.splitTextToSize(p, 158));
+      if (idx < resumoBiancaLines.length - 1) out.push('');
+    });
+    blocks.push({ title: 'Resumo Personalizado da Bianca', lines: out, accent: palette.primary });
+  }
+
+  if (checkpointsList.length > 0) {
+    const out: string[] = [];
+    checkpointsList.forEach((cp, idx) => {
+      const label = `Checkpoint ${String(idx + 1).padStart(2, '0')}: ${cp}`;
+      out.push(...doc.splitTextToSize(label, 158));
+      if (idx < checkpointsList.length - 1) out.push('');
+    });
+    blocks.push({ title: 'Checkpoints da Bianca', lines: out, accent: palette.accent });
+  }
+
+  if (primeiraQ.length > 0) {
+    const out: string[] = [];
+    primeiraQ.forEach((p, idx) => {
+      out.push(...doc.splitTextToSize(p, 158));
+      if (idx < primeiraQ.length - 1) out.push('');
+    });
+    blocks.push({
+      title: `Análise da Bianca · 1ª Quinzena (${item.competencia})`,
+      lines: out,
+      accent: palette.primary
+    });
+  }
+
+  if (segundaQ.length > 0) {
+    const out: string[] = [];
+    segundaQ.forEach((p, idx) => {
+      out.push(...doc.splitTextToSize(p, 158));
+      if (idx < segundaQ.length - 1) out.push('');
+    });
+    blocks.push({
+      title: `Análise da Bianca · 2ª Quinzena (${item.competencia})`,
+      lines: out,
+      accent: palette.primary
+    });
+  }
+
+  if (interpMes.length > 0) {
+    const out: string[] = [];
+    interpMes.forEach((p, idx) => {
+      out.push(...doc.splitTextToSize(p, 158));
+      if (idx < interpMes.length - 1) out.push('');
+    });
+    blocks.push({
+      title: `Resumo Astrológico do Mês pela Bianca (${item.competencia})`,
+      lines: out,
+      accent: palette.primary
+    });
+  }
+
+  if (focoPrincipal) {
+    const out = doc.splitTextToSize(focoPrincipal, 158) as string[];
+    if (focoSegunda) {
+      out.push('');
+      out.push(...(doc.splitTextToSize(`2ª Quinzena: ${focoSegunda}`, 158) as string[]));
+    }
+    blocks.push({ title: 'Foco Astrológico Personalizado', lines: out, accent: palette.accent });
+  }
+
+  if (cuidados.length > 0) {
+    const out: string[] = [];
+    cuidados.forEach((c) => out.push(...(doc.splitTextToSize(c, 158) as string[])));
+    blocks.push({ title: 'Cuidados e Pontos de Atenção', lines: out, accent: palette.primary });
+  }
+
+  if (diasAstrais || diasAtencao) {
+    const out: string[] = [];
+    if (diasAstrais) {
+      out.push(...(doc.splitTextToSize(`Dias Astrais Favoráveis: ${diasAstrais}`, 158) as string[]));
+    }
+    if (diasAstrais && diasAtencao) out.push('');
+    if (diasAtencao) {
+      out.push(...(doc.splitTextToSize(`Dias de Atenção: ${diasAtencao}`, 158) as string[]));
+    }
+    blocks.push({ title: 'Datas-Chave do Ciclo', lines: out, accent: palette.accent });
+  }
+
+  if (direcionamento.length > 0) {
+    const out: string[] = [];
+    direcionamento.forEach((d) => out.push(...(doc.splitTextToSize(d, 158) as string[])));
+    blocks.push({ title: 'Direcionamento Prático', lines: out, accent: palette.primary });
+  }
+
+  if (pergunta || palavra) {
+    const out: string[] = [];
+    if (pergunta) {
+      out.push(...(doc.splitTextToSize(`Pergunta para o Diário: "${pergunta}"`, 158) as string[]));
+    }
+    if (pergunta && palavra) out.push('');
+    if (palavra) {
+      out.push(`Palavra de Ordem: ${palavra.toUpperCase()}`);
+    }
+    blocks.push({ title: 'Chave de Reflexão & Palavra de Ordem', lines: out, accent: palette.accent });
+  }
+
+  if (blocks.length === 0) {
+    return opts.startPageNum;
+  }
+
+  let currentPageNum = opts.startPageNum;
+  let y = 38;
+  const maxY = 276;
+  const lineH = 4.9;
+
+  const startBiancaPage = (isContinuation: boolean) => {
+    doc.addPage();
+    doc.setFillColor(...palette.bg);
+    doc.rect(0, 0, 210, 297, 'F');
+
+    doc.setTextColor(...palette.primary);
+    doc.setFont('times', 'bold');
+    doc.setFontSize(15.5);
+    const title = opts.sectionTitle || 'ANÁLISE, RESUMO & CHECKPOINTS DA BIANCA';
+    doc.text(isContinuation ? `${title} (Continuação)` : title, 20, 25);
+    doc.setDrawColor(...palette.accent);
+    doc.setLineWidth(0.6);
+    doc.line(20, 29, 190, 29);
+
+    drawFooter(doc, footerLeft, '@tofoli.bianca', currentPageNum);
+    currentPageNum += 1;
+    y = 37;
+  };
+
+  startBiancaPage(false);
+
+  blocks.forEach((blk) => {
+    let cursor = 0;
+    let isPart = false;
+
+    while (cursor < blk.lines.length) {
+      const headerH = 12.5;
+      const bottomPad = 5.5;
+      let available = maxY - y;
+
+      if (available < headerH + lineH * 2 + bottomPad) {
+        startBiancaPage(true);
+        available = maxY - y;
+      }
+
+      const maxLinesHere = Math.max(1, Math.floor((available - headerH - bottomPad) / lineH));
+      const chunk = blk.lines.slice(cursor, cursor + maxLinesHere);
+      const cardH = Math.max(22, headerH + chunk.length * lineH + bottomPad);
+
+      doc.setFillColor(...palette.cardBg);
+      doc.roundedRect(20, y, 170, cardH, 3, 3, 'F');
+      doc.setFillColor(...(blk.accent || palette.accent));
+      doc.rect(20, y, 1.8, cardH, 'F');
+
+      doc.setFont('times', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(...palette.primary);
+      doc.text(isPart ? `${blk.title} (Continuação)` : blk.title, 26, y + 7.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.8);
+      doc.setTextColor(...palette.text);
+      doc.text(chunk, 26, y + 13.5);
+
+      y += cardH + 5;
+      cursor += chunk.length;
+      isPart = true;
+    }
+  });
+
+  return currentPageNum;
+}
+
 // ============================================================================
 // 1. BÚSSOLA AMOROSA (FICHA TÉCNICA v1: 6 PÁGINAS COMPLETO / 5 PARCIAL)
 // ============================================================================
@@ -89,7 +338,8 @@ const AMOROSA_EPIGRAFES = [
 
 export async function generateAmorosaPdf(
   item: BussolaItem,
-  contact?: CRMContactDetail
+  contact?: CRMContactDetail,
+  transit?: AstrologicalTransitMonth
 ): Promise<{ file: File; blob: Blob; fileName: string }> {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -388,8 +638,24 @@ export async function generateAmorosaPdf(
     drawFooter(doc, 'casa6  ·  Bússola Amorosa', '@tofoli.bianca', 4);
   }
 
+  // ---------- PÁGINAS EXTRA: RESUMO, CHECKPOINTS & ANÁLISE PERSONALIZADA DA BIANCA ----------
+  const nextAmorosaPage = appendBiancaNotesAndCheckpointsPages(doc, {
+    item,
+    transit,
+    startPageNum: isParcial ? 5 : 6,
+    footerLeft: 'casa6  ·  Bússola Amorosa',
+    sectionTitle: 'ANÁLISE, RESUMO & CHECKPOINTS DA BIANCA',
+    palette: {
+      bg: [255, 255, 255],
+      primary: AZUL_PROFUNDO,
+      accent: DOURADO,
+      cardBg: AZUL_CLARO,
+      text: AZUL_PROFUNDO
+    }
+  });
+
   // ---------- PÁGINA FINAL: SÍNTESE + 3 PRÁTICAS + CONVITE FIXO ----------
-  const synthPage = isParcial ? 5 : 6;
+  const synthPage = nextAmorosaPage;
   doc.addPage();
   doc.setFillColor(255, 255, 255);
   doc.rect(0, 0, 210, 297, 'F');
@@ -511,7 +777,8 @@ const PROF_EPIGRAFES = [
 
 export async function generateProfissionalPdf(
   item: BussolaItem,
-  contact?: CRMContactDetail
+  contact?: CRMContactDetail,
+  transit?: AstrologicalTransitMonth
 ): Promise<{ file: File; blob: Blob; fileName: string }> {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -864,7 +1131,23 @@ export async function generateProfissionalPdf(
   doc.text(avLines, 26, avY + 6.5);
   drawFooter(doc, 'casa6  ·  Bússola Profissional', '@tofoli.bianca', 10);
 
-  // ---------- PÁGINA 11: CONTRACAPA ----------
+  // ---------- PÁGINAS EXTRA: RESUMO, CHECKPOINTS & ANÁLISE PERSONALIZADA DA BIANCA ----------
+  appendBiancaNotesAndCheckpointsPages(doc, {
+    item,
+    transit,
+    startPageNum: 11,
+    footerLeft: 'casa6  ·  Bússola Profissional',
+    sectionTitle: 'ANÁLISE, RESUMO & CHECKPOINTS DA BIANCA',
+    palette: {
+      bg: [255, 255, 255],
+      primary: MARINHO,
+      accent: OURO,
+      cardBg: CREME,
+      text: MARINHO
+    }
+  });
+
+  // ---------- CONTRACAPA ----------
   doc.addPage();
   doc.setFillColor(...MARINHO);
   doc.rect(0, 0, 210, 297, 'F');
@@ -924,7 +1207,8 @@ export async function generateProfissionalPdf(
 // ============================================================================
 export async function generateReconexaoPdf(
   item: BussolaItem,
-  contact?: CRMContactDetail
+  contact?: CRMContactDetail,
+  transit?: AstrologicalTransitMonth
 ): Promise<{ file: File; blob: Blob; fileName: string }> {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -1183,7 +1467,23 @@ export async function generateReconexaoPdf(
     y += 6;
   });
 
-  // ---------- PÁGINA 10: CONTRACAPA ----------
+  // ---------- PÁGINAS EXTRA: RESUMO, CHECKPOINTS & ANÁLISE PERSONALIZADA DA BIANCA ----------
+  appendBiancaNotesAndCheckpointsPages(doc, {
+    item,
+    transit,
+    startPageNum: 10,
+    footerLeft: 'acasa6  ·  Bússola de Reconexão (Voltar para Si)',
+    sectionTitle: 'ANÁLISE, RESUMO & CHECKPOINTS DA BIANCA',
+    palette: {
+      bg: LUA,
+      primary: NOITE,
+      accent: SOL,
+      cardBg: [255, 255, 255],
+      text: GRAFITE
+    }
+  });
+
+  // ---------- CONTRACAPA ----------
   doc.addPage();
   doc.setFillColor(...NOITE);
   doc.rect(0, 0, 210, 297, 'F');

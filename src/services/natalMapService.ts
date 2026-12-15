@@ -401,12 +401,36 @@ export function renderNatalMapDocumentHTML(params: {
   forEmail?: boolean;
 }): string {
   const { chartData, analysis, forEmail = false } = params;
-  const checkpoints = analysis?.checkpoints || [];
+  const rawNotes = (analysis?.rawMeetingNotes || '').trim();
+  const existingCheckpoints = analysis?.checkpoints || [];
+  const checkpoints =
+    existingCheckpoints.length > 0
+      ? existingCheckpoints
+      : rawNotes
+      ? formatBiancaNotesToCheckpoints(rawNotes, chartData)
+      : [];
   const closingMessage =
-    analysis?.closingMessage ||
+    (analysis?.closingMessage || '').trim() ||
     'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha da sua jornada.';
 
   const mandalaSvg = !forEmail ? buildNatalMandalaSvgMarkup(chartData) : '';
+
+  const rawSummaryHtml = rawNotes
+    ? `<div style="background:#FCF9F4;border:1px solid #E5D9C5;border-left:4px solid #2B2566;border-radius:16px;padding:18px 20px;margin-bottom:20px;">
+        <div style="font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:#B87314;margin-bottom:8px;">
+          Resumo da Reunião (Anotações da Bianca)
+        </div>
+        ${rawNotes
+          .split(/\n+/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map(
+            (line) =>
+              `<p style="margin:0 0 8px 0;font-size:13.5px;line-height:1.68;color:#3E385D;">${escapeHtml(line)}</p>`
+          )
+          .join('')}
+      </div>`
+    : '';
 
   const indexHtml =
     checkpoints.length > 0
@@ -455,9 +479,11 @@ export function renderNatalMapDocumentHTML(params: {
           </div>`
           )
           .join('')
-      : `<div style="background:#FAF8F5;border:1px dashed #D8CBB8;border-radius:14px;padding:16px;font-size:13px;color:#6E678A;margin-bottom:18px;">
+      : !rawNotes
+      ? `<div style="background:#FAF8F5;border:1px dashed #D8CBB8;border-radius:14px;padding:16px;font-size:13px;color:#6E678A;margin-bottom:18px;">
           Nenhuma anotação da reunião foi adicionada ainda na Etapa 2 (Análise da Bianca).
-        </div>`;
+        </div>`
+      : '';
 
   const planetsRows = chartData.planets
     .map(
@@ -583,8 +609,9 @@ export function renderNatalMapDocumentHTML(params: {
           SEÇÃO 1 &bull; DEVOLUTIVA PERSONALIZADA
         </div>
         <h2 style="margin:4px 0 14px 0;font-family:Georgia,'Times New Roman',serif;font-size:21px;color:#2B2566;border-bottom:2px solid #F0B55E;padding-bottom:6px;">
-          Análise da Bianca em Checkpoints
+          Análise da Bianca (Resumo &amp; Checkpoints)
         </h2>
+        ${rawSummaryHtml}
         ${indexHtml}
         ${checkpointsHtml}
       </div>
@@ -1402,74 +1429,172 @@ export async function generateNatalMapPdfFile(
     y4 += cardH + 4.5;
   });
 
-  // ==================== ANÁLISE DA BIANCA (ÍNDICE + CHECKPOINTS SEM CORTES) ====================
-  const checkpoints = analysis?.checkpoints || [];
-  if (checkpoints.length > 0) {
+  // ==================== ANÁLISE DA BIANCA (RESUMO COMPLETO + ÍNDICE + CHECKPOINTS SEM CORTES) ====================
+  const rawNotes = (analysis?.rawMeetingNotes || '').trim();
+  const existingCheckpoints = analysis?.checkpoints || [];
+  const checkpoints =
+    existingCheckpoints.length > 0
+      ? existingCheckpoints
+      : rawNotes
+      ? formatBiancaNotesToCheckpoints(rawNotes, chartData)
+      : [];
+  const customClosing = (analysis?.closingMessage || '').trim();
+  const hasBiancaSection = Boolean(rawNotes || checkpoints.length > 0 || customClosing);
+
+  if (hasBiancaSection) {
+    const subtitleParts: string[] = [];
+    if (rawNotes) subtitleParts.push('Resumo da Reunião');
+    if (checkpoints.length > 0) subtitleParts.push(`${checkpoints.length} checkpoint${checkpoints.length === 1 ? '' : 's'}`);
+
     doc.addPage();
     pageNumber++;
-    drawPageChrome('Análise da Bianca (Índice & Checkpoints)', `${checkpoints.length} checkpoints`);
+    drawPageChrome('Análise da Bianca (Resumo & Checkpoints)', subtitleParts.join(' · ') || 'Devolutiva Personalizada');
 
     let y5 = 32;
+    const maxPageY = 276;
+    const lineHeight = 4.7;
 
-    // Bloco Índice
-    const idxH = 14 + checkpoints.length * 6;
-    doc.setFillColor(255, 255, 255);
-    doc.setDrawColor(229, 217, 197);
-    doc.roundedRect(16, y5, 178, idxH, 3, 3, 'FD');
-    doc.setFillColor(...NOITE);
-    doc.rect(16, y5, 2, idxH, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(184, 115, 20);
-    doc.text('ÍNDICE DA ANÁLISE DA BIANCA', 22, y5 + 7.5);
-    checkpoints.forEach((cp, i) => {
+    // Helper genérico que pagina qualquer cartão longo em blocos limpos sem nunca cortar linhas!
+    const drawPaginatedCard = (opts: {
+      title: string;
+      lines: string[];
+      accentColor: [number, number, number];
+      titleIsSerif?: boolean;
+      continueChromeTitle: string;
+    }) => {
+      const { title, lines, accentColor, titleIsSerif = true, continueChromeTitle } = opts;
+      if (lines.length === 0) return;
+
+      let cursor = 0;
+      let isContinuation = false;
+
+      while (cursor < lines.length) {
+        const headerH = 13.5;
+        const bottomPad = 5.5;
+        let available = maxPageY - y5;
+
+        if (available < headerH + lineHeight * 2 + bottomPad) {
+          doc.addPage();
+          pageNumber++;
+          drawPageChrome(continueChromeTitle);
+          y5 = 32;
+          available = maxPageY - y5;
+        }
+
+        const maxLinesHere = Math.max(1, Math.floor((available - headerH - bottomPad) / lineHeight));
+        const chunk = lines.slice(cursor, cursor + maxLinesHere);
+        const cardH = Math.max(22, headerH + chunk.length * lineHeight + bottomPad);
+
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(232, 223, 209);
+        doc.roundedRect(16, y5, 178, cardH, 3, 3, 'FD');
+        doc.setFillColor(...accentColor);
+        doc.rect(16, y5, 2, cardH, 'F');
+
+        const displayTitle = isContinuation ? `${title} (Continuação)` : title;
+        if (titleIsSerif) {
+          doc.setFont('times', 'bold');
+          doc.setFontSize(11.3);
+          doc.setTextColor(...NOITE);
+        } else {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.2);
+          doc.setTextColor(184, 115, 20);
+        }
+        doc.text(displayTitle, 22, y5 + 8);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.6);
+        doc.setTextColor(...GRAFITE);
+        doc.text(chunk, 22, y5 + 14.5);
+
+        y5 += cardH + 5;
+        cursor += chunk.length;
+        isContinuation = true;
+      }
+    };
+
+    // 1. Resumo completo da Reunião escrito pela Bianca (preservando parágrafos e quebras de linha)
+    if (rawNotes) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.6);
+      const summaryLines: string[] = [];
+      const paragraphs = rawNotes
+        .split(/\n+/)
+        .map((p) => cleanTxt(p))
+        .filter(Boolean);
+      paragraphs.forEach((p, idx) => {
+        const sp = doc.splitTextToSize(p, 164);
+        summaryLines.push(...sp);
+        if (idx < paragraphs.length - 1) {
+          summaryLines.push('');
+        }
+      });
+
+      drawPaginatedCard({
+        title: 'RESUMO DA REUNIÃO · ANOTAÇÕES DA BIANCA',
+        lines: summaryLines,
+        accentColor: NOITE,
+        titleIsSerif: false,
+        continueChromeTitle: 'Análise da Bianca · Resumo (Continuação)'
+      });
+    }
+
+    // 2. Índice da Análise da Bianca (com paginação segura para muitos checkpoints)
+    if (checkpoints.length > 0) {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9.2);
-      doc.setTextColor(...NOITE);
-      doc.text(`${String(cp.order).padStart(2, '0')}. ${cleanTxt(cp.title)}`, 22, y5 + 14 + i * 5.8);
-    });
-    y5 += idxH + 7;
+      const indexLines: string[] = [];
+      checkpoints.forEach((cp) => {
+        const idxWrapped = doc.splitTextToSize(
+          `${String(cp.order).padStart(2, '0')}. ${cleanTxt(cp.title)} (${cp.items.length} ponto${cp.items.length === 1 ? '' : 's'})`,
+          164
+        );
+        indexLines.push(...idxWrapped);
+      });
 
+      drawPaginatedCard({
+        title: 'ÍNDICE DA ANÁLISE DA BIANCA',
+        lines: indexLines,
+        accentColor: NOITE,
+        titleIsSerif: false,
+        continueChromeTitle: 'Análise da Bianca · Índice (Continuação)'
+      });
+    }
+
+    // 3. Todos os Checkpoints (com suporte a paginação interna se algum checkpoint for longo)
     checkpoints.forEach((cp) => {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.6);
       const itemWrapped: string[] = [];
-      cp.items.forEach((it) => {
+      const itemsList = (cp.items || []).filter((it) => it && it.trim().length > 0);
+      itemsList.forEach((it) => {
         const sp = doc.splitTextToSize(`• ${cleanTxt(it)}`, 164);
         itemWrapped.push(...sp);
       });
-      const cpH = Math.max(22, 13 + itemWrapped.length * 4.7 + 4);
-      if (y5 + cpH > 276) {
-        doc.addPage();
-        pageNumber++;
-        drawPageChrome('Análise da Bianca (Continuação)');
-        y5 = 32;
+
+      if (itemWrapped.length === 0) {
+        itemWrapped.push('• Ponto registrado na análise personalizada.');
       }
-      doc.setFillColor(255, 255, 255);
-      doc.setDrawColor(232, 223, 209);
-      doc.roundedRect(16, y5, 178, cpH, 3, 3, 'FD');
-      doc.setFillColor(...SOL);
-      doc.rect(16, y5, 2, cpH, 'F');
 
-      doc.setFont('times', 'bold');
-      doc.setFontSize(11.5);
-      doc.setTextColor(...NOITE);
-      doc.text(`CHECKPOINT ${String(cp.order).padStart(2, '0')} · ${cleanTxt(cp.title)}`, 22, y5 + 8);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9.6);
-      doc.setTextColor(...GRAFITE);
-      doc.text(itemWrapped, 22, y5 + 14.5);
-      y5 += cpH + 5;
+      drawPaginatedCard({
+        title: `CHECKPOINT ${String(cp.order).padStart(2, '0')} · ${cleanTxt(cp.title)}`,
+        lines: itemWrapped,
+        accentColor: SOL,
+        titleIsSerif: true,
+        continueChromeTitle: 'Análise da Bianca · Checkpoints (Continuação)'
+      });
     });
 
-    // Mensagem de encerramento
+    // 4. Mensagem de encerramento & assinatura personalizada
     const closing = cleanTxt(
-      analysis?.closingMessage ||
+      customClosing ||
         'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha do seu caminho.'
     );
+    doc.setFont('times', 'italic');
+    doc.setFontSize(10.8);
     const clLines = doc.splitTextToSize(closing, 162);
-    const clH = 22 + clLines.length * 5;
+    const clH = 22 + clLines.length * 5.2;
     if (y5 + clH > 278) {
       doc.addPage();
       pageNumber++;

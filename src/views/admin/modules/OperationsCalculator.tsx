@@ -299,20 +299,37 @@ export const OperationsCalculator: React.FC<{
     );
   };
 
+  const buildResolvedAnalysisRecord = (): NatalMapAnalysisRecord | null => {
+    if (!activeAnalysisRecord) return null;
+    if (activeAnalysisRecord.checkpoints.length === 0 && activeAnalysisRecord.rawMeetingNotes.trim()) {
+      const autoFormatted = formatBiancaNotesToCheckpoints(activeAnalysisRecord.rawMeetingNotes, chartData);
+      setCheckpoints(autoFormatted);
+      return { ...activeAnalysisRecord, checkpoints: autoFormatted };
+    }
+    return activeAnalysisRecord;
+  };
+
   const handleDownloadOfficialPDF = async () => {
     if (!chartData) return;
-    const fileName = await downloadNatalMapPDF(chartData, activeAnalysisRecord);
+    const resolvedAnalysis = buildResolvedAnalysisRecord();
+    if (resolvedAnalysis) {
+      const persisted = await saveNatalAnalysisRecord(resolvedAnalysis);
+      setAnalysesMap((prev) => ({ ...prev, [persisted.contactId]: persisted }));
+    }
+    const fileName = await downloadNatalMapPDF(chartData, resolvedAnalysis);
     setNotification({
       type: 'success',
-      text: `Arquivo PDF "${fileName}" gerado com paginação limpa (sem cortes de seções)!`
+      text: `Arquivo PDF "${fileName}" gerado com Mandala, Resumo e Checkpoints da Bianca!`
     });
   };
 
   const handleDeliverEmail = async () => {
-    if (!currentContact || !chartData || !activeAnalysisRecord) return;
+    if (!currentContact || !chartData) return;
+    const resolvedAnalysis = buildResolvedAnalysisRecord();
+    if (!resolvedAnalysis) return;
     setIsSendingEmail(true);
     try {
-      const persisted = await saveNatalAnalysisRecord(activeAnalysisRecord);
+      const persisted = await saveNatalAnalysisRecord(resolvedAnalysis);
       const res = await sendNatalMapByEmail({
         contact: currentContact,
         chartData,
@@ -328,8 +345,10 @@ export const OperationsCalculator: React.FC<{
   };
 
   const handleDeliverWhatsApp = async () => {
-    if (!currentContact || !chartData || !activeAnalysisRecord) return;
-    const persisted = await saveNatalAnalysisRecord(activeAnalysisRecord);
+    if (!currentContact || !chartData) return;
+    const resolvedAnalysis = buildResolvedAnalysisRecord();
+    if (!resolvedAnalysis) return;
+    const persisted = await saveNatalAnalysisRecord(resolvedAnalysis);
     const res = await sendNatalMapByWhatsApp({
       contact: currentContact,
       chartData,

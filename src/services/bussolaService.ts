@@ -96,6 +96,8 @@ export interface BussolaItem {
   direcionamentoPratico: string; // Exatamente 3 linhas, 60 a 70 caracteres cada, sem bullets/hífens
   perguntaDiario: string; // 120 a 160 caracteres
   palavraOrdem: string; // Exatamente 1 palavra
+  resumoBianca?: string; // Resumo e observações livres escritas pela Bianca para o PDF
+  checkpointsBianca?: string; // Checkpoints personalizados escritos pela Bianca (1 por linha)
   gerarStatus: 'gerado' | 'pendente' | 'enviado';
   gerarFlag?: string; // 'S' ou vazio
   dataEnvioEmail?: string;
@@ -2383,6 +2385,64 @@ ${origin ? `<base href="${origin}/">` : ''}
         ${item.perguntaDiario}
       </div>
 
+      ${(() => {
+        const transit = resolveBiancaTransitForCompetencia(item.competencia);
+        const escapeLocal = (s: string) =>
+          (s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+        const extraBlocks: string[] = [];
+
+        if ((item.resumoBianca || '').trim()) {
+          const paras = (item.resumoBianca || '')
+            .split(/\n+/)
+            .map((l) => l.trim())
+            .filter(Boolean)
+            .map((l) => `<p style="margin:0 0 6px 0;line-height:1.5;text-align:justify;">${escapeLocal(l)}</p>`)
+            .join('');
+          extraBlocks.push(`<div class="box-branca"><div class="box-title-gold">RESUMO DA BIANCA</div>${paras}</div>`);
+        }
+
+        if ((item.checkpointsBianca || '').trim()) {
+          const cps = (item.checkpointsBianca || '')
+            .split(/\n+/)
+            .map((l) => l.replace(/^[-•*]\s*/, '').trim())
+            .filter(Boolean)
+            .map(
+              (l, idx) =>
+                `<p style="margin:0 0 6px 0;line-height:1.45;"><strong>Checkpoint ${String(idx + 1).padStart(2, '0')}:</strong> ${escapeLocal(l)}</p>`
+            )
+            .join('');
+          extraBlocks.push(`<div class="box-branca"><div class="box-title-gold">CHECKPOINTS DA BIANCA</div>${cps}</div>`);
+        }
+
+        if (transit) {
+          const p1 = (transit.primeiraQuinzena || '').trim();
+          const p2 = (transit.segundaQuinzena || '').trim();
+          const interp = (transit.interpretacaoMes || '').trim();
+          const isReal = (txt: string) =>
+            txt.length > 0 && !txt.startsWith('Geração baseada na Ficha Técnica oficial');
+
+          if (isReal(p1)) {
+            extraBlocks.push(
+              `<div class="box-branca"><div class="box-title-gold">ANÁLISE DA BIANCA • 1ª QUINZENA</div><p style="margin:0;line-height:1.5;text-align:justify;">${escapeLocal(p1).replace(/\n+/g, '<br/>')}</p></div>`
+            );
+          }
+          if (isReal(p2)) {
+            extraBlocks.push(
+              `<div class="box-branca"><div class="box-title-gold">ANÁLISE DA BIANCA • 2ª QUINZENA</div><p style="margin:0;line-height:1.5;text-align:justify;">${escapeLocal(p2).replace(/\n+/g, '<br/>')}</p></div>`
+            );
+          } else if (!isReal(p1) && isReal(interp)) {
+            extraBlocks.push(
+              `<div class="box-branca"><div class="box-title-gold">RESUMO DO CÉU DO MÊS (BIANCA)</div><p style="margin:0;line-height:1.5;text-align:justify;">${escapeLocal(interp).replace(/\n+/g, '<br/>')}</p></div>`
+            );
+          }
+        }
+
+        return extraBlocks.join('');
+      })()}
+
       <div class="box-final">
         <div class="palavra-label">A sua principal chave do mês se resume<br>em</div>
         <div class="palavra-destaque">${item.palavraOrdem}</div>
@@ -2396,81 +2456,24 @@ ${origin ? `<base href="${origin}/">` : ''}
 }
 
 /**
- * Abre a janela de visualização, ajusta a altura exata da página ao conteúdo (zero espaço em branco)
- * e garante o carregamento completo da logo oficial da Casa 6 antes de gerar o PDF
+ * Baixa diretamente o arquivo PDF oficial (.pdf) da Bússola com todas as informações,
+ * resumo e checkpoints escritos pela Bianca (para todos os 4 tipos de Bússola).
  */
 export function downloadBussolaPDF(item: BussolaItem, contact?: CRMContactDetail): void {
-  // Para Amorosa (6/5 págs), Profissional (11 págs) e Reconexão (10 págs), baixa diretamente o PDF multipáginas oficial das Fichas Técnicas!
-  if (item.tipo === 'amorosa' || item.tipo === 'profissional' || item.tipo === 'reconexao') {
-    generateBussolaPdfFile(item, contact)
-      .then(({ blob, fileName }) => {
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-      })
-      .catch((err) => {
-        console.error('[BussolaService] Erro ao gerar PDF multipáginas:', err);
-      });
-    return;
-  }
-
-  const printWindow = window.open('', '_blank', 'width=480,height=900,scrollbars=yes');
-  if (!printWindow) return;
-
-  printWindow.document.open();
-  printWindow.document.write(
-    '<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#282566;background:#F4EFE6;">Preparando PDF da Bússola com a logo da Casa 6...</body></html>'
-  );
-  printWindow.document.close();
-
-  loadCasa6LogoDataUrl().then((logoDataUrl) => {
-    const html = renderBussolaMobileHTML(item, logoDataUrl);
-    printWindow.document.open();
-    printWindow.document.write(html);
-    printWindow.document.close();
-
-    const finalizeAndPrint = () => {
-      const wrapper = printWindow.document.getElementById('bussola-page');
-      if (wrapper) {
-        const exactHeight = Math.ceil(wrapper.getBoundingClientRect().height);
-        const existingDynamic = printWindow.document.getElementById('dynamic-page-size');
-        if (existingDynamic) existingDynamic.remove();
-        const styleEl = printWindow.document.createElement('style');
-        styleEl.id = 'dynamic-page-size';
-        styleEl.textContent = `
-          @page {
-            size: 440px ${exactHeight}px;
-            margin: 0;
-            background-color: #F4EFE6;
-          }
-          html, body {
-            width: 440px;
-            height: ${exactHeight}px;
-            overflow: hidden;
-          }
-        `;
-        printWindow.document.head.appendChild(styleEl);
-      }
-
-      setTimeout(() => {
-        printWindow.focus();
-        printWindow.print();
-      }, 150);
-    };
-
-    const logoImg = printWindow.document.getElementById('casa6-header-logo') as HTMLImageElement | null;
-    if (logoImg && !logoImg.complete) {
-      logoImg.onload = finalizeAndPrint;
-      logoImg.onerror = finalizeAndPrint;
-    } else {
-      setTimeout(finalizeAndPrint, 120);
-    }
-  });
+  generateBussolaPdfFile(item, contact)
+    .then(({ blob, fileName }) => {
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    })
+    .catch((err) => {
+      console.error('[BussolaService] Erro ao gerar PDF oficial da Bússola:', err);
+    });
 }
 
 /**
@@ -2510,31 +2513,51 @@ _Com carinho e direção,_
 _Bianca Tófoli • Casa 6_`;
 }
 
+function resolveBiancaTransitForCompetencia(competencia?: string): AstrologicalTransitMonth | undefined {
+  if (!competencia) return undefined;
+  const list = getBussolaTransitosList();
+  const found = list.find((t) => t.competencia === competencia);
+  if (!found) return undefined;
+  const hasRealContent = [
+    found.primeiraQuinzena || '',
+    found.segundaQuinzena || '',
+    found.interpretacaoMes || ''
+  ].some((txt) => {
+    const t = txt.trim();
+    return t.length > 0 && !t.startsWith('Geração baseada na Ficha Técnica oficial');
+  });
+  return hasRealContent ? found : undefined;
+}
+
 /**
  * Gera um arquivo PDF real (.pdf) formatado com a identidade visual da Casa 6
  * pronto para anexar e enviar pelo WhatsApp (File + Blob + nome do arquivo).
  */
 export async function generateBussolaPdfFile(
   item: BussolaItem,
-  contact?: CRMContactDetail
+  contact?: CRMContactDetail,
+  transitOverride?: AstrologicalTransitMonth
 ): Promise<{
   file: File;
   blob: Blob;
   fileName: string;
 }> {
+  const activeTransit = transitOverride || resolveBiancaTransitForCompetencia(item.competencia);
+
   if (item.tipo === 'amorosa') {
-    return generateAmorosaPdf(item, contact);
+    return generateAmorosaPdf(item, contact, activeTransit);
   }
   if (item.tipo === 'profissional') {
-    return generateProfissionalPdf(item, contact);
+    return generateProfissionalPdf(item, contact, activeTransit);
   }
   if (item.tipo === 'reconexao') {
-    return generateReconexaoPdf(item, contact);
+    return generateReconexaoPdf(item, contact, activeTransit);
   }
 
   const { jsPDF } = await import('jspdf');
 
   const tipoLabel = getBussolaTypeLabel(item.tipo);
+  const cleanLine = (s?: string) => (s || '').replace(/\s*[—–]\s*/g, ', ').replace(/\s+/g, ' ').trim();
 
   const safeNameSlug = (item.nomeCliente || 'Cliente')
     .normalize('NFD')
@@ -2555,20 +2578,58 @@ export async function generateBussolaPdfFile(
   const pageH = 297;
   const margin = 16;
   const contentW = pageW - margin * 2;
+  const maxY = 278;
+  let pageNumber = 1;
 
-  // Fundo pergaminho suave
+  const drawFooterChrome = () => {
+    docPdf.setTextColor(110, 103, 138);
+    docPdf.setFont('helvetica', 'normal');
+    docPdf.setFontSize(8.2);
+    docPdf.text('Com carinho e direção, Bianca Tofoli  •  Casa 6  •  casa6.com.br', margin, pageH - 8);
+    docPdf.text(`Página ${pageNumber}`, pageW - margin, pageH - 8, { align: 'right' });
+  };
+
+  const addContinuationPage = (subtitle = 'Continuação') => {
+    docPdf.addPage();
+    pageNumber += 1;
+
+    docPdf.setFillColor(250, 248, 245);
+    docPdf.rect(0, 0, pageW, pageH, 'F');
+
+    docPdf.setFillColor(43, 37, 102);
+    docPdf.rect(0, 0, pageW, 22, 'F');
+    docPdf.setFillColor(240, 181, 94);
+    docPdf.rect(0, 22, pageW, 1.4, 'F');
+
+    docPdf.setTextColor(240, 181, 94);
+    docPdf.setFont('helvetica', 'bold');
+    docPdf.setFontSize(8.5);
+    docPdf.text(`CASA 6  •  ${tipoLabel.toUpperCase()}  •  ${item.competencia}`, margin, 9);
+
+    docPdf.setTextColor(255, 255, 255);
+    docPdf.setFont('times', 'bold');
+    docPdf.setFontSize(12.5);
+    docPdf.text(cleanLine(item.nomeCliente || item.apelidoCliente || 'Consulente'), margin, 17);
+
+    docPdf.setTextColor(225, 220, 240);
+    docPdf.setFont('helvetica', 'normal');
+    docPdf.setFontSize(8.5);
+    docPdf.text(cleanLine(subtitle), pageW - margin, 17, { align: 'right' });
+
+    drawFooterChrome();
+    return 31;
+  };
+
+  // Página 1: Fundo pergaminho suave + Cabeçalho Roxo Cósmico
   docPdf.setFillColor(250, 248, 245);
   docPdf.rect(0, 0, pageW, pageH, 'F');
 
-  // Cabeçalho Roxo Cósmico
   docPdf.setFillColor(43, 37, 102);
   docPdf.rect(0, 0, pageW, 50, 'F');
 
-  // Friso Dourado
   docPdf.setFillColor(240, 181, 94);
   docPdf.rect(0, 50, pageW, 2.2, 'F');
 
-  // Textos do Cabeçalho
   docPdf.setTextColor(240, 181, 94);
   docPdf.setFont('helvetica', 'bold');
   docPdf.setFontSize(9.5);
@@ -2582,7 +2643,7 @@ export async function generateBussolaPdfFile(
   docPdf.setFont('helvetica', 'bold');
   docPdf.setFontSize(12);
   docPdf.setTextColor(240, 181, 94);
-  docPdf.text(item.nomeCliente || item.apelidoCliente || 'Consulente', pageW / 2, 34, { align: 'center' });
+  docPdf.text(cleanLine(item.nomeCliente || item.apelidoCliente || 'Consulente'), pageW / 2, 34, { align: 'center' });
 
   const triadeLine = `Sol em ${item.sol}   |   Lua em ${item.lua}   |   Ascendente em ${item.ascendente}${
     item.casaAtivada ? `   |   Casa ${item.casaAtivada}` : ''
@@ -2591,57 +2652,100 @@ export async function generateBussolaPdfFile(
   docPdf.setFontSize(9.5);
   docPdf.setTextColor(225, 220, 240);
   docPdf.text(triadeLine, pageW / 2, 43, { align: 'center' });
+  drawFooterChrome();
 
-  let y = 60;
+  let y = 59;
 
-  const drawCard = (title: string, lines: string[], accentRgb: [number, number, number] = [240, 181, 94]) => {
+  // Desenha qualquer card com paginação automática linha a linha (nunca corta nem sobrepõe)
+  const drawCard = (
+    title: string,
+    paragraphs: string[],
+    accentRgb: [number, number, number] = [240, 181, 94],
+    continueSubtitle = 'Análise & Direcionamento'
+  ) => {
     docPdf.setFont('helvetica', 'normal');
-    docPdf.setFontSize(10.5);
+    docPdf.setFontSize(10.1);
     const wrapped: string[] = [];
-    lines.forEach((raw) => {
-      const split = docPdf.splitTextToSize(raw, contentW - 14);
+    paragraphs.forEach((raw, idx) => {
+      const cleaned = cleanLine(raw);
+      if (!cleaned) return;
+      const split = docPdf.splitTextToSize(cleaned, contentW - 14) as string[];
       wrapped.push(...split);
+      if (idx < paragraphs.length - 1 && paragraphs.length > 1 && !cleaned.startsWith('•')) {
+        wrapped.push('');
+      }
     });
-    const cardH = Math.max(24, 15 + wrapped.length * 5.2 + 5);
+    if (wrapped.length === 0) return;
 
-    docPdf.setFillColor(255, 255, 255);
-    docPdf.setDrawColor(232, 223, 209);
-    docPdf.roundedRect(margin, y, contentW, cardH, 4, 4, 'FD');
+    const lineH = 5.0;
+    const headerH = 14;
+    const bottomPad = 5.5;
+    let cursor = 0;
+    let isContinuation = false;
 
-    docPdf.setFillColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-    docPdf.rect(margin, y + 3, 1.8, cardH - 6, 'F');
+    while (cursor < wrapped.length) {
+      let available = maxY - y;
+      if (available < headerH + lineH * 2 + bottomPad) {
+        y = addContinuationPage(continueSubtitle);
+        available = maxY - y;
+      }
 
-    docPdf.setTextColor(184, 115, 20);
-    docPdf.setFont('helvetica', 'bold');
-    docPdf.setFontSize(8.5);
-    docPdf.text(title.toUpperCase(), margin + 6, y + 8);
+      const maxLinesHere = Math.max(1, Math.floor((available - headerH - bottomPad) / lineH));
+      const chunk = wrapped.slice(cursor, cursor + maxLinesHere);
+      const cardH = Math.max(22, headerH + chunk.length * lineH + bottomPad);
 
-    docPdf.setTextColor(43, 37, 102);
-    docPdf.setFont('helvetica', 'normal');
-    docPdf.setFontSize(10.3);
-    docPdf.text(wrapped, margin + 6, y + 15);
+      docPdf.setFillColor(255, 255, 255);
+      docPdf.setDrawColor(232, 223, 209);
+      docPdf.roundedRect(margin, y, contentW, cardH, 4, 4, 'FD');
 
-    y += cardH + 5.5;
+      docPdf.setFillColor(accentRgb[0], accentRgb[1], accentRgb[2]);
+      docPdf.rect(margin, y + 3, 1.8, cardH - 6, 'F');
+
+      docPdf.setTextColor(184, 115, 20);
+      docPdf.setFont('helvetica', 'bold');
+      docPdf.setFontSize(8.5);
+      const displayTitle = isContinuation ? `${title.toUpperCase()} (CONTINUAÇÃO)` : title.toUpperCase();
+      docPdf.text(displayTitle, margin + 6, y + 8);
+
+      docPdf.setTextColor(43, 37, 102);
+      docPdf.setFont('helvetica', 'normal');
+      docPdf.setFontSize(10.1);
+      docPdf.text(chunk, margin + 6, y + 14.5);
+
+      y += cardH + 5;
+      cursor += chunk.length;
+      isContinuation = true;
+    }
   };
 
-  // 1. Foco Astrológico do Mês
-  drawCard('1. Foco Astrológico do Mês', [(item.focoMensal || item.focoPrimeiraQuinzena || '').trim()]);
+  // 1. Foco Astrológico do Mês (incluindo 2ª quinzena caso distinta)
+  const focoMain = cleanLine(item.focoMensal || item.focoPrimeiraQuinzena || '');
+  const focoSec = cleanLine(item.focoSegundaQuinzena || '');
+  const focoParas = [focoMain];
+  if (focoSec && focoSec !== focoMain) {
+    focoParas.push(`2ª Quinzena: ${focoSec}`);
+  }
+  drawCard('1. Foco Astrológico do Mês', focoParas);
 
   // 2. Cuidados e Pontos de Atenção
   const cuidadosLines = (item.cuidados || '')
     .split('\n')
-    .map((l) => l.trim())
+    .map((l) => l.replace(/^[-•*]\s*/, '').trim())
     .filter(Boolean)
     .map((l) => `•  ${l}`);
   drawCard('2. Cuidados e Pontos de Atenção', cuidadosLines.length > 0 ? cuidadosLines : ['—']);
 
-  // 3. Dias Astrais & Dias de Atenção (lado a lado)
+  // 3. Dias Astrais & Dias de Atenção (lado a lado com proteção de quebra de página)
   const halfW = (contentW - 5) / 2;
   docPdf.setFont('helvetica', 'normal');
   docPdf.setFontSize(9.8);
-  const astraisWrapped = docPdf.splitTextToSize(item.diasAstrais || '—', halfW - 10);
-  const atencaoWrapped = docPdf.splitTextToSize(item.diasAtencao || '—', halfW - 10);
+  const astraisWrapped = docPdf.splitTextToSize(cleanLine(item.diasAstrais) || '—', halfW - 10) as string[];
+  const atencaoWrapped = docPdf.splitTextToSize(cleanLine(item.diasAtencao) || '—', halfW - 10) as string[];
   const dualH = Math.max(24, 14 + Math.max(astraisWrapped.length, atencaoWrapped.length) * 4.8 + 4);
+
+  if (y + dualH > maxY) {
+    y = addContinuationPage('Datas-Chave do Ciclo');
+  }
 
   // Esquerda: Dias Astrais
   docPdf.setFillColor(236, 253, 245);
@@ -2670,21 +2774,24 @@ export async function generateBussolaPdfFile(
   docPdf.setTextColor(124, 45, 18);
   docPdf.text(atencaoWrapped, rightX + 5, y + 14.5);
 
-  y += dualH + 5.5;
+  y += dualH + 5;
 
   // 4. Direcionamento Prático
   const dirLines = (item.direcionamentoPratico || '')
     .split('\n')
-    .map((l) => l.trim())
+    .map((l) => l.replace(/^[-•*]\s*/, '').trim())
     .filter(Boolean)
     .map((l) => `•  ${l}`);
   drawCard('5. Direcionamento Prático', dirLines.length > 0 ? dirLines : ['—'], [43, 37, 102]);
 
-  // 5. Pergunta para o seu Diário
+  // 5. Pergunta para o seu Diário (com quebra de página segura)
   docPdf.setFont('times', 'italic');
-  docPdf.setFontSize(11.5);
-  const qWrapped = docPdf.splitTextToSize(`"${(item.perguntaDiario || '').trim()}"`, contentW - 14);
+  docPdf.setFontSize(11.3);
+  const qWrapped = docPdf.splitTextToSize(`"${cleanLine(item.perguntaDiario)}"`, contentW - 14) as string[];
   const qH = Math.max(22, 14 + qWrapped.length * 5.2 + 4);
+  if (y + qH > maxY) {
+    y = addContinuationPage('Reflexão & Checkpoints da Bianca');
+  }
   docPdf.setFillColor(252, 249, 244);
   docPdf.setDrawColor(232, 223, 209);
   docPdf.roundedRect(margin, y, contentW, qH, 4, 4, 'FD');
@@ -2694,34 +2801,90 @@ export async function generateBussolaPdfFile(
   docPdf.text('6. PERGUNTA PARA O SEU DIÁRIO', margin + 6, y + 8);
   docPdf.setTextColor(43, 37, 102);
   docPdf.setFont('times', 'italic');
-  docPdf.setFontSize(11.5);
+  docPdf.setFontSize(11.3);
   docPdf.text(qWrapped, margin + 6, y + 15);
 
-  y += qH + 6;
+  y += qH + 5.5;
 
-  // 6. Banner Final: Palavra de Ordem
+  // 6. Resumo Personalizado da Bianca (quando preenchido no item)
+  const resumoBiancaParas = (item.resumoBianca || '')
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (resumoBiancaParas.length > 0) {
+    drawCard('Resumo Personalizado da Bianca', resumoBiancaParas, [43, 37, 102], 'Resumo & Checkpoints da Bianca');
+  }
+
+  // 7. Checkpoints da Bianca (quando preenchido no item)
+  const checkpointsBiancaLines = (item.checkpointsBianca || '')
+    .split(/\n+/)
+    .map((l) => l.replace(/^[-•*]\s*/, '').trim())
+    .filter(Boolean)
+    .map((l, idx) => `•  Checkpoint ${String(idx + 1).padStart(2, '0')}: ${l}`);
+  if (checkpointsBiancaLines.length > 0) {
+    drawCard('Checkpoints da Bianca', checkpointsBiancaLines, [240, 181, 94], 'Resumo & Checkpoints da Bianca');
+  }
+
+  // 8. Análise do Céu do Mês escrita pela Bianca (1ª Quinzena, 2ª Quinzena ou Resumo Geral)
+  if (activeTransit) {
+    const isReal = (txt?: string) => {
+      const t = (txt || '').trim();
+      return t.length > 0 && !t.startsWith('Geração baseada na Ficha Técnica oficial');
+    };
+    const p1Paras = isReal(activeTransit.primeiraQuinzena)
+      ? (activeTransit.primeiraQuinzena || '').split(/\n+/).map((l) => l.trim()).filter(Boolean)
+      : [];
+    const p2Paras = isReal(activeTransit.segundaQuinzena)
+      ? (activeTransit.segundaQuinzena || '').split(/\n+/).map((l) => l.trim()).filter(Boolean)
+      : [];
+    const interpParas =
+      p1Paras.length === 0 && p2Paras.length === 0 && isReal(activeTransit.interpretacaoMes)
+        ? (activeTransit.interpretacaoMes || '').split(/\n+/).map((l) => l.trim()).filter(Boolean)
+        : [];
+
+    if (p1Paras.length > 0) {
+      drawCard(
+        `Análise da Bianca • 1ª Quinzena (${item.competencia})`,
+        p1Paras,
+        [43, 37, 102],
+        'Análise da Bianca'
+      );
+    }
+    if (p2Paras.length > 0) {
+      drawCard(
+        `Análise da Bianca • 2ª Quinzena (${item.competencia})`,
+        p2Paras,
+        [43, 37, 102],
+        'Análise da Bianca'
+      );
+    }
+    if (interpParas.length > 0) {
+      drawCard(
+        `Resumo Astrológico do Mês pela Bianca (${item.competencia})`,
+        interpParas,
+        [43, 37, 102],
+        'Análise da Bianca'
+      );
+    }
+  }
+
+  // 9. Banner Final: Palavra de Ordem (nunca sobrepõe conteúdo anterior!)
   const bannerH = 26;
-  const finalBannerY = Math.min(y, pageH - bannerH - 18);
+  if (y + bannerH > maxY) {
+    y = addContinuationPage('Palavra de Ordem');
+  }
   docPdf.setFillColor(43, 37, 102);
-  docPdf.roundedRect(margin, finalBannerY, contentW, bannerH, 5, 5, 'F');
+  docPdf.roundedRect(margin, y, contentW, bannerH, 5, 5, 'F');
 
   docPdf.setTextColor(216, 211, 232);
   docPdf.setFont('helvetica', 'bold');
   docPdf.setFontSize(8.5);
-  docPdf.text('A SUA PALAVRA DE ORDEM DO MÊS', pageW / 2, finalBannerY + 9, { align: 'center' });
+  docPdf.text('A SUA PALAVRA DE ORDEM DO MÊS', pageW / 2, y + 9, { align: 'center' });
 
   docPdf.setTextColor(240, 181, 94);
   docPdf.setFont('times', 'bold');
   docPdf.setFontSize(18);
-  docPdf.text((item.palavraOrdem || 'CLAREZA').toUpperCase(), pageW / 2, finalBannerY + 19.5, { align: 'center' });
-
-  // Rodapé Oficial
-  docPdf.setTextColor(110, 103, 138);
-  docPdf.setFont('helvetica', 'normal');
-  docPdf.setFontSize(8.5);
-  docPdf.text('Com carinho e direção, Bianca Tofoli  •  Casa 6  •  casa6.com.br', pageW / 2, pageH - 8, {
-    align: 'center'
-  });
+  docPdf.text((item.palavraOrdem || 'CLAREZA').toUpperCase(), pageW / 2, y + 19.5, { align: 'center' });
 
   const blob = docPdf.output('blob');
   const file = new File([blob], fileName, { type: 'application/pdf' });

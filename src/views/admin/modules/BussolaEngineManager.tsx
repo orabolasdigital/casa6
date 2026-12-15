@@ -1881,6 +1881,38 @@ export const BussolaEngineManager: React.FC = () => {
                 />
               </div>
 
+              {/* Resumo Personalizado da Bianca (Opcional — exibido integralmente no PDF) */}
+              <div className="space-y-1 pt-2 border-t border-[#F0EBE1]">
+                <label className="font-bold text-[#22205A] flex justify-between flex-wrap gap-1">
+                  <span>8. Resumo Personalizado da Bianca (Exibido no PDF)</span>
+                  <span className="text-[10px] font-semibold text-[#D99426]">Opcional · Texto livre</span>
+                </label>
+                <textarea
+                  rows={4}
+                  value={editingItem.resumoBianca || ''}
+                  onChange={(e) => setEditingItem({ ...editingItem, resumoBianca: e.target.value })}
+                  placeholder="Escreva aqui o resumo personalizado, percepções e observações da Bianca para constar integralmente no PDF desta Bússola..."
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-[#22205A] leading-relaxed resize-y"
+                />
+              </div>
+
+              {/* Checkpoints da Bianca (Opcional — 1 por linha, exibidos integralmente no PDF) */}
+              <div className="space-y-1">
+                <label className="font-bold text-[#22205A] flex justify-between flex-wrap gap-1">
+                  <span>9. Checkpoints da Bianca (1 ponto por linha · Exibido no PDF)</span>
+                  <span className="text-[10px] font-semibold text-[#D99426]">
+                    {(editingItem.checkpointsBianca || '').split('\n').filter((l) => l.trim()).length} checkpoint(s)
+                  </span>
+                </label>
+                <textarea
+                  rows={4}
+                  value={editingItem.checkpointsBianca || ''}
+                  onChange={(e) => setEditingItem({ ...editingItem, checkpointsBianca: e.target.value })}
+                  placeholder="Digite cada checkpoint em uma linha separada (ex: Revisar limites emocionais na rotina, Priorizar conversas claras na 2ª quinzena)..."
+                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3 text-[#22205A] leading-relaxed resize-y"
+                />
+              </div>
+
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#F0EBE1]">
                 <button
                   type="button"
