@@ -39,6 +39,7 @@ import { trackAnalyticsEvent } from '../../services/analytics';
 import { lookupCRMContactByEmail } from '../../services/formValidation';
 import { DEFAULT_BUSSOLA_CMS, getBussolaCMS } from '../../services/siteServicesCMS';
 import { BussolaBriefingQuizModal } from '../../components/bussola/BussolaBriefingQuizModal';
+import { AstralBirthFields } from '../../components/common/AstralBirthFields';
 import {
   BussolaBriefingSubmission,
   BussolaLineType,
@@ -105,9 +106,10 @@ const RevealOnScroll: React.FC<{
 };
 
 export const BussulaView: React.FC<BussulaViewProps> = () => {
-  // Estado da Bússola Selecionada e Fluxo Invertido: 1. Quiz → 2. Dados do Mapa → 3. Pagamento → 4. Envio WhatsApp & E-mail
-  const [selectedBussola, setSelectedBussola] = useState<BussolaLineType>('profissional');
+  // Estado da Bússola Selecionada e Fluxo: 1. Quiz (1 pergunta por etapa) → 2. Dados do Mapa → 3. Pagamento → 4. Envio WhatsApp & E-mail
+  const [selectedBussola, setSelectedBussola] = useState<BussolaLineType>('pessoal');
   const [wizardStep, setWizardStep] = useState<'quiz' | 'dados_mapa' | 'concluido'>('quiz');
+  const [quizQuestionIdx, setQuizQuestionIdx] = useState<number>(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string | string[]>>({});
   const [tratamento, setTratamento] = useState<TratamentoPreferido>('feminino');
   const [origemHorario, setOrigemHorario] = useState<HorarioOrigem>('certidao');
@@ -627,231 +629,318 @@ ${answersText}`;
 
             <div className="bg-white/95 backdrop-blur-xs rounded-[28px] sm:rounded-3xl border border-[#EADBCC]/70 p-6 sm:p-10 shadow-[0_16px_40px_rgba(43,37,102,0.04)] space-y-6">
               
-              {/* Seletor das 4 Bússolas Interativo */}
-              <div className="space-y-2.5">
-                <label className="text-xs font-bold text-[#2B2566] uppercase tracking-wider block">
-                  1. Escolha a Bússola que deseja receber: *
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedBussola('profissional')}
-                    className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
-                      selectedBussola === 'profissional'
-                        ? 'border-[#F0B55E] bg-[#F4EFE6]/70 shadow-sm ring-1 ring-[#F0B55E]'
-                        : 'border-[#EADBCC]/80 bg-white hover:border-[#F0B55E]/60'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F]">Carreira</span>
-                      <span className="font-bold text-xs text-[#2B2566]">R$ 47,00</span>
-                    </div>
-                    <div className="space-y-0.5">
-                      <h4 className="font-heading font-bold text-sm text-[#2B2566]">Bússola Profissional</h4>
-                      <p className="text-[11px] text-[#534D6B]">Dossiê 11 págs + Plano em 5 Passos.</p>
-                    </div>
-                  </button>
+              {/* Seletor das 4 Bússolas Interativo — Ordem fixa: Pessoal → Amorosa → Reconexão → Profissional (cada uma com cor própria) */}
+              {(() => {
+                const bussolaCards: Array<{
+                  id: BussolaLineType;
+                  badge: string;
+                  title: string;
+                  desc: string;
+                  activeCard: string;
+                  idleCard: string;
+                  badgeClass: string;
+                  barClass: string;
+                  optionActive: string;
+                  questionBorder: string;
+                }> = [
+                  {
+                    id: 'pessoal',
+                    badge: 'Mensal',
+                    title: 'Bússola Pessoal',
+                    desc: 'Trânsitos e orientações do seu mês.',
+                    activeCard: 'border-amber-500 bg-amber-50/70 shadow-sm ring-2 ring-amber-400/70',
+                    idleCard: 'border-amber-200 bg-white hover:border-amber-400',
+                    badgeClass: 'bg-amber-100 text-amber-800',
+                    barClass: 'bg-amber-500',
+                    optionActive: 'bg-amber-600 text-white border-amber-600 font-semibold',
+                    questionBorder: 'border-amber-300 bg-amber-50/30'
+                  },
+                  {
+                    id: 'amorosa',
+                    badge: 'Amor',
+                    title: 'Bússola Amorosa',
+                    desc: '6 págs · Vênus, Casa 7, Lua e afeto.',
+                    activeCard: 'border-rose-500 bg-rose-50/70 shadow-sm ring-2 ring-rose-400/70',
+                    idleCard: 'border-rose-200 bg-white hover:border-rose-400',
+                    badgeClass: 'bg-rose-100 text-rose-800',
+                    barClass: 'bg-rose-500',
+                    optionActive: 'bg-rose-600 text-white border-rose-600 font-semibold',
+                    questionBorder: 'border-rose-300 bg-rose-50/30'
+                  },
+                  {
+                    id: 'reconexao',
+                    badge: 'Reconexão',
+                    title: 'Bússola de Reconexão',
+                    desc: 'Voltar para Si · 10 págs + Plano 7 Dias.',
+                    activeCard: 'border-emerald-500 bg-emerald-50/70 shadow-sm ring-2 ring-emerald-400/70',
+                    idleCard: 'border-emerald-200 bg-white hover:border-emerald-400',
+                    badgeClass: 'bg-emerald-100 text-emerald-800',
+                    barClass: 'bg-emerald-500',
+                    optionActive: 'bg-emerald-600 text-white border-emerald-600 font-semibold',
+                    questionBorder: 'border-emerald-300 bg-emerald-50/30'
+                  },
+                  {
+                    id: 'profissional',
+                    badge: 'Carreira',
+                    title: 'Bússola Profissional',
+                    desc: 'Dossiê 11 págs + Plano em 5 Passos.',
+                    activeCard: 'border-indigo-500 bg-indigo-50/70 shadow-sm ring-2 ring-indigo-400/70',
+                    idleCard: 'border-indigo-200 bg-white hover:border-indigo-400',
+                    badgeClass: 'bg-indigo-100 text-indigo-800',
+                    barClass: 'bg-indigo-600',
+                    optionActive: 'bg-indigo-600 text-white border-indigo-600 font-semibold',
+                    questionBorder: 'border-indigo-300 bg-indigo-50/30'
+                  }
+                ];
 
-                  <button
-                    type="button"
-                    onClick={() => setSelectedBussola('amorosa')}
-                    className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
-                      selectedBussola === 'amorosa'
-                        ? 'border-[#F0B55E] bg-[#F4EFE6]/70 shadow-sm ring-1 ring-[#F0B55E]'
-                        : 'border-[#EADBCC]/80 bg-white hover:border-[#F0B55E]/60'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F]">Amor</span>
-                      <span className="font-bold text-xs text-[#2B2566]">R$ 47,00</span>
-                    </div>
-                    <div className="space-y-0.5">
-                      <h4 className="font-heading font-bold text-sm text-[#2B2566]">Bússola Amorosa</h4>
-                      <p className="text-[11px] text-[#534D6B]">6 págs · Vênus, Casa 7, Lua e afeto.</p>
-                    </div>
-                  </button>
+                const activeTheme = bussolaCards.find((b) => b.id === selectedBussola) || bussolaCards[0];
+                const safeQIdx = Math.min(quizQuestionIdx, Math.max(0, activeQuizQuestions.length - 1));
+                const currentQ = activeQuizQuestions[safeQIdx];
+                const progressPct = activeQuizQuestions.length
+                  ? Math.round(((safeQIdx + 1) / activeQuizQuestions.length) * 100)
+                  : 100;
 
-                  <button
-                    type="button"
-                    onClick={() => setSelectedBussola('reconexao')}
-                    className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
-                      selectedBussola === 'reconexao'
-                        ? 'border-[#F0B55E] bg-[#F4EFE6]/70 shadow-sm ring-1 ring-[#F0B55E]'
-                        : 'border-[#EADBCC]/80 bg-white hover:border-[#F0B55E]/60'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F]">Reconexão</span>
-                      <span className="font-bold text-xs text-[#2B2566]">R$ 47,00</span>
-                    </div>
-                    <div className="space-y-0.5">
-                      <h4 className="font-heading font-bold text-sm text-[#2B2566]">Bússola de Reconexão</h4>
-                      <p className="text-[11px] text-[#534D6B]">Voltar para Si · 10 págs + Plano 7 Dias.</p>
-                    </div>
-                  </button>
+                const isCurrentQAnswered = (qItem: typeof currentQ, answersMap = quizAnswers) => {
+                  if (!qItem || !qItem.required) return true;
+                  const v = answersMap[qItem.id];
+                  if (Array.isArray(v)) return v.length > 0;
+                  return Boolean(String(v || '').trim());
+                };
 
-                  <button
-                    type="button"
-                    onClick={() => setSelectedBussola('pessoal')}
-                    className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
-                      selectedBussola === 'pessoal'
-                        ? 'border-[#F0B55E] bg-[#F4EFE6]/70 shadow-sm ring-1 ring-[#F0B55E]'
-                        : 'border-[#EADBCC]/80 bg-white hover:border-[#F0B55E]/60'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C987F]">Mensal</span>
-                      <span className="font-bold text-xs text-[#2B2566]">R$ 47,00</span>
+                const handleNextQuestion = (answersOverride?: Record<string, string | string[]>) => {
+                  const mapToUse = answersOverride || quizAnswers;
+                  if (!isCurrentQAnswered(currentQ, mapToUse)) {
+                    setErrorMessage(`Responda esta pergunta para avançar: "${currentQ.label}"`);
+                    return;
+                  }
+                  setErrorMessage('');
+                  if (safeQIdx < activeQuizQuestions.length - 1) {
+                    setQuizQuestionIdx(safeQIdx + 1);
+                  } else {
+                    setWizardStep('dados_mapa');
+                  }
+                };
+
+                return (
+                  <>
+                    <div className="space-y-2.5">
+                      <label className="text-xs font-bold text-[#2B2566] uppercase tracking-wider block">
+                        1. Escolha a Bússola que deseja receber: *
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        {bussolaCards.map((card) => (
+                          <button
+                            key={card.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedBussola(card.id);
+                              setQuizQuestionIdx(0);
+                              setWizardStep('quiz');
+                              setErrorMessage('');
+                            }}
+                            className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                              selectedBussola === card.id ? card.activeCard : card.idleCard
+                            }`}
+                          >
+                            <div className="flex items-center justify-between w-full gap-2">
+                              <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${card.badgeClass}`}>
+                                {card.badge}
+                              </span>
+                              <span className="font-bold text-xs text-[#2B2566]">R$ 47,00</span>
+                            </div>
+                            <div className="space-y-0.5">
+                              <h4 className="font-heading font-bold text-sm text-[#2B2566]">{card.title}</h4>
+                              <p className="text-[11px] text-[#534D6B]">{card.desc}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div className="space-y-0.5">
-                      <h4 className="font-heading font-bold text-sm text-[#2B2566]">Bússola Pessoal</h4>
-                      <p className="text-[11px] text-[#534D6B]">Trânsitos e orientações do seu mês.</p>
-                    </div>
-                  </button>
-                </div>
-              </div>
 
-              {/* Stepper Visual do Novo Fluxo: 1. Quiz → 2. Dados do Mapa → 3. Pagamento → 4. WhatsApp & E-mail */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-3 border-b border-[#EADBCC]/60 text-[11px] font-bold">
-                {[
-                  { id: 'quiz', num: '1', label: 'Quiz da Bússola' },
-                  { id: 'dados_mapa', num: '2', label: 'Dados do Mapa' },
-                  { id: 'pagamento', num: '3', label: 'Pagamento' },
-                  { id: 'concluido', num: '4', label: 'WhatsApp & E-mail' }
-                ].map((s) => {
-                  const isCurrent =
-                    (s.id === 'quiz' && wizardStep === 'quiz') ||
-                    (s.id === 'dados_mapa' && wizardStep === 'dados_mapa' && !checkoutOpen) ||
-                    (s.id === 'pagamento' && checkoutOpen) ||
-                    (s.id === 'concluido' && wizardStep === 'concluido');
-                  const isDone =
-                    (s.id === 'quiz' && (wizardStep === 'dados_mapa' || wizardStep === 'concluido')) ||
-                    (s.id === 'dados_mapa' && (checkoutOpen || wizardStep === 'concluido')) ||
-                    (s.id === 'pagamento' && wizardStep === 'concluido');
-                  return (
-                    <div
-                      key={s.id}
-                      className={`px-3 py-2 rounded-xl border flex items-center gap-2 ${
-                        isCurrent
-                          ? 'bg-[#2B2566] text-[#F0B55E] border-[#2B2566]'
-                          : isDone
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : 'bg-[#FAF8F5] text-[#8C87A3] border-[#EADBCC]'
-                      }`}
-                    >
-                      <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px] font-black shrink-0">
-                        {isDone ? '✓' : s.num}
-                      </span>
-                      <span className="truncate">{s.label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Mensagem de Erro de Validação */}
-              {errorMessage && (
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
-                  {errorMessage}
-                </div>
-              )}
-
-              {/* ETAPA 1: QUIZ PERSONALIZADO DA BÚSSOLA ESCOLHIDA */}
-              {wizardStep === 'quiz' && (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-2xl bg-[#F4EFE6] border border-[#EADBCC] text-xs text-[#423C7B]">
-                    <strong>Etapa 1 · Quiz de {BUSSOLA_GUIDELINES[selectedBussola].nomeOficial}:</strong> responda as perguntas abaixo para personalizarmos o seu PDF antes de informar os dados do mapa astral e finalizar o pagamento.
-                  </div>
-
-                  <div className="space-y-3.5">
-                    {activeQuizQuestions.map((q) => {
-                      const val = quizAnswers[q.id];
-                      const multi = Array.isArray(val) ? val : [];
-                      return (
-                        <div key={q.id} className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EADBCC]/80 space-y-2">
-                          <div>
-                            <label className="text-xs font-bold text-[#2B2566] block">
-                              {q.label} {q.required && <span className="text-rose-600">*</span>}
-                            </label>
-                            {q.helper && <span className="text-[11px] text-[#68638C]">{q.helper}</span>}
+                    {/* Stepper Visual do Fluxo: 1. Quiz → 2. Dados do Mapa → 3. Pagamento → 4. WhatsApp & E-mail */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-3 border-b border-[#EADBCC]/60 text-[11px] font-bold">
+                      {[
+                        { id: 'quiz', num: '1', label: 'Quiz da Bússola' },
+                        { id: 'dados_mapa', num: '2', label: 'Dados do Mapa' },
+                        { id: 'pagamento', num: '3', label: 'Pagamento' },
+                        { id: 'concluido', num: '4', label: 'WhatsApp & E-mail' }
+                      ].map((s) => {
+                        const isCurrent =
+                          (s.id === 'quiz' && wizardStep === 'quiz') ||
+                          (s.id === 'dados_mapa' && wizardStep === 'dados_mapa' && !checkoutOpen) ||
+                          (s.id === 'pagamento' && checkoutOpen) ||
+                          (s.id === 'concluido' && wizardStep === 'concluido');
+                        const isDone =
+                          (s.id === 'quiz' && (wizardStep === 'dados_mapa' || wizardStep === 'concluido')) ||
+                          (s.id === 'dados_mapa' && (checkoutOpen || wizardStep === 'concluido')) ||
+                          (s.id === 'pagamento' && wizardStep === 'concluido');
+                        return (
+                          <div
+                            key={s.id}
+                            className={`px-3 py-2 rounded-xl border flex items-center gap-2 ${
+                              isCurrent
+                                ? 'bg-[#2B2566] text-[#F0B55E] border-[#2B2566]'
+                                : isDone
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-[#FAF8F5] text-[#8C87A3] border-[#EADBCC]'
+                            }`}
+                          >
+                            <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px] font-black shrink-0">
+                              {isDone ? '✓' : s.num}
+                            </span>
+                            <span className="truncate">{s.label}</span>
                           </div>
+                        );
+                      })}
+                    </div>
 
-                          {q.type === 'text' && (
-                            <input
-                              type="text"
-                              value={typeof val === 'string' ? val : ''}
-                              onChange={(e) => setQuizAnswers((p) => ({ ...p, [q.id]: e.target.value }))}
-                              placeholder={q.placeholder}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DAD2C4] bg-white text-xs"
+                    {/* Mensagem de Erro de Validação */}
+                    {errorMessage && (
+                      <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                        {errorMessage}
+                      </div>
+                    )}
+
+                    {/* ETAPA 1: QUIZ EM ETAPAS DINÂMICAS (1 PERGUNTA POR VEZ) */}
+                    {wizardStep === 'quiz' && currentQ && (
+                      <div className="space-y-4">
+                        {/* Cabeçalho de Progresso do Quiz */}
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-[#2B2566]">
+                              {BUSSOLA_GUIDELINES[selectedBussola].nomeOficial} &bull; Pergunta {safeQIdx + 1} de {activeQuizQuestions.length}
+                            </span>
+                            <span className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${activeTheme.badgeClass}`}>
+                              {progressPct}%
+                            </span>
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-[#EFE9DF] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${activeTheme.barClass}`}
+                              style={{ width: `${progressPct}%` }}
                             />
-                          )}
-
-                          {q.type === 'textarea' && (
-                            <textarea
-                              rows={3}
-                              value={typeof val === 'string' ? val : ''}
-                              onChange={(e) => setQuizAnswers((p) => ({ ...p, [q.id]: e.target.value }))}
-                              placeholder={q.placeholder}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DAD2C4] bg-white text-xs"
-                            />
-                          )}
-
-                          {q.type === 'single' && q.options && (
-                            <div className="space-y-1.5">
-                              {q.options.map((opt) => (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  onClick={() => setQuizAnswers((p) => ({ ...p, [q.id]: opt.value }))}
-                                  className={`w-full text-left px-3.5 py-2 rounded-xl border text-xs cursor-pointer transition-all ${
-                                    val === opt.value
-                                      ? 'bg-[#2B2566] text-white border-[#2B2566] font-semibold'
-                                      : 'bg-white text-[#423C7B] border-[#EADBCC] hover:border-[#F0B55E]'
-                                  }`}
-                                >
-                                  {opt.label}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-
-                          {q.type === 'multi' && q.options && (
-                            <div className="space-y-1.5">
-                              {q.options.map((opt) => {
-                                const sel = multi.includes(opt.value);
-                                const dis = !sel && Boolean(q.maxSelections && multi.length >= q.maxSelections);
-                                return (
-                                  <button
-                                    key={opt.value}
-                                    type="button"
-                                    disabled={dis}
-                                    onClick={() => toggleQuizMulti(q.id, opt.value, q.maxSelections)}
-                                    className={`w-full text-left px-3.5 py-2 rounded-xl border text-xs cursor-pointer transition-all disabled:opacity-45 ${
-                                      sel
-                                        ? 'bg-[#2B2566] text-white border-[#2B2566] font-semibold'
-                                        : 'bg-white text-[#423C7B] border-[#EADBCC] hover:border-[#F0B55E]'
-                                    }`}
-                                  >
-                                    {sel ? '✓ ' : ''}{opt.label}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
+                          </div>
                         </div>
-                      );
-                    })}
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={handleAdvanceFromQuiz}
-                    className="w-full py-4 px-6 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-extrabold text-sm uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>Avançar para Dados do Mapa Astral</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
+                        {/* Cartão da Pergunta Atual */}
+                        {(() => {
+                          const q = currentQ;
+                          const val = quizAnswers[q.id];
+                          const multi = Array.isArray(val) ? val : [];
+                          return (
+                            <div
+                              key={q.id}
+                              className={`p-5 sm:p-6 rounded-2xl border-2 space-y-3.5 transition-all animate-fadeIn ${activeTheme.questionBorder}`}
+                            >
+                              <div className="space-y-1">
+                                <label className="text-sm sm:text-base font-heading font-bold text-[#2B2566] block leading-snug">
+                                  {q.label} {q.required && <span className="text-rose-600">*</span>}
+                                </label>
+                                {q.helper && <span className="text-xs text-[#68638C] block">{q.helper}</span>}
+                              </div>
+
+                              {q.type === 'text' && (
+                                <input
+                                  type="text"
+                                  value={typeof val === 'string' ? val : ''}
+                                  onChange={(e) => setQuizAnswers((p) => ({ ...p, [q.id]: e.target.value }))}
+                                  placeholder={q.placeholder}
+                                  className="w-full px-4 py-3 rounded-xl border border-[#DAD2C4] bg-white text-sm text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
+                                />
+                              )}
+
+                              {q.type === 'textarea' && (
+                                <textarea
+                                  rows={3}
+                                  value={typeof val === 'string' ? val : ''}
+                                  onChange={(e) => setQuizAnswers((p) => ({ ...p, [q.id]: e.target.value }))}
+                                  placeholder={q.placeholder}
+                                  className="w-full px-4 py-3 rounded-xl border border-[#DAD2C4] bg-white text-sm text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
+                                />
+                              )}
+
+                              {q.type === 'single' && q.options && (
+                                <div className="space-y-2">
+                                  {q.options.map((opt) => (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      onClick={() => {
+                                        const nextMap = { ...quizAnswers, [q.id]: opt.value };
+                                        setQuizAnswers(nextMap);
+                                        setTimeout(() => handleNextQuestion(nextMap), 220);
+                                      }}
+                                      className={`w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm cursor-pointer transition-all ${
+                                        val === opt.value
+                                          ? activeTheme.optionActive
+                                          : 'bg-white text-[#423C7B] border-[#EADBCC] hover:border-[#2B2566]'
+                                      }`}
+                                    >
+                                      {opt.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+
+                              {q.type === 'multi' && q.options && (
+                                <div className="space-y-2">
+                                  {q.options.map((opt) => {
+                                    const sel = multi.includes(opt.value);
+                                    const dis = !sel && Boolean(q.maxSelections && multi.length >= q.maxSelections);
+                                    return (
+                                      <button
+                                        key={opt.value}
+                                        type="button"
+                                        disabled={dis}
+                                        onClick={() => toggleQuizMulti(q.id, opt.value, q.maxSelections)}
+                                        className={`w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm cursor-pointer transition-all disabled:opacity-45 ${
+                                          sel
+                                            ? activeTheme.optionActive
+                                            : 'bg-white text-[#423C7B] border-[#EADBCC] hover:border-[#2B2566]'
+                                        }`}
+                                      >
+                                        {sel ? '✓ ' : ''}{opt.label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
+
+                        {/* Navegação entre Perguntas */}
+                        <div className="flex items-center justify-between gap-3 pt-1">
+                          <button
+                            type="button"
+                            disabled={safeQIdx === 0}
+                            onClick={() => {
+                              setErrorMessage('');
+                              setQuizQuestionIdx((i) => Math.max(0, i - 1));
+                            }}
+                            className="px-5 py-3 rounded-full border border-[#D5CEBF] bg-white hover:bg-[#FAF8F5] text-xs font-bold text-[#2B2566] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                          >
+                            ← Anterior
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleNextQuestion()}
+                            className="flex-1 sm:flex-none px-7 py-3.5 rounded-full bg-[#2B2566] hover:bg-[#1E1B4B] text-[#F0B55E] font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all"
+                          >
+                            <span>
+                              {safeQIdx < activeQuizQuestions.length - 1
+                                ? 'Próxima Pergunta'
+                                : 'Continuar para Dados do Mapa'}
+                            </span>
+                            <ArrowRight className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
 
               {/* ETAPA 2: DADOS DE CONTATO & MAPA ASTRAL → PAGAMENTO */}
               {wizardStep === 'dados_mapa' && (
@@ -932,67 +1021,26 @@ ${answersText}`;
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Dia (DD)"
-                      value={birthDay}
-                      onChange={(e) => setBirthDay(e.target.value)}
-                      className="px-3 py-2 rounded-lg border border-[#DAD2C4] bg-[#FAF8F5] text-xs text-center"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Mês (MM)"
-                      value={birthMonth}
-                      onChange={(e) => setBirthMonth(e.target.value)}
-                      className="px-3 py-2 rounded-lg border border-[#DAD2C4] bg-[#FAF8F5] text-xs text-center"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ano (AAAA)"
-                      value={birthYear}
-                      onChange={(e) => setBirthYear(e.target.value)}
-                      className="px-3 py-2 rounded-lg border border-[#DAD2C4] bg-[#FAF8F5] text-xs text-center"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Hora (HH)"
-                      value={birthHour}
-                      onChange={(e) => setBirthHour(e.target.value)}
-                      className="px-3 py-2 rounded-lg border border-[#DAD2C4] bg-[#FAF8F5] text-xs text-center"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Minuto (MM)"
-                      value={birthMinute}
-                      onChange={(e) => setBirthMinute(e.target.value)}
-                      className="px-3 py-2 rounded-lg border border-[#DAD2C4] bg-[#FAF8F5] text-xs text-center"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Cidade de nascimento"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      className="px-4 py-2.5 rounded-xl border border-[#DAD2C4] bg-[#FAF8F5] text-xs text-[#2B2566]"
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="Estado (UF, ex: SP)"
-                      value={state}
-                      onChange={(e) => setState(e.target.value)}
-                      className="px-4 py-2.5 rounded-xl border border-[#DAD2C4] bg-[#FAF8F5] text-xs text-[#2B2566]"
-                    />
-                  </div>
+                  <AstralBirthFields
+                    birthDay={birthDay}
+                    birthMonth={birthMonth}
+                    birthYear={birthYear}
+                    birthHour={birthHour}
+                    birthMinute={birthMinute}
+                    birthState={state}
+                    birthCity={city}
+                    required
+                    compact
+                    onChange={(patch) => {
+                      if (patch.birthDay !== undefined) setBirthDay(patch.birthDay);
+                      if (patch.birthMonth !== undefined) setBirthMonth(patch.birthMonth);
+                      if (patch.birthYear !== undefined) setBirthYear(patch.birthYear);
+                      if (patch.birthHour !== undefined) setBirthHour(patch.birthHour);
+                      if (patch.birthMinute !== undefined) setBirthMinute(patch.birthMinute);
+                      if (patch.birthState !== undefined) setState(patch.birthState);
+                      if (patch.birthCity !== undefined) setCity(patch.birthCity);
+                    }}
+                  />
                 </div>
 
                 <label className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F4EFE6] border border-[#EADBCC] text-xs text-[#423C7B] cursor-pointer">
