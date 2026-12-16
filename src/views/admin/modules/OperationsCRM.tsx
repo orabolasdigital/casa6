@@ -400,7 +400,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         payload = {
           ...contact,
           patotaStatus: 'Não Assinante',
-          tags: currentTags.filter((t) => t !== 'Patota' && t !== 'Patota Ativa' && t !== 'Patota Inativa')
+          tags: currentTags.filter(
+            (t) => t !== 'Patota' && t !== 'Patota Ativa' && t !== 'Patota Inativa' && t !== 'Patota Astral'
+          )
         };
       }
     } else if (tagName === 'Bússola') {
@@ -598,36 +600,59 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
   const currentMonthNumber = useMemo(() => new Date().getMonth() + 1, []);
 
-  // Métricas rápidas globais
+  // Métricas rápidas globais — 100% sincronizadas com as tags de grupo, status Vigente/Renovar e acesso ao grupo
   const metrics = useMemo(() => {
     const total = contacts.length;
-    const patotaTotal = contacts.filter((c) => c.patotaStatus === 'Ativo' || c.patotaStatus === 'Inativo').length;
-    const patotaAtivos = contacts.filter((c) => c.patotaStatus === 'Ativo').length;
-    const patotaInativos = contacts.filter((c) => c.patotaStatus === 'Inativo').length;
-    const patotaPendentesLink = contacts.filter((c) => {
-      if (c.patotaStatus !== 'Ativo' && c.patotaStatus !== 'Inativo') return false;
-      return calculatePatotaSubscriptionState(c).groupAccessState === 'ingressar';
+    const patotaMembers = contacts.filter((c) => getContactGroupTags(c).inPatota);
+    const patotaTotal = patotaMembers.length;
+
+    const patotaAtivos = patotaMembers.filter((c) => {
+      if (c.patotaStatus !== 'Ativo') return false;
+      const sub = calculatePatotaSubscriptionState(c);
+      return sub.statusCode !== 'vencido' && sub.statusCode !== 'cancelado' && sub.groupAccessState !== 'renovar';
     }).length;
-    const patotaAlertas = contacts.filter((c) => {
+
+    const patotaNoGrupo = patotaMembers.filter((c) => {
+      const sub = calculatePatotaSubscriptionState(c);
+      return sub.groupAccessState === 'no_grupo';
+    }).length;
+
+    const patotaInativos = patotaTotal - patotaAtivos;
+    const patotaPendentesLink = patotaMembers.filter(
+      (c) => calculatePatotaSubscriptionState(c).groupAccessState === 'ingressar'
+    ).length;
+    const patotaAlertas = patotaMembers.filter((c) => {
       if (c.patotaStatus !== 'Ativo') return false;
       return Boolean(calculatePatotaSubscriptionState(c).tenureTag);
     }).length;
 
-    // Critério oficial da Bússola: Assinante Bússola OU (Patota Ativo + > 1 ano de cadastro + data, horário, cidade e UF completos)
-    const bussolaElegiveis = contacts.filter((c) => {
-      if (c.tags?.includes('Oculto Bússola')) return false;
-      if (c.tags?.includes('Assinante Bússola')) return true;
-      if (c.patotaStatus !== 'Ativo') return false;
-      const tenure = calculatePatotaTenure(c.clienteDesde, c.apelido || c.nome);
-      if (tenure.months < 12 && tenure.days < 365) return false;
-      if (!c.dataNascimento || !c.horarioNascimento || !c.cidade || !c.uf) return false;
-      return true;
-    }).length;
+    // Bússola: exatamente quem está visível na aba Bússola (Patota Anual Ativo ou quem comprou/ativou tag Bússola)
+    const bussolaMembers = contacts.filter((c) => getContactGroupTags(c).inBussola);
+    const bussolaElegiveis = bussolaMembers.length;
 
-    // Critério oficial de Mapas Astrais: todos os contatos com mapa natal calculado
-    const comMapaCalculado = contacts.filter(
-      (c) => !c.tags?.includes('Oculto Mapas') && Boolean(c.sol && c.ascendente && c.dataNascimento)
-    ).length;
+    // Contagem por tipo de Bússola
+    let bussolaPessoalCount = 0;
+    let bussolaAmorosaCount = 0;
+    let bussolaProfissionalCount = 0;
+    let bussolaReconexaoCount = 0;
+    bussolaMembers.forEach((c) => {
+      const tagsLower = (c.tags || []).map((t) => t.toLowerCase());
+      const hasAmorosa = Boolean(c.bussolaBriefings?.amorosa) || tagsLower.some((t) => t.includes('amorosa'));
+      const hasProfissional = Boolean(c.bussolaBriefings?.profissional) || tagsLower.some((t) => t.includes('profissional'));
+      const hasReconexao = Boolean(c.bussolaBriefings?.reconexao) || tagsLower.some((t) => t.includes('reconex'));
+      const hasPessoal =
+        isPatotaAnualAtivo(c) ||
+        Boolean(c.bussolaBriefings?.pessoal) ||
+        tagsLower.some((t) => t.includes('pessoal')) ||
+        (!hasAmorosa && !hasProfissional && !hasReconexao);
+      if (hasPessoal) bussolaPessoalCount++;
+      if (hasAmorosa) bussolaAmorosaCount++;
+      if (hasProfissional) bussolaProfissionalCount++;
+      if (hasReconexao) bussolaReconexaoCount++;
+    });
+
+    // Mapa Natal: exatamente quem está visível na aba Mapa Natal
+    const comMapaCalculado = contacts.filter((c) => getContactGroupTags(c).inMapaNatal).length;
 
     const aniversariantesMes = contacts.filter(
       (c) =>
@@ -640,10 +665,15 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       total,
       patotaTotal,
       patotaAtivos,
+      patotaNoGrupo,
       patotaInativos,
       patotaPendentesLink,
       patotaAlertas,
       bussolaElegiveis,
+      bussolaPessoalCount,
+      bussolaAmorosaCount,
+      bussolaProfissionalCount,
+      bussolaReconexaoCount,
       comMapaCalculado,
       aniversariantesMes
     };
@@ -864,8 +894,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     return contacts.filter((contact) => {
       // 1. Sub-Aba: Patota
       if (activeSubTab === 'patota') {
-        const isPatota = contact.patotaStatus === 'Ativo' || contact.patotaStatus === 'Inativo';
-        if (!isPatota) return false;
+        if (!getContactGroupTags(contact).inPatota) return false;
 
         const subState = calculatePatotaSubscriptionState(contact);
 
@@ -892,25 +921,14 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         }
       }
 
-      // 2. Sub-Aba: Bússola (APENAS Patota Ativo Anual ou quem comprou/ativou Bússola)
+      // 2. Sub-Aba: Bússola (mesma regra exata do contador/badge)
       if (activeSubTab === 'bussola') {
-        if (contact.tags?.includes('Oculto Bússola')) return false;
-        const hasBoughtOrManualBussola = Boolean(
-          contact.tags?.includes('Bússola') ||
-            contact.bussolaBriefings?.pessoal ||
-            contact.bussolaBriefings?.amorosa ||
-            contact.bussolaBriefings?.profissional ||
-            contact.bussolaBriefings?.reconexao
-        );
-        if (!isPatotaAnualAtivo(contact) && !hasBoughtOrManualBussola) return false;
+        if (!getContactGroupTags(contact).inBussola) return false;
       }
 
-      // 3. Sub-Aba: Mapa Natal (Tag Mapa Natal ou cadastros com mapa natal calculado)
+      // 3. Sub-Aba: Mapa Natal (mesma regra exata do contador/badge)
       if (activeSubTab === 'mapas') {
-        if (contact.tags?.includes('Oculto Mapas')) return false;
-        const hasManualTag = contact.tags?.includes('Mapa Natal');
-        const hasAstroChart = Boolean(contact.sol && contact.ascendente && contact.dataNascimento);
-        if (!hasManualTag && !hasAstroChart) return false;
+        if (!getContactGroupTags(contact).inMapaNatal) return false;
       }
 
       // Busca textual genérica (inclui tags do contato)
@@ -1831,17 +1849,16 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
               {metrics.patotaAtivos.toLocaleString('pt-BR')}
             </div>
             <div className="text-[11px] text-[#8C87A3] mt-1">
-              {metrics.patotaPendentesLink > 0 ? (
-                <span className="text-amber-700 font-bold">📲 {metrics.patotaPendentesLink} pendentes de link VIP</span>
-              ) : (
-                'Todos com acesso liberado'
+              <span>{metrics.patotaNoGrupo} no grupo</span>
+              {metrics.patotaPendentesLink > 0 && (
+                <span className="text-amber-700 font-bold"> · {metrics.patotaPendentesLink} pendentes</span>
               )}
             </div>
           </div>
 
           <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Bússola (&gt;1 Ano)</span>
+              <span className="text-xs font-bold text-[#68638C] uppercase tracking-wider">Bússola</span>
               <div className="p-2 rounded-xl bg-purple-50 text-[#7C3AED]">
                 <Compass className="h-4 w-4 text-[#7C3AED]" />
               </div>
@@ -1849,7 +1866,12 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
             <div className="text-2xl font-heading font-black text-[#7C3AED] mt-2">
               {metrics.bussolaElegiveis.toLocaleString('pt-BR')}
             </div>
-            <div className="text-[11px] text-[#8C87A3] mt-1">Membros VIP com dados completos</div>
+            <div className="text-[10px] text-[#8C87A3] mt-1 truncate" title={`Pessoal: ${metrics.bussolaPessoalCount} | Amorosa: ${metrics.bussolaAmorosaCount} | Profissional: ${metrics.bussolaProfissionalCount} | Reconexão: ${metrics.bussolaReconexaoCount}`}>
+              Pessoal: <strong>{metrics.bussolaPessoalCount}</strong>
+              {metrics.bussolaAmorosaCount > 0 ? ` · Amor: ${metrics.bussolaAmorosaCount}` : ''}
+              {metrics.bussolaProfissionalCount > 0 ? ` · Prof: ${metrics.bussolaProfissionalCount}` : ''}
+              {metrics.bussolaReconexaoCount > 0 ? ` · Recon: ${metrics.bussolaReconexaoCount}` : ''}
+            </div>
           </div>
 
           <div className="bg-white border border-[#E5E0D8] rounded-2xl p-4 shadow-xs">
