@@ -66,8 +66,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
       category: item.id.includes('combo') ? 'COMBOS' : 'ÚNICOS',
       title: item.title,
       fullTitle: item.title,
-      subtitle: item.shortDescription || item.subtitle || '',
-      iconUrl: item.iconUrl,
+      subtitle: (item as any).shortDescription || (item as any).subtitle || item.description || '',
+      iconUrl: (item as any).iconUrl || item.image || DEFAULT_ATENDIMENTOS_CMS.items[idx]?.image || '',
       priceFormatted: item.priceFormatted || `R$ ${Number(item.price || 0).toFixed(2).replace('.', ',')}`,
       isGolden: idx === 3 || item.id.includes('combo'),
       serviceRef: OFFICIAL_SERVICES.find((s) => s.id === item.id) || OFFICIAL_SERVICES[idx] || OFFICIAL_SERVICES[0]

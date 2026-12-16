@@ -129,7 +129,7 @@ export const CATALOG_ATENDIMENTOS: AtendimentoProduct[] = [
   },
   {
     id: 'mapa-revolucao-solar',
-    title: 'Mapa Revolução Solar',
+    title: 'Mapa Solar',
     image: 'https://static.wixstatic.com/media/02c8e0_5cfca337104c4deaacf9d1fdbbd3204e~mv2.png',
     description: 'O Mapa de Revolução Solar é uma análise focada no seu próximo ano astrológico, que começa a partir do seu aniversário. Ele indica quais serão as tendências, desafios e oportunidades que se apresentam ao longo dos próximos 12 meses.',
     features: [
@@ -145,7 +145,7 @@ export const CATALOG_ATENDIMENTOS: AtendimentoProduct[] = [
   },
   {
     id: 'combo-mapa-roda-revolucao',
-    title: 'Mapa Natal + Roda Astrológica + Revolução Solar',
+    title: 'Combo Astral',
     image: 'https://static.wixstatic.com/media/02c8e0_591c1874c36d498bb9a584c02efe3fe7~mv2.png',
     description: 'Este pacote é ideal para quem deseja uma compreensão completa do seu mapa astral e as influências do próximo ano. Você terá acesso ao seu Mapa Natal, que detalha sua essência, a Roda Astrológica, uma ferramenta visual para organização do seu autoconhecimento, e a Revolução Solar, que revela as previsões do seu ano.',
     features: [
