@@ -122,8 +122,17 @@ function escapeHtml(raw = '') {
   return String(raw).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function buildBirthdayEmailHtml(contact, birthTimeInfo) {
-  const nome = escapeHtml(contact.apelido || contact.nome || 'Querida(o)');
+function applyTemplateVars(text, vars) {
+  let out = String(text || '');
+  for (const [key, val] of Object.entries(vars)) {
+    out = out.split(`{${key}}`).join(String(val ?? ''));
+  }
+  return out;
+}
+
+export function buildBirthdayEmailHtml(contact, birthTimeInfo, customTemplate) {
+  const nomeRaw = contact.apelido || contact.nome || 'Querida(o)';
+  const nome = escapeHtml(nomeRaw);
   const sol = contact.sol || '';
   const lua = contact.lua || '';
   const asc = contact.ascendente || '';
@@ -133,9 +142,50 @@ function buildBirthdayEmailHtml(contact, birthTimeInfo) {
   const luaDesc = SIGN_TRAITS[lua]?.lua || 'sensibilidade e sabedoria emocional para acolher o que você sente';
   const ascDesc = SIGN_TRAITS[asc]?.asc || 'jeito único de se apresentar ao mundo e iniciar novos caminhos';
 
+  const vars = {
+    nome: nomeRaw,
+    sol: sol || 'seu Signo Solar',
+    lua: lua || 'sua Lua',
+    ascendente: asc || 'seu Ascendente',
+    horario_nascimento: birthTimeInfo.hasExactTime ? birthTimeInfo.label : 'hoje',
+    cupom: 'NIVER15',
+    link: customTemplate?.ctaUrl || 'https://casa6.com.br/bussola?cupom=NIVER15'
+  };
+
+  const headlineText = customTemplate?.headline
+    ? escapeHtml(applyTemplateVars(customTemplate.headline, vars))
+    : `Feliz Aniversário, ${nome}! ✨`;
+  const greetingText = customTemplate?.greeting
+    ? escapeHtml(applyTemplateVars(customTemplate.greeting, vars))
+    : `Olá, ${nome}!`;
+  const footerText = customTemplate?.footerNote
+    ? escapeHtml(applyTemplateVars(customTemplate.footerNote, vars))
+    : 'Feliz novo ciclo! Com carinho, Bianca Tofoli';
+  const ctaLabelText = customTemplate?.ctaLabel
+    ? escapeHtml(applyTemplateVars(customTemplate.ctaLabel, vars))
+    : 'QUERO MINHA BÚSSOLA PESSOAL COM DESCONTO';
+  const ctaUrlHref = customTemplate?.ctaUrl || 'https://casa6.com.br/bussola?cupom=NIVER15';
+
   const cicloAviso = birthTimeInfo.hasExactTime
     ? `Daqui a <strong>1 hora</strong> (às <strong>${escapeHtml(birthTimeInfo.label)}</strong>), o Sol retorna ao ponto exato do seu nascimento e você inicia oficialmente o seu <strong>novo ciclo solar</strong>!`
     : `Hoje o Sol retorna ao ponto exato do seu nascimento e você inicia oficialmente o seu <strong>novo ciclo de vida</strong>!`;
+
+  const bodyHtml = customTemplate?.body
+    ? applyTemplateVars(customTemplate.body, vars)
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map(
+          (p) =>
+            `<p style="margin:0 0 16px;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:1.7;color:#3E385D;">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`
+        )
+        .join('')
+    : `<p style="margin:0 0 16px;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:1.7;color:#3E385D;">
+        ${cicloAviso} Passando um pouquinho antes para te desejar um ano inteiro de saúde, leveza, clareza nas escolhas e bons encontros na vida real.
+      </p>
+      <p style="margin:0 0 18px;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:1.7;color:#3E385D;">
+        Para celebrar essa virada especial, separei uma <strong>prévia do seu Mapa Natal</strong> lembrando as forças que você carrega:
+      </p>`;
 
   const logoUrl = 'https://static.wixstatic.com/media/02c8e0_916db28bdef7413a82fde89b9ce7f738~mv2.png';
   const biancaPhoto = 'https://static.wixstatic.com/media/02c8e0_eebda8070c014b7e9e29291edb53c2c7~mv2.jpg';
@@ -152,8 +202,8 @@ function buildBirthdayEmailHtml(contact, birthTimeInfo) {
         <p style="margin:0 0 14px;font-family:'Segoe UI',Arial,sans-serif;font-size:13.5px;line-height:1.6;color:#E6E2F5;">
           Como presente pelo seu aniversário, preparei uma condição especial para você contratar a sua <strong>Bússola Pessoal</strong> com desconto usando o cupom <strong style="color:#F0B55E;">NIVER15</strong> e receber a orientação astrológica personalizada para o seu momento.
         </p>
-        <a href="https://casa6.com.br/bussola" target="_blank" style="display:inline-block;padding:13px 28px;border-radius:999px;background-color:#F0B55E;color:#221C54;font-family:'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;text-decoration:none;">
-          QUERO MINHA BÚSSOLA PESSOAL COM DESCONTO
+        <a href="${escapeHtml(ctaUrlHref)}" target="_blank" style="display:inline-block;padding:13px 28px;border-radius:999px;background-color:#F0B55E;color:#221C54;font-family:'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;text-decoration:none;">
+          ${ctaLabelText}
         </a>
       </div>`
     : `
@@ -183,21 +233,16 @@ function buildBirthdayEmailHtml(contact, birthTimeInfo) {
                 FELIZ REVOLUÇÃO SOLAR · CASA 6
               </div>
               <h1 style="margin:10px 0 0;font-family:Georgia,serif;font-size:25px;line-height:1.3;color:#FFFFFF;">
-                Feliz Aniversário, ${nome}! ✨
+                ${headlineText}
               </h1>
             </td>
           </tr>
           <tr>
             <td style="padding:32px 32px 18px;">
               <p style="margin:0 0 16px;font-family:Georgia,serif;font-size:17px;line-height:1.5;color:#2B2566;font-weight:700;">
-                Olá, ${nome}!
+                ${greetingText}
               </p>
-              <p style="margin:0 0 16px;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:1.7;color:#3E385D;">
-                ${cicloAviso} Passando um pouquinho antes para te desejar um ano inteiro de saúde, leveza, clareza nas escolhas e bons encontros na vida real.
-              </p>
-              <p style="margin:0 0 18px;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:1.7;color:#3E385D;">
-                Para celebrar essa virada especial, separei uma <strong>prévia do seu Mapa Natal</strong> lembrando as forças que você carrega:
-              </p>
+              ${bodyHtml}
 
               <!-- Prévia do Mapa Natal -->
               <div style="background-color:#FAF8F5;border:1px solid #E5D9C5;border-radius:16px;padding:20px;margin-bottom:18px;">
@@ -242,7 +287,7 @@ function buildBirthdayEmailHtml(contact, birthTimeInfo) {
                   </td>
                   <td valign="middle">
                     <div style="font-family:Georgia,serif;font-size:14px;font-weight:700;color:#2B2566;">
-                      Feliz novo ciclo! Com carinho, Bianca Tofoli
+                      ${footerText}
                     </div>
                     <div style="font-family:'Segoe UI',Arial,sans-serif;font-size:11px;color:#6E678A;margin-top:3px;">
                       Casa 6 • Astrologia, Autoconhecimento e Vida Real • @tofoli.bianca
@@ -354,6 +399,10 @@ export default async function handler(req, res) {
     const sentList = [];
     const skippedQuota = [];
 
+    const birthdayTemplate = Array.isArray(emailCfg.templates)
+      ? emailCfg.templates.find((t) => t.id === 'aniversario_revolucao_solar')
+      : null;
+
     for (const item of dueContacts) {
       if (sentCountToday >= dailyLimit) {
         skippedQuota.push(item.contact.email);
@@ -361,8 +410,17 @@ export default async function handler(req, res) {
       }
 
       const nome = item.contact.apelido || item.contact.nome || 'Querida(o)';
-      const html = buildBirthdayEmailHtml(item.contact, item.birthTimeInfo);
-      const subject = `🎂 Feliz Aniversário, ${nome}! Seu novo ciclo começa em 1 hora · Casa 6`;
+      const html = buildBirthdayEmailHtml(item.contact, item.birthTimeInfo, birthdayTemplate);
+      const subject = birthdayTemplate?.subject
+        ? applyTemplateVars(birthdayTemplate.subject, {
+            nome,
+            sol: item.contact.sol || '',
+            lua: item.contact.lua || '',
+            ascendente: item.contact.ascendente || '',
+            horario_nascimento: item.birthTimeInfo.hasExactTime ? item.birthTimeInfo.label : 'hoje',
+            cupom: 'NIVER15'
+          })
+        : `🎂 Feliz Aniversário, ${nome}! Seu novo ciclo começa em 1 hora · Casa 6`;
 
       try {
         await transporter.sendMail({

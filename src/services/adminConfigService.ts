@@ -46,7 +46,8 @@ export type EmailTemplateId =
   | 'agendamento_consulta'
   | 'compra_lojinha'
   | 'alerta_corporativo'
-  | 'notificacao_patota';
+  | 'notificacao_patota'
+  | 'aniversario_revolucao_solar';
 
 export interface EmailTemplateConfig {
   id: EmailTemplateId;
@@ -316,6 +317,22 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
     ctaUrl: 'https://casa6.com.br/patota',
     footerNote: 'Um abraço cósmico, Bianca Tofoli',
     variables: ['{nome}', '{plano}', '{data}', '{mensagem}', '{link}']
+  },
+  {
+    id: 'aniversario_revolucao_solar',
+    name: 'Aniversário (Revolução Solar — 1h antes do nascimento)',
+    triggerLabel: 'Disparado automaticamente no dia do aniversário, 1 hora antes do horário de nascimento cadastrado',
+    badge: 'ANIVERSÁRIO • REVOLUÇÃO SOLAR',
+    enabled: true,
+    subject: '🎂 Feliz Aniversário, {nome}! Seu novo ciclo começa em 1 hora · Casa 6',
+    preheader: 'Falta 1 hora para o seu novo ciclo solar! Veja a prévia do seu Mapa Natal e seu presente especial.',
+    headline: 'Feliz Aniversário, {nome}! ✨',
+    greeting: 'Olá, {nome}!',
+    body: 'Daqui a 1 hora (às {horario_nascimento}) você viverá oficialmente a virada do seu novo ciclo solar! Passando um pouquinho antes para te desejar um ano inteiro de saúde, leveza, clareza nas escolhas e bons encontros na vida real.\n\nPara celebrar essa virada especial, separei uma prévia do seu Mapa Natal (Sol em {sol}, Lua em {lua} e Ascendente em {ascendente}) lembrando as forças que você carrega.\n\nE como presente de aniversário (caso ainda não faça parte da Patota Astral), você tem 15% OFF na Bússola Pessoal usando o cupom {cupom} para navegar seu novo ciclo com clareza todos os meses.',
+    ctaLabel: 'QUERO MINHA BÚSSOLA COM 15% OFF',
+    ctaUrl: 'https://casa6.com.br/bussola?cupom=NIVER15',
+    footerNote: 'Feliz novo ciclo! Com carinho, Bianca Tofoli',
+    variables: ['{nome}', '{sol}', '{lua}', '{ascendente}', '{horario_nascimento}', '{cupom}', '{link}']
   }
 ];
 
