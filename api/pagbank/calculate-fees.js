@@ -69,7 +69,7 @@ export default async function handler(req, res) {
     }
 
     const baseUrl = getPagBankBaseUrl(isSandbox);
-    const url = `${baseUrl}/charges/fees/calculate?payment_methods=CREDIT_CARD&value=${amountCents}&max_installments=3&max_installments_no_interest=1&credit_card_bin=${bin}`;
+    const url = `${baseUrl}/charges/fees/calculate?payment_methods=CREDIT_CARD&value=${amountCents}&max_installments=3&max_installments_no_interest=0&credit_card_bin=${bin}`;
 
     const pbRes = await fetch(url, {
       method: 'GET',
