@@ -548,8 +548,42 @@ export async function saveAdminSettingsSection<K extends 'payment' | 'tracking' 
 
 // Helpers individuais para componentes
 export async function getPaymentCredentials(): Promise<PaymentCredentials> {
+  // Busca sempre do Firestore (admin_config/payment) para que qualquer visitante use o token oficial do PagBank
+  if (isFirebaseReady && db) {
+    try {
+      const snap = await getDoc(doc(db, 'admin_config', 'payment'));
+      if (snap.exists()) {
+        const raw = snap.data() as any;
+        const remote = (raw?.data || raw) as Partial<PaymentCredentials>;
+        if (remote?.accessToken && !String(remote.accessToken).startsWith('APP_USR-')) {
+          const merged: PaymentCredentials = {
+            ...DEFAULT_PAYMENT_CONFIG,
+            ...remote,
+            isSandbox: Boolean(remote.isSandbox)
+          };
+          if (typeof window !== 'undefined') {
+            try {
+              const all = await getAdminAllSettings();
+              all.payment = merged;
+              localStorage.setItem(LOCAL_STORAGE_CONFIG_KEY, JSON.stringify(all));
+            } catch {
+              // ignora
+            }
+          }
+          return merged;
+        }
+      }
+    } catch (err) {
+      console.warn('[AdminConfig] Erro ao ler payment do Firestore:', err);
+    }
+  }
+
   const all = await getAdminAllSettings();
-  return all.payment || DEFAULT_PAYMENT_CONFIG;
+  const localPayment = all.payment || DEFAULT_PAYMENT_CONFIG;
+  if (String(localPayment.accessToken || '').startsWith('APP_USR-')) {
+    return { ...DEFAULT_PAYMENT_CONFIG, accessToken: '', publicKey: '' };
+  }
+  return localPayment;
 }
 
 export async function savePaymentCredentials(payment: PaymentCredentials): Promise<void> {
