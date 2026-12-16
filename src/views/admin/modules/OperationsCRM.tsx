@@ -357,10 +357,11 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
   const getContactGroupTags = (contact: CRMContactDetail) => {
     const rawTags = contact.tags || [];
     const inPatota =
-      contact.patotaStatus === 'Ativo' ||
-      contact.patotaStatus === 'Inativo' ||
-      rawTags.includes('Patota') ||
-      rawTags.includes('Patota Ativa');
+      !rawTags.includes('Oculto Patota') &&
+      (contact.patotaStatus === 'Ativo' ||
+        contact.patotaStatus === 'Inativo' ||
+        rawTags.includes('Patota') ||
+        rawTags.includes('Patota Ativa'));
     const hasBoughtBussola = Boolean(
       contact.bussolaBriefings?.pessoal ||
         contact.bussolaBriefings?.amorosa ||
@@ -388,21 +389,28 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
     if (tagName === 'Patota') {
       if (enable) {
+        const prevSub = calculatePatotaSubscriptionState(contact);
+        const needsFreshDate = !contact.clienteDesde || prevSub.statusCode === 'vencido' || prevSub.statusCode === 'cancelado';
         payload = {
           ...contact,
           patotaStatus: 'Ativo',
           patotaAssinatura:
             contact.patotaAssinatura && contact.patotaAssinatura !== '—' ? contact.patotaAssinatura : 'Anual',
-          patotaWhatsAppStatus: contact.patotaWhatsAppStatus || 'Pendente',
-          clienteDesde: contact.clienteDesde || todayBr,
+          patotaWhatsAppStatus: contact.patotaWhatsAppStatus === 'Habilitado' ? 'Habilitado' : 'Pendente',
+          clienteDesde: needsFreshDate ? todayBr : contact.clienteDesde,
           tags: Array.from(new Set([...currentTags.filter((t) => t !== 'Oculto Patota'), 'Patota', 'Patota Ativa']))
         };
       } else {
         payload = {
           ...contact,
           patotaStatus: 'Não Assinante',
-          tags: currentTags.filter(
-            (t) => t !== 'Patota' && t !== 'Patota Ativa' && t !== 'Patota Inativa' && t !== 'Patota Astral'
+          tags: Array.from(
+            new Set([
+              ...currentTags.filter(
+                (t) => t !== 'Patota' && t !== 'Patota Ativa' && t !== 'Patota Inativa' && t !== 'Patota Astral'
+              ),
+              'Oculto Patota'
+            ])
           )
         };
       }
@@ -1658,7 +1666,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                 activeSubTab === 'patota' ? 'bg-[#22205A] text-[#FAF8F5]' : 'bg-[#EFECE6] text-[#68638C]'
               }`}
             >
-              {metrics.patotaTotal}
+              {metrics.patotaAtivos}
             </span>
             {metrics.patotaPendentesLink > 0 && (
               <span className="flex items-center gap-0.5 text-[10px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full">
