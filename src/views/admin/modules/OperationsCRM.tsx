@@ -93,6 +93,7 @@ import {
   parseDate
 } from '../../../utils/astroEngine';
 import { AstroChartMandala } from '../../../components/AstroChartMandala';
+import { AstralBirthFields } from '../../../components/common/AstralBirthFields';
 import { CRMBirthdaysTab } from './CRMBirthdaysTab';
 
 type CRMTagCategory = 'bussola' | 'mapa' | 'produto' | 'manual';
@@ -3627,35 +3628,61 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
               </div>
 
               {/* Nascimento e Horário com Cálculo Astro.com Automático */}
-              <div className="p-3 bg-purple-50/50 rounded-xl border border-purple-100 space-y-2">
+              <div className="p-3 bg-purple-50/50 rounded-xl border border-purple-100 space-y-3">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#7C3AED]">
                   <Sparkles className="h-4 w-4" />
                   <span>Cálculo Automático de Idade & Mapa Natal (Astro.com)</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#22205A]">Data de Nascimento (DD/MM/AAAA)</label>
-                    <input
-                      type="text"
-                      value={editingContact.dataNascimento || ''}
-                      onChange={(e) => handleModalBirthChange(e.target.value, editingContact.horarioNascimento || '')}
-                      placeholder="Ex: 03/12/1964"
-                      className="w-full px-3 py-2 bg-white border border-[#DCD6CC] rounded-lg text-xs text-[#22205A] focus:outline-none focus:border-[#7C3AED]"
-                    />
-                  </div>
+                {(() => {
+                  const dateParts = (editingContact.dataNascimento || '').split('/');
+                  const bDay = dateParts[0] || '';
+                  const bMonth = dateParts[1] || '';
+                  const bYear = dateParts[2] || '';
+                  const timeParts = (editingContact.horarioNascimento || '').split(':');
+                  const bHour = timeParts[0] || '';
+                  const bMinute = timeParts[1] || '';
+                  return (
+                    <AstralBirthFields
+                      birthDay={bDay}
+                      birthMonth={bMonth}
+                      birthYear={bYear}
+                      birthHour={bHour}
+                      birthMinute={bMinute}
+                      birthState={editingContact.uf || ''}
+                      birthCity={editingContact.cidade || ''}
+                      required={false}
+                      compact
+                      inputClassName="w-full px-2.5 py-2 bg-white border border-[#DCD6CC] rounded-lg text-xs text-[#22205A] focus:outline-none focus:border-[#7C3AED]"
+                      onChange={(patch) => {
+                        const nextDay = patch.birthDay !== undefined ? patch.birthDay : bDay;
+                        const nextMonth = patch.birthMonth !== undefined ? patch.birthMonth : bMonth;
+                        const nextYear = patch.birthYear !== undefined ? patch.birthYear : bYear;
+                        const nextDate =
+                          patch.birthDay !== undefined || patch.birthMonth !== undefined || patch.birthYear !== undefined
+                            ? `${nextDay}/${nextMonth}/${nextYear}`
+                            : editingContact.dataNascimento || '';
+                        const nextHour = patch.birthHour !== undefined ? patch.birthHour : bHour;
+                        const nextMin = patch.birthMinute !== undefined ? patch.birthMinute : bMinute;
+                        const nextTime =
+                          patch.birthHour !== undefined || patch.birthMinute !== undefined
+                            ? `${nextHour || '12'}:${nextMin || '00'}`
+                            : editingContact.horarioNascimento || '';
+                        const nextUf = patch.birthState !== undefined ? patch.birthState : editingContact.uf || '';
+                        const nextCity = patch.birthCity !== undefined ? patch.birthCity : editingContact.cidade || '';
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#22205A]">Horário de Nascimento (HH:MM)</label>
-                    <input
-                      type="text"
-                      value={editingContact.horarioNascimento || ''}
-                      onChange={(e) => handleModalBirthChange(editingContact.dataNascimento || '', e.target.value)}
-                      placeholder="Ex: 14:00"
-                      className="w-full px-3 py-2 bg-white border border-[#DCD6CC] rounded-lg text-xs text-[#22205A] focus:outline-none focus:border-[#7C3AED]"
+                        if (nextDate !== (editingContact.dataNascimento || '') || nextTime !== (editingContact.horarioNascimento || '')) {
+                          handleModalBirthChange(nextDate, nextTime);
+                        }
+                        if (patch.birthState !== undefined || patch.birthCity !== undefined) {
+                          setEditingContact((prev) =>
+                            prev ? { ...prev, uf: nextUf, cidade: nextCity } : prev
+                          );
+                        }
+                      }}
                     />
-                  </div>
-                </div>
+                  );
+                })()}
 
                 {editingContact.idade !== undefined && (
                   <div className="flex flex-wrap items-center gap-3 text-xs text-[#22205A] pt-1">
@@ -3665,32 +3692,6 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     <span>Ascendente: <strong>{editingContact.ascendente || '—'}</strong></span>
                   </div>
                 )}
-              </div>
-
-              {/* Cidade e UF */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2 space-y-1">
-                  <label className="text-xs font-bold text-[#22205A]">Cidade</label>
-                  <input
-                    type="text"
-                    value={editingContact.cidade || ''}
-                    onChange={(e) => setEditingContact({ ...editingContact, cidade: e.target.value })}
-                    placeholder="Ex: São Paulo"
-                    className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg text-xs text-[#22205A] focus:outline-none focus:border-[#F0B55E]"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#22205A]">UF</label>
-                  <input
-                    type="text"
-                    maxLength={2}
-                    value={editingContact.uf || ''}
-                    onChange={(e) => setEditingContact({ ...editingContact, uf: e.target.value.toUpperCase() })}
-                    placeholder="SP"
-                    className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg text-xs text-[#22205A] uppercase text-center focus:outline-none focus:border-[#F0B55E]"
-                  />
-                </div>
               </div>
 
               {/* Patota Astral & Entrada */}

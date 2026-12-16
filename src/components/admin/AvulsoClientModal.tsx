@@ -32,6 +32,7 @@ import {
   saveCRMContactDetail
 } from '../../services/crmService';
 import { BussolaType } from '../../services/bussolaService';
+import { AstralBirthFields } from '../common/AstralBirthFields';
 
 export type AvulsoActionType = 'created' | 'updated' | 'reused';
 
@@ -882,69 +883,47 @@ export const AvulsoClientModal: React.FC<AvulsoClientModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 border-t border-[#F0EBE1]">
-            <div>
-              <label className="font-bold block mb-1">Data Nasc. *</label>
-              <input
-                type="text"
-                required
-                placeholder="DD/MM/AAAA"
-                value={dataNascimento}
-                onChange={(e) => {
-                  setDataNascimento(e.target.value);
-                  if (selectedExistingContact && existingDecision !== 'update') {
-                    setExistingDecision('update');
-                  }
-                }}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#DCD6CC] bg-[#FAF8F5]"
-              />
-            </div>
-            <div>
-              <label className="font-bold block mb-1">Horário (HH:MM)</label>
-              <input
-                type="text"
-                placeholder="Ex.: 14:30"
-                value={horarioNascimento}
-                onChange={(e) => {
-                  setHorarioNascimento(e.target.value);
-                  if (selectedExistingContact && existingDecision !== 'update') {
-                    setExistingDecision('update');
-                  }
-                }}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#DCD6CC] bg-[#FAF8F5]"
-              />
-            </div>
-            <div>
-              <label className="font-bold block mb-1">Cidade Nasc.</label>
-              <input
-                type="text"
-                placeholder="Ex.: São Paulo"
-                value={cidade}
-                onChange={(e) => {
-                  setCidade(e.target.value);
-                  if (selectedExistingContact && existingDecision !== 'update') {
-                    setExistingDecision('update');
-                  }
-                }}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#DCD6CC] bg-[#FAF8F5]"
-              />
-            </div>
-            <div>
-              <label className="font-bold block mb-1">UF</label>
-              <input
-                type="text"
-                maxLength={2}
-                placeholder="SP"
-                value={uf}
-                onChange={(e) => {
-                  setUf(e.target.value.toUpperCase());
-                  if (selectedExistingContact && existingDecision !== 'update') {
-                    setExistingDecision('update');
-                  }
-                }}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#DCD6CC] bg-[#FAF8F5] uppercase text-center font-bold"
-              />
-            </div>
+          <div className="pt-2 border-t border-[#F0EBE1]">
+            {(() => {
+              const dateParts = (dataNascimento || '').split('/');
+              const bDay = dateParts[0] || '';
+              const bMonth = dateParts[1] || '';
+              const bYear = dateParts[2] || '';
+              const timeParts = (horarioNascimento || '').split(':');
+              const bHour = timeParts[0] || '';
+              const bMinute = timeParts[1] || '';
+              return (
+                <AstralBirthFields
+                  birthDay={bDay}
+                  birthMonth={bMonth}
+                  birthYear={bYear}
+                  birthHour={bHour}
+                  birthMinute={bMinute}
+                  birthState={uf}
+                  birthCity={cidade}
+                  required
+                  compact
+                  onChange={(patch) => {
+                    const nextDay = patch.birthDay !== undefined ? patch.birthDay : bDay;
+                    const nextMonth = patch.birthMonth !== undefined ? patch.birthMonth : bMonth;
+                    const nextYear = patch.birthYear !== undefined ? patch.birthYear : bYear;
+                    if (patch.birthDay !== undefined || patch.birthMonth !== undefined || patch.birthYear !== undefined) {
+                      setDataNascimento(`${nextDay}/${nextMonth}/${nextYear}`);
+                    }
+                    const nextHour = patch.birthHour !== undefined ? patch.birthHour : bHour;
+                    const nextMin = patch.birthMinute !== undefined ? patch.birthMinute : bMinute;
+                    if (patch.birthHour !== undefined || patch.birthMinute !== undefined) {
+                      setHorarioNascimento(`${nextHour || '12'}:${nextMin || '00'}`);
+                    }
+                    if (patch.birthState !== undefined) setUf(patch.birthState);
+                    if (patch.birthCity !== undefined) setCidade(patch.birthCity);
+                    if (selectedExistingContact && existingDecision !== 'update') {
+                      setExistingDecision('update');
+                    }
+                  }}
+                />
+              );
+            })()}
           </div>
 
           <div>

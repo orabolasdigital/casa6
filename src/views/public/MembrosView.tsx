@@ -79,6 +79,7 @@ import {
   updateMemberProfile
 } from '../../services/memberPortalService';
 import { calculateFullNatalChart, parseDate, parseTime } from '../../utils/astroEngine';
+import { AstralBirthFields } from '../../components/common/AstralBirthFields';
 import { AstroChartMandala } from '../../components/AstroChartMandala';
 import { MercadoPagoCheckoutModal } from '../../components/common/MercadoPagoCheckoutModal';
 
@@ -886,106 +887,27 @@ export const MembrosView: React.FC = () => {
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#B87D20] mb-3">
                       2. Dados de Nascimento (para cálculo da Bússola e Mapa Natal)
                     </h3>
-                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                      <div>
-                        <label className="block text-xs font-bold text-[#2B2566] mb-1">Dia *</label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={31}
-                          required
-                          value={regBirthDay}
-                          onChange={(e) => setRegBirthDay(e.target.value)}
-                          placeholder="DD"
-                          className="w-full px-3 py-2.5 text-sm border border-[#DED8CE] rounded-xl focus:outline-none focus:border-[#2B2566]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-[#2B2566] mb-1">Mês *</label>
-                        <input
-                          type="number"
-                          min={1}
-                          max={12}
-                          required
-                          value={regBirthMonth}
-                          onChange={(e) => setRegBirthMonth(e.target.value)}
-                          placeholder="MM"
-                          className="w-full px-3 py-2.5 text-sm border border-[#DED8CE] rounded-xl focus:outline-none focus:border-[#2B2566]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-[#2B2566] mb-1">Ano *</label>
-                        <input
-                          type="number"
-                          min={1920}
-                          max={new Date().getFullYear()}
-                          required
-                          value={regBirthYear}
-                          onChange={(e) => setRegBirthYear(e.target.value)}
-                          placeholder="AAAA"
-                          className="w-full px-3 py-2.5 text-sm border border-[#DED8CE] rounded-xl focus:outline-none focus:border-[#2B2566]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-[#2B2566] mb-1">Hora *</label>
-                        <input
-                          type="number"
-                          min={0}
-                          max={23}
-                          required
-                          value={regBirthHour}
-                          onChange={(e) => setRegBirthHour(e.target.value)}
-                          placeholder="HH"
-                          className="w-full px-3 py-2.5 text-sm border border-[#DED8CE] rounded-xl focus:outline-none focus:border-[#2B2566]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-[#2B2566] mb-1">Minuto *</label>
-                        <input
-                          type="number"
-                          min={0}
-                          max={59}
-                          required
-                          value={regBirthMinute}
-                          onChange={(e) => setRegBirthMinute(e.target.value)}
-                          placeholder="MM"
-                          className="w-full px-3 py-2.5 text-sm border border-[#DED8CE] rounded-xl focus:outline-none focus:border-[#2B2566]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-bold text-[#2B2566] mb-1">
-                          Cidade de nascimento *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={regCity}
-                          onChange={(e) => setRegCity(e.target.value)}
-                          placeholder="Ex: São Paulo"
-                          className="w-full px-3.5 py-2.5 text-sm border border-[#DED8CE] rounded-xl focus:outline-none focus:border-[#2B2566]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-[#2B2566] mb-1">
-                          Estado (UF) *
-                        </label>
-                        <select
-                          required
-                          value={regState}
-                          onChange={(e) => setRegState(e.target.value)}
-                          className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#DED8CE] rounded-xl focus:outline-none focus:border-[#2B2566]"
-                        >
-                          {UF_OPTIONS.map((uf) => (
-                            <option key={uf} value={uf}>
-                              {uf}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
+                    <AstralBirthFields
+                      birthDay={regBirthDay}
+                      birthMonth={regBirthMonth}
+                      birthYear={regBirthYear}
+                      birthHour={regBirthHour}
+                      birthMinute={regBirthMinute}
+                      birthState={regState}
+                      birthCity={regCity}
+                      required
+                      labelClassName="block text-xs font-bold text-[#2B2566] mb-1"
+                      inputClassName="w-full px-3 py-2.5 text-sm bg-white border border-[#DED8CE] rounded-xl text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
+                      onChange={(patch) => {
+                        if (patch.birthDay !== undefined) setRegBirthDay(patch.birthDay);
+                        if (patch.birthMonth !== undefined) setRegBirthMonth(patch.birthMonth);
+                        if (patch.birthYear !== undefined) setRegBirthYear(patch.birthYear);
+                        if (patch.birthHour !== undefined) setRegBirthHour(patch.birthHour);
+                        if (patch.birthMinute !== undefined) setRegBirthMinute(patch.birthMinute);
+                        if (patch.birthState !== undefined) setRegState(patch.birthState);
+                        if (patch.birthCity !== undefined) setRegCity(patch.birthCity);
+                      }}
+                    />
                   </div>
 
                   <button
@@ -2028,89 +1950,27 @@ export const MembrosView: React.FC = () => {
                   <Calendar className="h-3.5 w-3.5" />
                   <span>Data, Horário e Local de Nascimento</span>
                 </h3>
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-[#2B2566] mb-1">Dia</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={31}
-                      value={editDay}
-                      onChange={(e) => setEditDay(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm border border-[#DED8CE] rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-[#2B2566] mb-1">Mês</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={12}
-                      value={editMonth}
-                      onChange={(e) => setEditMonth(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm border border-[#DED8CE] rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-[#2B2566] mb-1">Ano</label>
-                    <input
-                      type="number"
-                      min={1920}
-                      max={new Date().getFullYear()}
-                      value={editYear}
-                      onChange={(e) => setEditYear(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm border border-[#DED8CE] rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-[#2B2566] mb-1">Hora</label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={23}
-                      value={editHour}
-                      onChange={(e) => setEditHour(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm border border-[#DED8CE] rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-[#2B2566] mb-1">Minuto</label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={59}
-                      value={editMinute}
-                      onChange={(e) => setEditMinute(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm border border-[#DED8CE] rounded-xl"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold text-[#2B2566] mb-1">Cidade</label>
-                    <input
-                      type="text"
-                      value={editCidade}
-                      onChange={(e) => setEditCidade(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm border border-[#DED8CE] rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-[#2B2566] mb-1">Estado (UF)</label>
-                    <select
-                      value={editUf}
-                      onChange={(e) => setEditUf(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#DED8CE] rounded-xl"
-                    >
-                      {UF_OPTIONS.map((uf) => (
-                        <option key={uf} value={uf}>
-                          {uf}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+                <AstralBirthFields
+                  birthDay={editDay}
+                  birthMonth={editMonth}
+                  birthYear={editYear}
+                  birthHour={editHour}
+                  birthMinute={editMinute}
+                  birthState={editUf}
+                  birthCity={editCidade}
+                  required={false}
+                  labelClassName="block text-xs font-bold text-[#2B2566] mb-1"
+                  inputClassName="w-full px-3 py-2.5 text-sm bg-white border border-[#DED8CE] rounded-xl text-[#2B2566] focus:outline-none focus:border-[#2B2566]"
+                  onChange={(patch) => {
+                    if (patch.birthDay !== undefined) setEditDay(patch.birthDay);
+                    if (patch.birthMonth !== undefined) setEditMonth(patch.birthMonth);
+                    if (patch.birthYear !== undefined) setEditYear(patch.birthYear);
+                    if (patch.birthHour !== undefined) setEditHour(patch.birthHour);
+                    if (patch.birthMinute !== undefined) setEditMinute(patch.birthMinute);
+                    if (patch.birthState !== undefined) setEditUf(patch.birthState);
+                    if (patch.birthCity !== undefined) setEditCidade(patch.birthCity);
+                  }}
+                />
               </div>
 
               <button

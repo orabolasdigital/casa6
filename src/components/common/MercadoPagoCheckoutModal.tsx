@@ -68,6 +68,7 @@ import { saveAppointmentItem } from '../../services/agendaService';
 import { recordSitePurchaseInCashflow } from '../../services/cashflowService';
 import { SITE_CONFIG } from '../../config/site';
 import { BirthData, ShippingAddress } from '../../types';
+import { AstralBirthFields } from './AstralBirthFields';
 
 interface MercadoPagoCheckoutModalProps {
   isOpen: boolean;
@@ -1371,119 +1372,29 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
                 />
               </div>
 
-              {/* Data de Nascimento */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="block text-[10px] font-semibold text-[#2B2566] mb-1">Dia *</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="31"
-                    required
-                    placeholder="DD"
-                    value={birthDay}
-                    onChange={(e) => setBirthDay(e.target.value)}
-                    className="w-full text-xs rounded-sm border border-[#D5CEBF] bg-white px-3 py-2 text-center text-[#2B2566]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-semibold text-[#2B2566] mb-1">Mês *</label>
-                  <select
-                    required
-                    value={birthMonth}
-                    onChange={(e) => setBirthMonth(e.target.value)}
-                    className="w-full text-xs rounded-sm border border-[#D5CEBF] bg-white px-2 py-2 text-center text-[#2B2566]"
-                  >
-                    <option value="">Mês</option>
-                    <option value="01">01 - Jan</option>
-                    <option value="02">02 - Fev</option>
-                    <option value="03">03 - Mar</option>
-                    <option value="04">04 - Abr</option>
-                    <option value="05">05 - Mai</option>
-                    <option value="06">06 - Jun</option>
-                    <option value="07">07 - Jul</option>
-                    <option value="08">08 - Ago</option>
-                    <option value="09">09 - Set</option>
-                    <option value="10">10 - Out</option>
-                    <option value="11">11 - Nov</option>
-                    <option value="12">12 - Dez</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[10px] font-semibold text-[#2B2566] mb-1">Ano *</label>
-                  <input
-                    type="number"
-                    min="1920"
-                    max="2026"
-                    required
-                    placeholder="AAAA"
-                    value={birthYear}
-                    onChange={(e) => setBirthYear(e.target.value)}
-                    className="w-full text-xs rounded-sm border border-[#D5CEBF] bg-white px-3 py-2 text-center text-[#2B2566]"
-                  />
-                </div>
-              </div>
-
-              {/* Horário de Nascimento */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[10px] font-semibold text-[#2B2566] mb-1">Hora de Nascimento (00-23) *</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="23"
-                    required
-                    placeholder="14"
-                    value={birthHour}
-                    onChange={(e) => setBirthHour(e.target.value)}
-                    className="w-full text-xs rounded-sm border border-[#D5CEBF] bg-white px-3 py-2 text-center text-[#2B2566]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-semibold text-[#2B2566] mb-1">Minuto (00-59) *</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="59"
-                    required
-                    placeholder="30"
-                    value={birthMinute}
-                    onChange={(e) => setBirthMinute(e.target.value)}
-                    className="w-full text-xs rounded-sm border border-[#D5CEBF] bg-white px-3 py-2 text-center text-[#2B2566]"
-                  />
-                </div>
-              </div>
-
-              {/* Cidade e Estado de Nascimento */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <div className="sm:col-span-8">
-                  <label className="block text-[11px] font-semibold text-[#2B2566] mb-1">
-                    Cidade de Nascimento *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ex: São Paulo"
-                    value={birthCity}
-                    onChange={(e) => setBirthCity(e.target.value)}
-                    className="w-full text-xs rounded-sm border border-[#D5CEBF] bg-white px-3.5 py-2.5 text-[#2B2566]"
-                  />
-                </div>
-                <div className="sm:col-span-4">
-                  <label className="block text-[11px] font-semibold text-[#2B2566] mb-1">
-                    Estado (UF) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="SP"
-                    maxLength={2}
-                    value={birthState}
-                    onChange={(e) => setBirthState(e.target.value.toUpperCase())}
-                    className="w-full text-xs rounded-sm border border-[#D5CEBF] bg-white px-3.5 py-2.5 text-[#2B2566] uppercase text-center font-bold"
-                  />
-                </div>
-              </div>
+              {/* Dados Astrais Padronizados (Dia 1-31, Mês 1-12, Ano 4 dígitos, Hora 00-23, Minuto 00-59, 27 UFs -> Cidades IBGE) */}
+              <AstralBirthFields
+                birthDay={birthDay}
+                birthMonth={birthMonth}
+                birthYear={birthYear}
+                birthHour={birthHour}
+                birthMinute={birthMinute}
+                birthState={birthState}
+                birthCity={birthCity}
+                required
+                compact
+                labelClassName="block text-[10px] font-semibold text-[#2B2566] mb-1"
+                inputClassName="w-full text-xs rounded-sm border border-[#D5CEBF] bg-white px-2.5 py-2 text-[#2B2566] focus:border-[#2B2566] focus:outline-none"
+                onChange={(patch) => {
+                  if (patch.birthDay !== undefined) setBirthDay(patch.birthDay);
+                  if (patch.birthMonth !== undefined) setBirthMonth(patch.birthMonth);
+                  if (patch.birthYear !== undefined) setBirthYear(patch.birthYear);
+                  if (patch.birthHour !== undefined) setBirthHour(patch.birthHour);
+                  if (patch.birthMinute !== undefined) setBirthMinute(patch.birthMinute);
+                  if (patch.birthState !== undefined) setBirthState(patch.birthState);
+                  if (patch.birthCity !== undefined) setBirthCity(patch.birthCity);
+                }}
+              />
 
               <div className="pt-2 flex items-center justify-between gap-3">
                 <button
