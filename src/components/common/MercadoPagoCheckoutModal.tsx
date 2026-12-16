@@ -77,6 +77,12 @@ import {
   normalizeCouponCode
 } from '../../services/couponService';
 
+// Modo temporário enquanto o PagBank finaliza a liberação da whitelist de produção:
+// O cliente escolhe Pix ou Cartão (1x, 2x ou 3x), cadastra no CRM como "Aguardando Pagamento"
+// e solicita o link de pagamento diretamente no WhatsApp da Bianca.
+// Para reativar o Checkout Transparente PagBank, basta mudar para false.
+const DIRECT_WHATSAPP_PAYMENT_MODE = true;
+
 interface MercadoPagoCheckoutModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -205,6 +211,178 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
     setCouponDiscountAmount(0);
     setCouponInput('');
     setCouponFeedback(null);
+  };
+
+  // Fluxo temporário: registra o cliente no CRM com tag "Aguardando Pagamento" e direciona para o WhatsApp da Bianca enviar o link
+  const handleRequestPaymentLinkWhatsApp = async () => {
+    setStepError('');
+    setIsProcessingPayment(true);
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
+      const cleanCpf = cpf.replace(/\D/g, '');
+      const orderId = `PED-${Date.now().toString().slice(-6)}`;
+      const orderVoucher = generateVoucherCode(cleanCpf || whatsapp.replace(/\D/g, ''));
+      const bonusCode = `BEMVINDA-${orderVoucher}`;
+
+      const birthDataPayload: BirthData | undefined = !isLoja
+        ? {
+            birthDay,
+            birthMonth,
+            birthYear,
+            birthHour,
+            birthMinute,
+            city: birthCity,
+            state: birthState
+          }
+        : undefined;
+
+      const shippingPayload: ShippingAddress | undefined = isLoja
+        ? {
+            cep,
+            street,
+            number,
+            complement,
+            neighborhood,
+            city,
+            state
+          }
+        : undefined;
+
+      const selectedPlan = installmentPlans.find((p) => p.installments === cardInstallments);
+      const paymentLabel =
+        pagbankMethod === 'pix'
+          ? `Pix à vista (R$ ${effectiveAmount.toFixed(2).replace('.', ',')})`
+          : cardInstallments === 1
+          ? `Cartão de Crédito 1x de R$ ${effectiveAmount.toFixed(2).replace('.', ',')}`
+          : selectedPlan
+          ? `Cartão de Crédito ${cardInstallments}x de R$ ${(selectedPlan.installmentValueCents / 100).toFixed(2).replace('.', ',')} (total R$ ${(selectedPlan.totalAmountCents / 100).toFixed(2).replace('.', ',')})`
+          : `Cartão de Crédito em ${cardInstallments}x (R$ ${effectiveAmount.toFixed(2).replace('.', ',')})`;
+
+      // 1. Salva registro de cliente e pedido pendente
+      await saveCustomerRecord({
+        id: `cust_${cleanEmail.replace(/[^a-z0-9]/g, '_')}`,
+        fullName,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: cleanEmail,
+        whatsapp,
+        cpf: cleanCpf,
+        shippingAddress: shippingPayload,
+        birthData: birthDataPayload,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        lastOrderId: orderId
+      });
+
+      await createOrderRecord({
+        memberEmail: cleanEmail,
+        memberCpf: cleanCpf,
+        customerName: fullName,
+        whatsapp: whatsapp.replace(/\D/g, ''),
+        serviceType,
+        itemTitle: appliedCoupon ? `${itemTitle} (Cupom ${appliedCoupon.code})` : itemTitle,
+        amount: effectiveAmount,
+        paymentMethod: pagbankMethod,
+        voucherCode: orderVoucher,
+        bonusConsumacao: bonusCode,
+        birthData: birthDataPayload,
+        shippingAddress: shippingPayload
+      });
+
+      if (appliedCoupon && couponDiscountAmount > 0) {
+        recordCouponUsage(appliedCoupon.id, couponDiscountAmount).catch(() => {});
+      }
+
+      // 2. Salva/atualiza no CRM com tag "Aguardando Pagamento" + tags do produto/serviço
+      try {
+        const existingContacts = await getCRMContactsList();
+        const existingMatch = existingContacts.find(
+          (c) => (c.email || '').trim().toLowerCase() === cleanEmail
+        );
+        const formattedBirthDate =
+          birthDataPayload && birthDataPayload.birthDay && birthDataPayload.birthMonth && birthDataPayload.birthYear
+            ? `${String(birthDataPayload.birthDay).padStart(2, '0')}/${String(birthDataPayload.birthMonth).padStart(2, '0')}/${birthDataPayload.birthYear}`
+            : existingMatch?.dataNascimento || '';
+        const formattedBirthTime =
+          birthDataPayload && birthDataPayload.birthHour
+            ? `${String(birthDataPayload.birthHour).padStart(2, '0')}:${String(birthDataPayload.birthMinute || '00').padStart(2, '0')}`
+            : existingMatch?.horarioNascimento || '';
+
+        const siteAutoTags: string[] = ['Origem: Site', 'Aguardando Pagamento'];
+        if (serviceType === 'patota') {
+          siteAutoTags.push('Patota', 'Patota Astral');
+        } else if (serviceType === 'bussula') {
+          siteAutoTags.push('Bússola', 'Assinante Bússola', itemTitle);
+        } else if (serviceType === 'atendimento') {
+          siteAutoTags.push('Mapa Natal', itemTitle);
+        } else {
+          siteAutoTags.push('Lojinha Casa 6', itemTitle);
+        }
+
+        const mergedTags = Array.from(
+          new Set([
+            ...(existingMatch?.tags || []).filter((t) => t !== 'Pago'),
+            ...siteAutoTags
+          ].filter(Boolean))
+        );
+
+        await saveCRMContactDetail({
+          ...(existingMatch || {}),
+          id: existingMatch?.id,
+          nome: firstName.trim() || existingMatch?.nome || 'Cliente',
+          sobrenome: lastName.trim() || existingMatch?.sobrenome || '',
+          fullName: fullName || existingMatch?.fullName,
+          email: cleanEmail,
+          cpf: cleanCpf || existingMatch?.cpf || '',
+          whatsapp: whatsapp.trim() || existingMatch?.whatsapp || '',
+          cadastro: new Date().toLocaleDateString('pt-BR'),
+          dataNascimento: formattedBirthDate,
+          horarioNascimento: formattedBirthTime,
+          cidade: birthDataPayload?.city || existingMatch?.cidade || '',
+          uf: birthDataPayload?.state || existingMatch?.uf || 'SP',
+          tags: mergedTags
+        });
+      } catch (crmErr) {
+        console.warn('[CRM Pending Payment Sync Warning]', crmErr);
+      }
+
+      // 3. Monta e abre mensagem automática no WhatsApp da Bianca para envio do link de pagamento
+      const extraDetails = isLoja
+        ? `\n📍 *Endereço de entrega:* ${street}, ${number}${complement ? ` (${complement})` : ''} - ${neighborhood}, ${city}/${state} - CEP ${cep}`
+        : birthDataPayload?.birthDay
+        ? `\n✨ *Dados Astrais:* ${String(birthDataPayload.birthDay).padStart(2, '0')}/${String(birthDataPayload.birthMonth).padStart(2, '0')}/${birthDataPayload.birthYear} às ${String(birthDataPayload.birthHour || '12').padStart(2, '0')}:${String(birthDataPayload.birthMinute || '00').padStart(2, '0')} — ${birthDataPayload.city}/${birthDataPayload.state}`
+        : '';
+
+      const couponLine = appliedCoupon
+        ? `\n🏷️ *Cupom aplicado:* ${appliedCoupon.code} (-R$ ${couponDiscountAmount.toFixed(2).replace('.', ',')})`
+        : '';
+
+      const whatsappMsg =
+        `Olá, Bianca! ✨ Acabei de preencher meus dados no site da Casa 6 e gostaria de receber o *link de pagamento* para finalizar meu pedido:\n\n` +
+        `🛍️ *Produto/Serviço:* ${itemTitle}\n` +
+        `💳 *Forma escolhida:* ${paymentLabel}${couponLine}\n` +
+        `👤 *Nome:* ${fullName}\n` +
+        `📧 *E-mail:* ${cleanEmail}\n` +
+        `📱 *WhatsApp:* ${whatsapp}` +
+        (cleanCpf ? `\n🪪 *CPF:* ${cpf}` : '') +
+        extraDetails +
+        `\n\nPode me enviar o link de pagamento, por favor? 💛`;
+
+      const biancaPhone = SITE_CONFIG.whatsappNumberRaw || '5511954409774';
+      const waUrl = `https://wa.me/${biancaPhone}?text=${encodeURIComponent(whatsappMsg)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+
+      setConfirmedOrderId(orderId);
+      setConfirmedVoucher(orderVoucher);
+      setConfirmedBonus(bonusCode);
+      setCurrentStep(4);
+      if (onSuccess) onSuccess(orderId);
+    } catch (err: any) {
+      setStepError(err?.message || 'Não foi possível registrar a solicitação. Tente novamente.');
+    } finally {
+      setIsProcessingPayment(false);
+    }
   };
 
   // 7.1 Alerta de Divergência de Contato no CRM
@@ -1713,24 +1891,97 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
                   {/* Painel PIX */}
                   {pagbankMethod === 'pix' && (
                     <div className="p-4 rounded-sm bg-white border border-[#E2DCCF] space-y-3 text-center">
-                      <p className="text-xs text-[#423C7B] leading-relaxed">
-                        Clique abaixo para gerar o <strong>QR Code Pix oficial do PagBank</strong> no valor de{' '}
-                        <strong className="text-[#2B2566]">R$ {amount.toFixed(2).replace('.', ',')}</strong>. A confirmação é automática em segundos.
-                      </p>
-                      <button
-                        type="button"
-                        disabled={isProcessingPayment}
-                        onClick={() => handlePagBankSubmit('pix')}
-                        className="w-full py-3 px-4 rounded-sm bg-[#12BB40] hover:bg-[#0fa437] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
-                      >
-                        <QrCode className="h-4 w-4" />
-                        <span>Gerar QR Code Pix PagBank</span>
-                      </button>
+                      {DIRECT_WHATSAPP_PAYMENT_MODE ? (
+                        <>
+                          <p className="text-xs text-[#423C7B] leading-relaxed">
+                            Pagamento via <strong>Pix à vista</strong> no valor de{' '}
+                            <strong className="text-[#2B2566]">R$ {effectiveAmount.toFixed(2).replace('.', ',')}</strong>.
+                            Ao clicar abaixo, seus dados ficam registrados e a Bianca envia o link/chave Pix direto no seu WhatsApp.
+                          </p>
+                          <button
+                            type="button"
+                            disabled={isProcessingPayment}
+                            onClick={handleRequestPaymentLinkWhatsApp}
+                            className="w-full py-3.5 px-4 rounded-sm bg-[#12BB40] hover:bg-[#0fa437] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                          >
+                            <MessageCircle className="h-4 w-4" />
+                            <span>{isProcessingPayment ? 'Registrando pedido...' : 'Solicitar Pagamento (Pix no WhatsApp)'}</span>
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-xs text-[#423C7B] leading-relaxed">
+                            Clique abaixo para gerar o <strong>QR Code Pix oficial do PagBank</strong> no valor de{' '}
+                            <strong className="text-[#2B2566]">R$ {effectiveAmount.toFixed(2).replace('.', ',')}</strong>. A confirmação é automática em segundos.
+                          </p>
+                          <button
+                            type="button"
+                            disabled={isProcessingPayment}
+                            onClick={() => handlePagBankSubmit('pix')}
+                            className="w-full py-3 px-4 rounded-sm bg-[#12BB40] hover:bg-[#0fa437] text-white text-xs font-bold uppercase tracking-wider shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                          >
+                            <QrCode className="h-4 w-4" />
+                            <span>Gerar QR Code Pix PagBank</span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   )}
 
                   {/* Painel Cartão de Crédito */}
-                  {pagbankMethod === 'credit_card' && (
+                  {pagbankMethod === 'credit_card' && DIRECT_WHATSAPP_PAYMENT_MODE && (
+                    <div className="p-4 rounded-sm bg-white border border-[#E2DCCF] space-y-3.5">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#2B2566] mb-1.5">
+                          Escolha o parcelamento no Cartão de Crédito (1x a 3x) *
+                        </label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {[1, 2, 3].map((n) => {
+                            const plan = installmentPlans.find((p) => p.installments === n);
+                            const parcelVal = plan
+                              ? (plan.installmentValueCents / 100).toFixed(2).replace('.', ',')
+                              : (effectiveAmount / n).toFixed(2).replace('.', ',');
+                            return (
+                              <button
+                                key={n}
+                                type="button"
+                                onClick={() => setCardInstallments(n)}
+                                className={`p-2.5 rounded-sm border text-center transition-all cursor-pointer ${
+                                  cardInstallments === n
+                                    ? 'bg-[#2B2566] text-[#F0B55E] border-[#2B2566] font-bold shadow-xs'
+                                    : 'bg-[#FAF8F5] text-[#2B2566] border-[#D5CEBF] hover:border-[#2B2566]'
+                                }`}
+                              >
+                                <div className="text-xs font-extrabold">{n}x</div>
+                                <div className={`text-[10px] ${cardInstallments === n ? 'text-white/90' : 'text-[#68638C]'}`}>
+                                  R$ {parcelVal}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="text-[10px] text-[#68638C] mt-1.5">
+                          Em 2x ou 3x aplicam-se as taxas de parcelamento do PagBank.
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={isProcessingPayment}
+                        onClick={handleRequestPaymentLinkWhatsApp}
+                        className="w-full py-3.5 px-4 rounded-sm bg-[#2B2566] hover:bg-[#1E1A4D] text-[#F0B55E] text-xs font-bold uppercase tracking-wider shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        <span>
+                          {isProcessingPayment
+                            ? 'Registrando pedido...'
+                            : `Solicitar Pagamento (${cardInstallments}x no Cartão)`}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
+                  {pagbankMethod === 'credit_card' && !DIRECT_WHATSAPP_PAYMENT_MODE && (
                     <div className="p-4 rounded-sm bg-white border border-[#E2DCCF] space-y-3">
                       <div>
                         <label className="block text-xs font-semibold text-[#2B2566] mb-1">

@@ -459,6 +459,31 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     }
   };
 
+  const handleTogglePaymentStatus = async (contact: CRMContactDetail) => {
+    const currentTags = Array.isArray(contact.tags) ? contact.tags : [];
+    const isPending = currentTags.includes('Aguardando Pagamento');
+    const isPaid = currentTags.includes('Pago');
+
+    let nextTags: string[];
+    let statusMsg: string;
+    if (isPending || !isPaid) {
+      nextTags = Array.from(new Set([...currentTags.filter((t) => t !== 'Aguardando Pagamento'), 'Pago']));
+      statusMsg = `Pagamento confirmado para ${contact.fullName} (tag alterada para "Pago").`;
+    } else {
+      nextTags = Array.from(new Set([...currentTags.filter((t) => t !== 'Pago'), 'Aguardando Pagamento']));
+      statusMsg = `${contact.fullName} marcado como "Aguardando Pagamento".`;
+    }
+
+    const updated: CRMContactDetail = { ...contact, tags: nextTags };
+    try {
+      await saveCRMContactDetail(updated);
+      setContacts((prev) => prev.map((c) => (c.id === contact.id ? updated : c)));
+      setNotification({ type: 'success', text: statusMsg });
+    } catch {
+      setNotification({ type: 'error', text: 'Erro ao atualizar status de pagamento.' });
+    }
+  };
+
   // Adicionar ou Remover manualmente a tag/participação na Patota Astral (sem apagar o cadastro do CRM Geral!)
   const handleTogglePatotaTag = async (contact: CRMContactDetail) => {
     const isCurrentlyInPatota =
@@ -854,7 +879,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
           return;
         }
         const isProductTag =
-          /bússola|bussola|patota|mapa natal|mapa astral|mapa infantil|revolução|revolucao|pronto socorro|passe astrol[oó]gico|combo|oráculo|oraculo|box|atendimento|palestra|parceria/i.test(
+          /bússola|bussola|patota|mapa natal|mapa astral|mapa infantil|revolução|revolucao|pronto socorro|passe astrol[oó]gico|combo|oráculo|oraculo|box|atendimento|palestra|parceria|aguardando pagamento|^pago$/i.test(
             clean
           );
         if (isProductTag) {
@@ -2670,15 +2695,41 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                           )}
                         </td>
 
-                        {/* Coluna Produtos (Apenas produtos/serviços comprados, visual super compacto) */}
+                        {/* Coluna Serviços (Produtos/serviços + toggle rápido de pagamento pendente/pago) */}
                         <td className="py-1.5 px-2.5 border-r border-[#EAE5DC] max-w-[260px]">
                           {(() => {
-                            const cTags = contactTagsMap.get(contact.id) || [];
-                            if (cTags.length === 0) {
+                            const rawTags = contact.tags || [];
+                            const isPendingPay = rawTags.includes('Aguardando Pagamento');
+                            const isPaidTag = rawTags.includes('Pago');
+                            const cTags = (contactTagsMap.get(contact.id) || []).filter(
+                              (t) => t.label !== 'Aguardando Pagamento' && t.label !== 'Pago'
+                            );
+                            if (cTags.length === 0 && !isPendingPay && !isPaidTag) {
                               return <span className="text-[#8C87A3]">—</span>;
                             }
                             return (
                               <div className="flex flex-wrap gap-1">
+                                {(isPendingPay || isPaidTag) && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleTogglePaymentStatus(contact);
+                                    }}
+                                    title={
+                                      isPendingPay
+                                        ? 'Clique para confirmar pagamento (mudar para Pago)'
+                                        : 'Pagamento confirmado — clique para voltar para Aguardando Pagamento'
+                                    }
+                                    className={`!min-h-0 inline-flex items-center px-1.5 py-[1px] rounded-full text-[9px] leading-tight font-extrabold border whitespace-nowrap transition-all cursor-pointer ${
+                                      isPendingPay
+                                        ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-emerald-100 hover:text-emerald-800 hover:border-emerald-300'
+                                        : 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:opacity-80'
+                                    }`}
+                                  >
+                                    <span>{isPendingPay ? '⏳ Aguardando Pgto' : '✓ Pago'}</span>
+                                  </button>
+                                )}
                                 {cTags.map((tag) => {
                                   const isSelected = selectedTagFilters.includes(tag.label);
                                   const colorClass =
