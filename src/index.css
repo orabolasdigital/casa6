@@ -587,3 +587,15 @@ img.protected-img {
 }
 
 
+
+
+/* ==========================================================================
+   MOBILE: TODOS OS TEXTOS DE PARÁGRAFO JUSTIFICADOS
+   ========================================================================== */
+@media (max-width: 639px) {
+  main p {
+    text-align: justify;
+    text-justify: inter-word;
+    hyphens: auto;
+  }
+}

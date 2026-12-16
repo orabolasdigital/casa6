@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Menu, X, User, Settings } from 'lucide-react';
 
 interface HeaderProps {
@@ -139,8 +140,9 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenB
 
           {/* Hambúrguer Mobile */}
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className="p-2 ml-2 lg:hidden text-white hover:text-[#F0B55E] focus:outline-none cursor-pointer"
+            className="p-2 ml-2 lg:hidden inline-flex items-center justify-center rounded-lg border border-[#F0B55E]/40 bg-white/5 text-white hover:text-[#F0B55E] focus:outline-none cursor-pointer"
             aria-expanded={mobileMenuOpen}
             aria-label="Abrir Menu"
           >
@@ -150,78 +152,89 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenB
       </div>
 
       {/* =========================================================================
-          MENU SANDUÍCHE MOBILE (DRAWER 80% DA LARGURA ALINHADO À DIREITA)
-          Textos sempre alinhados à direita. Tag 'n' da bússola à esquerda do texto.
+          MENU SANDUÍCHE MOBILE (RENDERIZADO VIA PORTAL EM document.body PARA NÃO
+          FICAR PRESO DENTRO DO backdrop-blur-md DO <header>)
           Apenas botão Área de Membros no rodapé, sem engrenagem.
           ========================================================================= */}
-      {/* Backdrop com desfoque */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 lg:hidden transition-opacity duration-300"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <>
+            {mobileMenuOpen && (
+              <div
+                className="fixed inset-0 bg-black/65 backdrop-blur-xs z-[9998] lg:hidden transition-opacity duration-300"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-hidden="true"
+              />
+            )}
 
-      {/* Container do Drawer à Direita */}
-      <div
-        className={`fixed top-0 right-0 h-full w-[80vw] max-w-[340px] bg-[#2B2566] text-[#FFFFFF] z-50 shadow-2xl flex flex-col justify-between p-6 lg:hidden overflow-y-auto transform transition-transform duration-300 ease-in-out border-l border-[#F0B55E]/20 ${
-          mobileMenuOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
-        }`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menu de Navegação"
-      >
-        <div>
-          {/* Topo do Menu Sanduíche: Botão Fechar à Direita */}
-          <div className="flex items-center justify-end pb-4 border-b border-white/10">
-            <button
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-1.5 text-white/70 hover:text-white transition-colors cursor-pointer rounded-lg hover:bg-white/5"
-              aria-label="Fechar menu"
+            <div
+              className={`fixed top-0 right-0 h-[100dvh] w-[82vw] max-w-[340px] bg-[#2B2566] text-[#FFFFFF] z-[9999] shadow-2xl flex flex-col justify-between p-6 lg:hidden overflow-y-auto transform transition-transform duration-300 ease-in-out border-l border-[#F0B55E]/25 ${
+                mobileMenuOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
+              }`}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menu de Navegação"
             >
-              <X className="h-6 w-6" />
-            </button>
-          </div>
+              <div>
+                {/* Topo do Menu Sanduíche: Logo + Botão Fechar */}
+                <div className="flex items-center justify-between pb-4 border-b border-white/10">
+                  <img
+                    src="https://static.wixstatic.com/media/02c8e0_916db28bdef7413a82fde89b9ce7f738~mv2.png"
+                    alt="Casa 6"
+                    className="h-7 w-auto object-contain"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="p-1.5 text-white/80 hover:text-white transition-colors cursor-pointer rounded-lg hover:bg-white/10"
+                    aria-label="Fechar menu"
+                  >
+                    <X className="h-6 w-6" />
+                  </button>
+                </div>
 
-          {/* Lista de Navegação: Todos os itens estritamente alinhados à direita */}
-          <nav className="flex flex-col items-end gap-1.5 py-6 w-full" aria-label="Navegação Mobile">
-            {navLinks.map((link) => {
-              const active = isLinkActive(link.path);
-              return (
+                {/* Lista de Navegação */}
+                <nav className="flex flex-col items-end gap-1.5 py-6 w-full" aria-label="Navegação Mobile">
+                  {navLinks.map((link) => {
+                    const active = isLinkActive(link.path);
+                    return (
+                      <button
+                        key={link.path}
+                        type="button"
+                        onClick={() => handleLinkClick(link.path)}
+                        className={`w-full py-3 px-2 text-right flex items-center justify-end gap-2 text-xs uppercase tracking-[0.14em] font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'text-[#F0B55E] font-bold'
+                            : 'text-[#E6E3F1]/90 hover:text-[#F0B55E]'
+                        }`}
+                      >
+                        {link.hasNewBadge && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-[#F0B55E] text-[#2B2566] text-[9px] font-black leading-none uppercase tracking-tight">
+                            NEW
+                          </span>
+                        )}
+                        <span>{link.label}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              {/* Rodapé do Menu Sanduíche: Apenas botão 'Área de Membros' (sem engrenagem no mobile) */}
+              <div className="pt-4 border-t border-white/10 mt-auto">
                 <button
-                  key={link.path}
-                  onClick={() => handleLinkClick(link.path)}
-                  className={`w-full py-3 px-2 text-right flex items-center justify-end gap-2 text-xs uppercase tracking-[0.14em] font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'text-[#F0B55E] font-bold'
-                      : 'text-[#E6E3F1]/85 hover:text-[#F0B55E]'
-                  }`}
+                  type="button"
+                  onClick={() => handleLinkClick('/membros')}
+                  className="w-full flex items-center justify-center gap-2 rounded-full border border-[#F0B55E] bg-[#F0B55E] hover:bg-[#dfa247] text-[#2B2566] py-3 px-4 text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-98"
                 >
-                  {/* Tag 'n' da bússola posicionada do lado esquerdo do texto */}
-                  {link.hasNewBadge && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-[#F0B55E] text-[#2B2566] text-[9px] font-black leading-none uppercase tracking-tight">
-                      n
-                    </span>
-                  )}
-                  <span>{link.label}</span>
+                  <User className="h-4 w-4" />
+                  <span>Membros</span>
                 </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Rodapé do Menu Sanduíche: Apenas botão 'Área de Membros' (sem engrenagem) */}
-        <div className="pt-4 border-t border-white/10 mt-auto">
-          <button
-            onClick={() => handleLinkClick('/membros')}
-            className="w-full flex items-center justify-center gap-2 rounded-full border border-[#F0B55E] bg-[#F0B55E] hover:bg-[#dfa247] text-[#2B2566] py-3 px-4 text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer active:scale-98"
-          >
-            <User className="h-4 w-4" />
-            <span>Área de Membros</span>
-          </button>
-        </div>
-      </div>
+              </div>
+            </div>
+          </>,
+          document.body
+        )}
     </header>
   );
 };

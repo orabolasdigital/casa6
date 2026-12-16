@@ -216,13 +216,24 @@ export const HomeView: React.FC<HomeViewProps> = ({ onOpenBooking, onNavigate })
             <span>VIDA REAL</span>
           </div>
 
-          {/* Título Oficial Restaurado conforme solicitado */}
-          <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-[1.15] max-w-4xl text-balance">
-            Autoconhecimento, equilíbrio{' '}
-            <span className="font-highlight italic text-[#F0B55E] text-[1.26em] font-semibold inline-block align-baseline ml-1 sm:ml-2 tracking-normal">
-              e transformação
-            </span>{' '}
-            para sua vida.
+          {/* Título Oficial — Mobile em linhas equilibradas sem corte; Desktop intacto */}
+          <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-[1.12] max-w-4xl">
+            <span className="sm:hidden block space-y-0.5">
+              <span className="block text-[42px] leading-[1.06]">Auto</span>
+              <span className="block text-[42px] leading-[1.06]">conhecimento,</span>
+              <span className="block text-[40px] leading-[1.08]">equilíbrio</span>
+              <span className="block font-highlight italic text-[#F0B55E] text-[48px] leading-[1.04] font-semibold tracking-normal">
+                e transformação
+              </span>
+              <span className="block text-[36px] leading-[1.12]">para sua vida.</span>
+            </span>
+            <span className="hidden sm:inline text-balance">
+              Autoconhecimento, equilíbrio{' '}
+              <span className="font-highlight italic text-[#F0B55E] text-[1.26em] font-semibold inline-block align-baseline ml-1 sm:ml-2 tracking-normal">
+                e transformação
+              </span>{' '}
+              para sua vida.
+            </span>
           </h1>
 
           <p className="text-base sm:text-lg text-[#E6E3F1]/90 leading-relaxed max-w-2xl font-light">
