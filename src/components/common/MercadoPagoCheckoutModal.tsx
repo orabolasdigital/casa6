@@ -417,17 +417,19 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
           status: 'concluido' as const
         };
 
+        const siteAutoTags: string[] = ['Origem: Site'];
+        if (serviceType === 'patota') {
+          siteAutoTags.push('Patota', 'Patota Astral');
+        } else if (serviceType === 'bussula') {
+          siteAutoTags.push('Bússola', 'Assinante Bússola', itemTitle);
+        } else if (serviceType === 'atendimento') {
+          siteAutoTags.push('Mapa Natal', itemTitle);
+        } else {
+          siteAutoTags.push('Lojinha Casa 6', itemTitle);
+        }
+
         const mergedTags = Array.from(
-          new Set([
-            ...(existingMatch?.tags || []),
-            serviceType === 'patota'
-              ? 'Patota Astral'
-              : serviceType === 'bussula'
-              ? itemTitle
-              : serviceType === 'atendimento'
-              ? itemTitle
-              : 'Lojinha Casa 6'
-          ])
+          new Set([...(existingMatch?.tags || []), ...siteAutoTags].filter(Boolean))
         );
 
         await saveCRMContactDetail({

@@ -203,16 +203,45 @@ export async function submitLeadBooking(
     console.warn('[Local Leads Storage Warning]', storageErr);
   }
 
-  // 1.1 Sincronização Automática na coleção de CRM (crm_contatos)
+  // 1.1 Sincronização Automática na coleção de CRM (crm_contatos) com tags automáticas por origem/serviço
   try {
+    const combinedOrigin = `${sourcePageTitle} ${serviceName}`.toLowerCase();
+    const autoTags: string[] = ['Origem: Site'];
+    if (combinedOrigin.includes('patota')) {
+      autoTags.push('Patota', 'Patota Astral');
+    }
+    if (combinedOrigin.includes('bússola') || combinedOrigin.includes('bussola')) {
+      autoTags.push('Bússola', 'Assinante Bússola');
+      if (serviceName) autoTags.push(serviceName);
+    }
+    if (
+      combinedOrigin.includes('atendimento') ||
+      combinedOrigin.includes('mapa') ||
+      combinedOrigin.includes('pronto socorro') ||
+      combinedOrigin.includes('revolução') ||
+      combinedOrigin.includes('revolucao') ||
+      combinedOrigin.includes('combo') ||
+      combinedOrigin.includes('passe astrol')
+    ) {
+      autoTags.push('Mapa Natal');
+      if (serviceName) autoTags.push(serviceName);
+    }
+    if (combinedOrigin.includes('palestra')) {
+      autoTags.push('Palestras');
+    }
+    if (combinedOrigin.includes('parceria') || combinedOrigin.includes('publicidade')) {
+      autoTags.push('Parcerias');
+    }
+
     await saveCRMContactRecord({
       firstName: newLead.firstName,
       lastName: newLead.lastName,
       fullName: newLead.fullName,
       email: newLead.email,
       whatsapp: newLead.whatsapp,
-      lastSource: sourcePageTitle
-    });
+      lastSource: sourcePageTitle,
+      tags: Array.from(new Set(autoTags))
+    } as any);
   } catch (crmErr) {
     console.warn('[CRM Sync Warning]', crmErr);
   }

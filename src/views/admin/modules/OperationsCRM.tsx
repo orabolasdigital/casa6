@@ -103,6 +103,7 @@ interface CRMTagBadge {
 }
 
 const INTERNAL_CRM_TAGS = new Set([
+  'oculto patota',
   'oculto bussola',
   'oculto bússola',
   'oculto mapas',
@@ -111,8 +112,23 @@ const INTERNAL_CRM_TAGS = new Set([
   'patota ativa',
   'patota inativa',
   'assinante bussola',
-  'assinante bússola'
+  'assinante bússola',
+  'origem: site',
+  'site novo'
 ]);
+
+/**
+ * Identifica se o contato entrou automaticamente pelos formulários/checkout do site novo.
+ * Cadastros importados da planilha ou inseridos manualmente no painel retornam false
+ * e exibem o controle interativo na coluna "Tag Importação" da aba Geral.
+ */
+function isSiteAutomatedContact(contact: CRMContactDetail): boolean {
+  const tags = contact.tags || [];
+  return tags.some((t) => {
+    const norm = String(t || '').trim().toLowerCase();
+    return norm === 'origem: site' || norm === 'site novo';
+  });
+}
 
 function normalizeMatchKey(raw?: string): string {
   return (raw || '')
@@ -785,23 +801,25 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       if (contact.bussolaBriefings?.reconexao) addTag('Bússola de Reconexão', 'bussola');
 
       if (contact.patotaStatus === 'Ativo') {
-        addTag('Patota Astral', 'produto');
+        addTag('Patota', 'produto');
       }
 
-      // 4. Filtra apenas tags manuais de produtos/serviços reais (respeitando regra de Bússola só para Patota Anual/comprador)
+      // 4. Filtra apenas tags de produtos/serviços/origens reais (Patota, Bússolas, Atendimentos/Mapa Natal, Palestras, Parcerias)
       (contact.tags || []).forEach((t) => {
         const clean = String(t || '').trim();
         const norm = normalizeMatchKey(clean);
         if (!norm || INTERNAL_CRM_TAGS.has(norm)) return;
         if (/^sol em /i.test(clean) || /^lua em /i.test(clean) || /^asc/i.test(clean)) return;
         if (/^[A-Z]{2}$/.test(clean)) return; // UF (SP, RJ, SC...)
-        if (/bússola|bussola/i.test(clean) && !isPatotaAnualAtivo(contact) && !contact.bussolaBriefings) return;
+        if (/bússola|bussola/i.test(clean) && !isPatotaAnualAtivo(contact) && !contact.bussolaBriefings && !isSiteAutomatedContact(contact)) {
+          return;
+        }
         const isProductTag =
-          /bússola|bussola|patota|mapa natal|mapa astral|revolução|revolucao|pronto socorro|combo|oráculo|oraculo|box|atendimento/i.test(
+          /bússola|bussola|patota|mapa natal|mapa astral|mapa infantil|revolução|revolucao|pronto socorro|passe astrol[oó]gico|combo|oráculo|oraculo|box|atendimento|palestra|parceria/i.test(
             clean
           );
         if (isProductTag) {
-          addTag(clean, 'produto');
+          addTag(clean, /bússola|bussola/i.test(clean) ? 'bussola' : /mapa/i.test(clean) ? 'mapa' : 'produto');
         }
       });
 
@@ -2290,6 +2308,21 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                         {sortColumn === 'produtos' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
+
+                    {!patotaOnly && (
+                      <th
+                        onClick={() => toggleSort('tag')}
+                        className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#F7F4EE] cursor-pointer hover:bg-[#EFECE6] whitespace-nowrap min-w-[175px]"
+                      >
+                        <div className="flex items-center justify-between gap-1 text-[#22205A]">
+                          <div className="flex items-center gap-1">
+                            <Sparkles className="h-3 w-3 text-[#D99426]" />
+                            <span>Tag Importação</span>
+                          </div>
+                          {sortColumn === 'tag' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
+                        </div>
+                      </th>
+                    )}
                   </>
                 )}
 
@@ -2463,22 +2496,6 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       </th>
                     )}
                   </>
-                )}
-
-                {/* Coluna Tag (Exibida apenas em Patota, Bússola e Mapa Natal — nunca duplicada na aba Geral) */}
-                {!patotaOnly && (activeSubTab === 'patota' || activeSubTab === 'bussola' || activeSubTab === 'mapas') && (
-                  <th
-                    onClick={() => toggleSort('tag')}
-                    className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#F7F4EE] cursor-pointer hover:bg-[#EFECE6] whitespace-nowrap min-w-[165px]"
-                  >
-                    <div className="flex items-center justify-between gap-1 text-[#22205A]">
-                      <div className="flex items-center gap-1">
-                        <Sparkles className="h-3 w-3 text-[#D99426]" />
-                        <span>Tag</span>
-                      </div>
-                      {sortColumn === 'tag' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-                    </div>
-                  </th>
                 )}
 
                 {/* Coluna Fixa: Ações */}
@@ -2666,6 +2683,72 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                             );
                           })()}
                         </td>
+
+                        {/* Coluna Tag Importação (Somente na aba Geral: controle manual de Patota/Bússola/Mapa Natal para importados e manuais; automático para formulários do site novo) */}
+                        {!patotaOnly && (
+                          <td
+                            className="py-1.5 px-2.5 border-r border-[#EAE5DC] bg-[#FCFAF7]"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {isSiteAutomatedContact(contact) ? (
+                              <span
+                                title="Cadastro vindo dos formulários do site novo — as abas são controladas automaticamente pelo serviço contratado."
+                                className="!min-h-0 inline-flex items-center gap-1 px-2 py-[2px] rounded-full text-[9px] leading-tight font-bold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap"
+                              >
+                                Automático (Site)
+                              </span>
+                            ) : (
+                              (() => {
+                                const membership = getContactGroupTags(contact);
+                                const tagConfigs: Array<{
+                                  key: 'Patota' | 'Bússola' | 'Mapa Natal';
+                                  active: boolean;
+                                  activeClass: string;
+                                }> = [
+                                  {
+                                    key: 'Patota',
+                                    active: membership.inPatota,
+                                    activeClass: 'bg-amber-100 text-amber-900 border-amber-300'
+                                  },
+                                  {
+                                    key: 'Bússola',
+                                    active: membership.inBussola,
+                                    activeClass: 'bg-indigo-100 text-indigo-900 border-indigo-300'
+                                  },
+                                  {
+                                    key: 'Mapa Natal',
+                                    active: membership.inMapaNatal,
+                                    activeClass: 'bg-purple-100 text-purple-900 border-purple-300'
+                                  }
+                                ];
+                                return (
+                                  <div className="flex flex-wrap items-center gap-1 min-w-[160px]">
+                                    {tagConfigs.map((tg) => (
+                                      <button
+                                        key={tg.key}
+                                        type="button"
+                                        onClick={() => handleToggleGroupTag(contact, tg.key, !tg.active)}
+                                        title={
+                                          tg.active
+                                            ? `Clique para remover da aba ${tg.key} (mantém no Geral)`
+                                            : `Clique para incluir na aba ${tg.key}`
+                                        }
+                                        className={`!min-h-0 inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[9px] leading-tight font-bold border transition-all cursor-pointer whitespace-nowrap ${
+                                          tg.active
+                                            ? `${tg.activeClass} hover:opacity-80`
+                                            : 'bg-white text-[#9D98B3] border-dashed border-[#D8D2C6] hover:border-[#22205A] hover:text-[#22205A]'
+                                        }`}
+                                      >
+                                        <span>{tg.active ? tg.key : `+ ${tg.key}`}</span>
+                                        {tg.active && <span className="text-[9px] leading-none opacity-75">×</span>}
+                                      </button>
+                                    ))}
+                                  </div>
+                                );
+                              })()
+                            )}
+                          </td>
+                        )}
                       </>
                     )}
 
@@ -2898,63 +2981,6 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                           </td>
                         )}
                       </>
-                    )}
-
-                    {/* Coluna Tag (Compacta — exibida apenas em Patota, Bússola e Mapa Natal) */}
-                    {!patotaOnly && (activeSubTab === 'patota' || activeSubTab === 'bussola' || activeSubTab === 'mapas') && (
-                      <td
-                        className="py-1.5 px-2.5 border-r border-[#EAE5DC] bg-[#FCFAF7]"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {(() => {
-                          const membership = getContactGroupTags(contact);
-                          const tagConfigs: Array<{
-                            key: 'Patota' | 'Bússola' | 'Mapa Natal';
-                            active: boolean;
-                            activeClass: string;
-                          }> = [
-                            {
-                              key: 'Patota',
-                              active: membership.inPatota,
-                              activeClass: 'bg-amber-100 text-amber-900 border-amber-300'
-                            },
-                            {
-                              key: 'Bússola',
-                              active: membership.inBussola,
-                              activeClass: 'bg-indigo-100 text-indigo-900 border-indigo-300'
-                            },
-                            {
-                              key: 'Mapa Natal',
-                              active: membership.inMapaNatal,
-                              activeClass: 'bg-purple-100 text-purple-900 border-purple-300'
-                            }
-                          ];
-                          return (
-                            <div className="flex flex-wrap items-center gap-1 min-w-[155px]">
-                              {tagConfigs.map((tg) => (
-                                <button
-                                  key={tg.key}
-                                  type="button"
-                                  onClick={() => handleToggleGroupTag(contact, tg.key, !tg.active)}
-                                  title={
-                                    tg.active
-                                      ? `Clique para remover da aba ${tg.key} (mantém no Geral)`
-                                      : `Clique para incluir na aba ${tg.key}`
-                                  }
-                                  className={`!min-h-0 inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[9px] leading-tight font-bold border transition-all cursor-pointer whitespace-nowrap ${
-                                    tg.active
-                                      ? `${tg.activeClass} hover:opacity-80`
-                                      : 'bg-white text-[#9D98B3] border-dashed border-[#D8D2C6] hover:border-[#22205A] hover:text-[#22205A]'
-                                  }`}
-                                >
-                                  <span>{tg.active ? tg.key : `+ ${tg.key}`}</span>
-                                  {tg.active && <span className="text-[9px] leading-none opacity-75">×</span>}
-                                </button>
-                              ))}
-                            </div>
-                          );
-                        })()}
-                      </td>
                     )}
 
                     {/* Coluna Fixa: Ações (Limpa e objetiva — apenas ícones) */}

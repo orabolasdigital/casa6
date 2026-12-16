@@ -295,6 +295,12 @@ export async function saveCRMContactRecord(contact: Omit<CRMContact, 'id' | 'cre
   const fullName = contact.fullName || `${firstName} ${lastName}`.trim();
   const phoneInfo = cleanPhone('', contact.whatsapp);
 
+  const existingLocal = getLocalCRMContacts().find((c) => c.email.toLowerCase() === cleanEmail) as any;
+  const incomingTags: string[] = Array.isArray((contact as any).tags) ? (contact as any).tags : [];
+  const mergedTags = Array.from(
+    new Set([...(Array.isArray(existingLocal?.tags) ? existingLocal.tags : []), ...incomingTags].filter(Boolean))
+  );
+
   const fullContact: CRMContact = {
     ...contact,
     id: docId,
@@ -312,6 +318,7 @@ export async function saveCRMContactRecord(contact: Omit<CRMContact, 'id' | 'cre
     patotaStatus: contact.patotaStatus || 'Não Assinante',
     patotaAssinatura: contact.patotaAssinatura || '—',
     dataCadastro: contact.dataCadastro || new Date().toLocaleDateString('pt-BR'),
+    ...(mergedTags.length > 0 ? { tags: mergedTags } : {}),
     createdAt: now,
     updatedAt: now
   };
