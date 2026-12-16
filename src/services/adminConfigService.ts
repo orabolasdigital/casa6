@@ -330,7 +330,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
     greeting: 'Olá, {nome}!',
     body: 'Daqui a 1 hora (às {horario_nascimento}) você viverá oficialmente a virada do seu novo ciclo solar! Passando um pouquinho antes para te desejar um ano inteiro de saúde, leveza, clareza nas escolhas e bons encontros na vida real.\n\nPara celebrar essa virada especial, separei uma prévia do seu Mapa Natal (Sol em {sol}, Lua em {lua} e Ascendente em {ascendente}) lembrando as forças que você carrega.\n\nE como presente de aniversário (caso ainda não faça parte da Patota Astral), você tem 15% OFF na Bússola Pessoal usando o cupom {cupom} para navegar seu novo ciclo com clareza todos os meses.',
     ctaLabel: 'QUERO MINHA BÚSSOLA COM 15% OFF',
-    ctaUrl: 'https://casa6.com.br/bussola?cupom=NIVER15',
+    ctaUrl: 'https://casa6-seven.vercel.app/bussola?cupom=NIVER15',
     footerNote: 'Feliz novo ciclo! Com carinho, Bianca Tofoli',
     variables: ['{nome}', '{sol}', '{lua}', '{ascendente}', '{horario_nascimento}', '{cupom}', '{link}']
   }

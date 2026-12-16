@@ -149,7 +149,7 @@ export function buildBirthdayEmailHtml(contact, birthTimeInfo, customTemplate) {
     ascendente: asc || 'seu Ascendente',
     horario_nascimento: birthTimeInfo.hasExactTime ? birthTimeInfo.label : 'hoje',
     cupom: 'NIVER15',
-    link: customTemplate?.ctaUrl || 'https://casa6.com.br/bussola?cupom=NIVER15'
+    link: customTemplate?.ctaUrl || 'https://casa6-seven.vercel.app/bussola?cupom=NIVER15'
   };
 
   const headlineText = customTemplate?.headline
@@ -164,7 +164,7 @@ export function buildBirthdayEmailHtml(contact, birthTimeInfo, customTemplate) {
   const ctaLabelText = customTemplate?.ctaLabel
     ? escapeHtml(applyTemplateVars(customTemplate.ctaLabel, vars))
     : 'QUERO MINHA BÚSSOLA PESSOAL COM DESCONTO';
-  const ctaUrlHref = customTemplate?.ctaUrl || 'https://casa6.com.br/bussola?cupom=NIVER15';
+  const ctaUrlHref = customTemplate?.ctaUrl || 'https://casa6-seven.vercel.app/bussola?cupom=NIVER15';
 
   const cicloAviso = birthTimeInfo.hasExactTime
     ? `Daqui a <strong>1 hora</strong> (às <strong>${escapeHtml(birthTimeInfo.label)}</strong>), o Sol retorna ao ponto exato do seu nascimento e você inicia oficialmente o seu <strong>novo ciclo solar</strong>!`

@@ -54,6 +54,7 @@ import { OperationsAgenda } from './modules/OperationsAgenda';
 import { OperationsCRM } from './modules/OperationsCRM';
 import { OperationsCashflow } from './modules/OperationsCashflow';
 import { OperationsEmailFlow } from './modules/OperationsEmailFlow';
+import { OperationsCoupons } from './modules/OperationsCoupons';
 import { ServicesManager, ServiceSubTab } from './modules/ServicesManager';
 import { FlowsManager, FlowSubTab } from './modules/FlowsManager';
 import { PagesManager } from './modules/PagesManager';
@@ -67,6 +68,7 @@ export type AdminItemKey =
   | 'operacoes_agenda'
   | 'operacoes_fluxo_caixa'
   | 'operacoes_fluxo_emails'
+  | 'operacoes_cupons'
   // 2. Site & Catálogo (Sem duplicidade)
   | 'site_servicos'
   | 'site_paginas'
@@ -488,6 +490,20 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
                     </span>
                   )}
                 </button>
+
+                <button
+                  onClick={() => setActiveItem('operacoes_cupons')}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                    activeItem === 'operacoes_cupons'
+                      ? 'bg-[#F0B55E] text-[#1E1B4B] font-bold shadow-2xs'
+                      : 'text-[#DAD2C4] hover:bg-[#2B2566] hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Cupons de Desconto</span>
+                  </div>
+                </button>
               </div>
             )}
           </div>
@@ -647,6 +663,7 @@ export const AdminPanel: React.FC<{ onNavigateHome: () => void }> = ({ onNavigat
             {activeItem === 'operacoes_agenda' && <OperationsAgenda />}
             {activeItem === 'operacoes_fluxo_caixa' && <OperationsCashflow />}
             {activeItem === 'operacoes_fluxo_emails' && <OperationsEmailFlow />}
+            {activeItem === 'operacoes_cupons' && <OperationsCoupons />}
 
             {/* 2. SITE & CATÁLOGO (CONSOLIDADO SEM DUPLICIDADE) */}
             {activeItem === 'site_servicos' && <ServicesManager initialSubTab="serv_atendimentos" showInternalTabs />}

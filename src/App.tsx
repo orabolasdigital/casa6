@@ -33,6 +33,7 @@ import { WhatsAppFloatingChat } from './components/common/WhatsAppFloatingChat';
 
 // Visão Administrativa
 import { AdminPanel } from './views/admin/AdminPanel';
+import { captureCouponFromUrl } from './services/couponService';
 
 export default function App() {
   // Inicialização do caminho (compatível com pathname e hash fallback para iframe)
@@ -47,8 +48,9 @@ export default function App() {
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [selectedServiceId, setSelectedServiceId] = useState<string | undefined>();
 
-  // Inicializa proteção anticópia e listener de autenticação
+  // Inicializa proteção anticópia, captura de cupom da URL (?cupom=...) e listener de autenticação
   useEffect(() => {
+    captureCouponFromUrl();
     const unsubAntiCopy = initAntiCopyProtection();
     const unsubAuth = initAuthListener();
     syncCatalogWithFirestore().catch((err) => console.info('[Casa6] Firestore catalog sync standby:', err));

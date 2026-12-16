@@ -69,6 +69,13 @@ import { recordSitePurchaseInCashflow } from '../../services/cashflowService';
 import { SITE_CONFIG } from '../../config/site';
 import { BirthData, ShippingAddress } from '../../types';
 import { AstralBirthFields } from './AstralBirthFields';
+import {
+  CouponItem,
+  validateCouponCode,
+  recordCouponUsage,
+  getCapturedCouponFromUrl,
+  normalizeCouponCode
+} from '../../services/couponService';
 
 interface MercadoPagoCheckoutModalProps {
   isOpen: boolean;
@@ -156,6 +163,50 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
   const [confirmedVoucher, setConfirmedVoucher] = useState('');
   const [confirmedBonus, setConfirmedBonus] = useState('');
 
+  // 7.0 Cupom de Desconto (aplicável a todos os serviços + auto-aplicado via ?cupom=CODIGO)
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponItem | null>(null);
+  const [couponDiscountAmount, setCouponDiscountAmount] = useState(0);
+  const [couponFeedback, setCouponFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
+
+  const effectiveAmount = Math.max(1, Math.round((amount - couponDiscountAmount) * 100) / 100);
+
+  const handleApplyCoupon = async (codeOverride?: string) => {
+    const codeToTest = normalizeCouponCode(codeOverride ?? couponInput);
+    if (!codeToTest) {
+      setCouponFeedback({ type: 'error', text: 'Digite o código do cupom.' });
+      return;
+    }
+    setIsValidatingCoupon(true);
+    setCouponFeedback(null);
+    try {
+      const res = await validateCouponCode(codeToTest, serviceType, amount);
+      if (res.valid && res.coupon) {
+        setCouponInput(res.coupon.code);
+        setAppliedCoupon(res.coupon);
+        setCouponDiscountAmount(res.discountAmount);
+        setCouponFeedback({
+          type: 'success',
+          text: `Cupom ${res.coupon.code} aplicado! Desconto de R$ ${res.discountAmount.toFixed(2).replace('.', ',')}.`
+        });
+      } else {
+        setAppliedCoupon(null);
+        setCouponDiscountAmount(0);
+        setCouponFeedback({ type: 'error', text: res.error || 'Cupom inválido.' });
+      }
+    } finally {
+      setIsValidatingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponDiscountAmount(0);
+    setCouponInput('');
+    setCouponFeedback(null);
+  };
+
   // 7.1 Alerta de Divergência de Contato no CRM
   const [crmMismatchAlert, setCrmMismatchAlert] = useState<{
     show: boolean;
@@ -167,10 +218,10 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
 
   // Calcula opções de parcelamento PagBank (máx. 3x, juros pagos pelo comprador)
   useEffect(() => {
-    if (!isOpen || !amount || amount <= 0) return;
+    if (!isOpen || !effectiveAmount || effectiveAmount <= 0) return;
     const bin = cardNumber.replace(/\D/g, '').slice(0, 6);
     let cancelled = false;
-    calculatePagBankInstallments(amount, bin)
+    calculatePagBankInstallments(effectiveAmount, bin)
       .then((res) => {
         if (!cancelled && res.plans.length > 0) {
           setInstallmentPlans(res.plans.slice(0, 3));
@@ -180,7 +231,7 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
     return () => {
       cancelled = true;
     };
-  }, [isOpen, amount, cardNumber.replace(/\D/g, '').slice(0, 6)]);
+  }, [isOpen, effectiveAmount, cardNumber.replace(/\D/g, '').slice(0, 6)]);
 
   // 9. Sincronização inicial de dados ao abrir o modal
   useEffect(() => {
@@ -213,6 +264,18 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
       setCardCvv('');
       setCardInstallments(1);
       setIsPollingActive(false);
+
+      // Aplica automaticamente cupom vindo da URL (?cupom=NIVER15), se houver
+      const urlCoupon = getCapturedCouponFromUrl();
+      if (urlCoupon) {
+        setCouponInput(urlCoupon);
+        handleApplyCoupon(urlCoupon);
+      } else {
+        setCouponInput('');
+        setAppliedCoupon(null);
+        setCouponDiscountAmount(0);
+        setCouponFeedback(null);
+      }
     }
   }, [isOpen, customerData]);
 
@@ -321,14 +384,14 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
           holderName: holder,
           installments: Math.min(3, Math.max(1, cardInstallments)),
           totalWithInterestCents:
-            cardInstallments > 1 && selectedPlan ? selectedPlan.totalAmountCents : Math.round(amount * 100)
+            cardInstallments > 1 && selectedPlan ? selectedPlan.totalAmountCents : Math.round(effectiveAmount * 100)
         };
       }
 
       const result = await createPagBankOrder({
         paymentMethod: activeMethod,
-        amount,
-        itemTitle,
+        amount: effectiveAmount,
+        itemTitle: appliedCoupon ? `${itemTitle} (Cupom ${appliedCoupon.code})` : itemTitle,
         serviceType,
         customer: {
           name: fullName,
@@ -339,6 +402,10 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
         card: cardPayload,
         shippingAddress: shippingPayload
       });
+
+      if (appliedCoupon && couponDiscountAmount > 0) {
+        recordCouponUsage(appliedCoupon.id, couponDiscountAmount).catch(() => {});
+      }
 
       const orderVoucher = generateVoucherCode(cleanCpf);
       const bonusCode = `BEMVINDA-${orderVoucher}`;
@@ -1456,6 +1523,63 @@ export const MercadoPagoCheckoutModal: React.FC<MercadoPagoCheckoutModalProps> =
                     <span className="font-mono text-[#2B2566] font-bold">{cpf}</span>
                   </div>
                 )}
+
+                {/* Cupom de Desconto (disponível em todos os serviços) */}
+                <div className="border-t border-[#E2DCCF]/70 pt-2.5 mt-2 space-y-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#2B2566]">
+                    Cupom de Desconto (opcional)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="Ex: NIVER15"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(normalizeCouponCode(e.target.value))}
+                      disabled={Boolean(appliedCoupon)}
+                      className="flex-1 px-2.5 py-1.5 rounded-sm border border-[#D5CEBF] bg-white text-[#2B2566] font-mono text-xs uppercase disabled:opacity-70"
+                    />
+                    {appliedCoupon ? (
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        className="px-3 py-1.5 rounded-sm bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold hover:bg-rose-100 cursor-pointer"
+                      >
+                        Remover
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isValidatingCoupon || !couponInput.trim()}
+                        onClick={() => handleApplyCoupon()}
+                        className="px-3 py-1.5 rounded-sm bg-[#2B2566] text-[#F0B55E] text-[11px] font-bold hover:bg-[#1E1A4D] disabled:opacity-50 cursor-pointer"
+                      >
+                        {isValidatingCoupon ? '...' : 'Aplicar'}
+                      </button>
+                    )}
+                  </div>
+                  {couponFeedback && (
+                    <div
+                      className={`text-[11px] font-semibold ${
+                        couponFeedback.type === 'success' ? 'text-emerald-700' : 'text-rose-600'
+                      }`}
+                    >
+                      {couponFeedback.text}
+                    </div>
+                  )}
+                  <div className="flex justify-between items-center pt-1 text-xs">
+                    <span className="text-[#423C7B] font-semibold">Total a Pagar:</span>
+                    <div className="flex items-center gap-2">
+                      {couponDiscountAmount > 0 && (
+                        <span className="line-through text-[#8C87A3]">
+                          R$ {amount.toFixed(2).replace('.', ',')}
+                        </span>
+                      )}
+                      <strong className="text-sm text-[#2B2566]">
+                        R$ {effectiveAmount.toFixed(2).replace('.', ',')}
+                      </strong>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Se Pix estiver Pendente: Exibe QR Code + Copia e Cola + Polling Ativo */}
