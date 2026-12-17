@@ -194,6 +194,7 @@ type SortColumn =
   | 'patotaGrupo'
   | 'bussolaTipo'
   | 'mapa'
+  | 'pgto'
   | 'tag';
 
 type SortOrder = 'asc' | 'desc';
@@ -356,6 +357,11 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
   // Controle unificado de tags de grupo (Patota, Bússola, Mapa Natal) — 1 clique para adicionar ou remover de qualquer aba
   const getContactGroupTags = (contact: CRMContactDetail) => {
     const rawTags = contact.tags || [];
+    const isPendingSiteOrder = rawTags.includes('Aguardando Pagamento');
+    if (isPendingSiteOrder) {
+      // Enquanto o pagamento estiver Pendente, o lead fica apenas no Geral (não entra ainda em Patota/Bússola/Mapa)
+      return { inPatota: false, inBussola: false, inMapaNatal: false };
+    }
     const inPatota =
       !rawTags.includes('Oculto Patota') &&
       (contact.patotaStatus === 'Ativo' ||
@@ -463,18 +469,71 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     const currentTags = Array.isArray(contact.tags) ? contact.tags : [];
     const isPending = currentTags.includes('Aguardando Pagamento');
     const isPaid = currentTags.includes('Pago');
+    const todayBr = new Date().toLocaleDateString('pt-BR');
 
-    let nextTags: string[];
+    let updated: CRMContactDetail;
     let statusMsg: string;
+
     if (isPending || !isPaid) {
-      nextTags = Array.from(new Set([...currentTags.filter((t) => t !== 'Aguardando Pagamento'), 'Pago']));
-      statusMsg = `Pagamento confirmado para ${contact.fullName} (tag alterada para "Pago").`;
+      const lowerTags = currentTags.map((t) => t.toLowerCase());
+      const boughtPatota = lowerTags.some((t) => t.includes('patota'));
+      const boughtBussola = lowerTags.some((t) => t.includes('bússola') || t.includes('bussola'));
+      const boughtMapa = lowerTags.some(
+        (t) =>
+          t.includes('mapa') ||
+          t.includes('pronto socorro') ||
+          t.includes('ps astrol') ||
+          t.includes('revolu') ||
+          t.includes('combo') ||
+          t.includes('atendimento')
+      );
+
+      const nextTags = Array.from(
+        new Set([
+          ...currentTags.filter(
+            (t) =>
+              t !== 'Aguardando Pagamento' &&
+              !(boughtPatota && t === 'Oculto Patota') &&
+              !(boughtBussola && t === 'Oculto Bússola') &&
+              !(boughtMapa && t === 'Oculto Mapas')
+          ),
+          'Pago',
+          ...(boughtPatota ? ['Patota', 'Patota Ativa'] : []),
+          ...(boughtBussola ? ['Bússola', 'Assinante Bússola'] : []),
+          ...(boughtMapa ? ['Mapa Natal'] : [])
+        ])
+      );
+
+      const inferredPatotaPlan = lowerTags.some((t) => t.includes('semestral'))
+        ? ('Semestral' as const)
+        : lowerTags.some((t) => t.includes('trimestral'))
+        ? ('Trimestral' as const)
+        : ('Anual' as const);
+
+      updated = {
+        ...contact,
+        ...(boughtPatota
+          ? {
+              patotaStatus: 'Ativo' as const,
+              patotaAssinatura:
+                contact.patotaAssinatura && contact.patotaAssinatura !== '—'
+                  ? contact.patotaAssinatura
+                  : inferredPatotaPlan,
+              patotaWhatsAppStatus: contact.patotaWhatsAppStatus === 'Habilitado' ? 'Habilitado' : 'Pendente',
+              clienteDesde: contact.clienteDesde || todayBr
+            }
+          : {}),
+        tags: nextTags
+      };
+      statusMsg = `Pagamento confirmado para ${contact.fullName}! Tags e listas correspondentes ativadas automaticamente.`;
     } else {
-      nextTags = Array.from(new Set([...currentTags.filter((t) => t !== 'Pago'), 'Aguardando Pagamento']));
-      statusMsg = `${contact.fullName} marcado como "Aguardando Pagamento".`;
+      const nextTags = Array.from(
+        new Set([...currentTags.filter((t) => t !== 'Pago'), 'Aguardando Pagamento'])
+      );
+      updated = { ...contact, tags: nextTags };
+      statusMsg = `${contact.fullName} marcado novamente como "Pendente".`;
     }
 
-    const updated: CRMContactDetail = { ...contact, tags: nextTags };
     try {
       await saveCRMContactDetail(updated);
       setContacts((prev) => prev.map((c) => (c.id === contact.id ? updated : c)));
@@ -1101,6 +1160,12 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       }
       if (sortColumn === 'mapa') {
         return c.dataNascimento ? 1 : 0;
+      }
+      if (sortColumn === 'pgto') {
+        const rawTags = c.tags || [];
+        if (rawTags.includes('Aguardando Pagamento')) return 0;
+        if (rawTags.includes('Pago')) return 1;
+        return 2;
       }
       if (sortColumn === 'tag') {
         const m = getContactGroupTags(c);
@@ -2353,6 +2418,16 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     </th>
 
                     <th
+                      onClick={() => toggleSort('pgto')}
+                      className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#FDFBF7] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[105px] text-center"
+                    >
+                      <div className="flex items-center justify-center gap-1 text-[#22205A]">
+                        <span>PGTO</span>
+                        {sortColumn === 'pgto' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
+                      </div>
+                    </th>
+
+                    <th
                       onClick={() => toggleSort('produtos')}
                       className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#FAF6EE] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[175px]"
                     >
@@ -2695,49 +2770,63 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                           )}
                         </td>
 
-                        {/* Coluna Serviços (Produtos/serviços + toggle rápido de pagamento pendente/pago) */}
-                        <td className="py-1.5 px-2.5 border-r border-[#EAE5DC] max-w-[260px]">
+                        {/* Coluna PGTO (Pendente ⏳ / Pago ✓ — ao confirmar pagamento ativa tag e listas Patota/Bússola) */}
+                        <td
+                          className="py-1.5 px-2.5 border-r border-[#EAE5DC] text-center whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           {(() => {
                             const rawTags = contact.tags || [];
                             const isPendingPay = rawTags.includes('Aguardando Pagamento');
                             const isPaidTag = rawTags.includes('Pago');
+                            if (!isPendingPay && !isPaidTag) {
+                              return <span className="text-[#8C87A3] text-[11px]">—</span>;
+                            }
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => handleTogglePaymentStatus(contact)}
+                                title={
+                                  isPendingPay
+                                    ? 'Clique para confirmar pagamento (muda para Pago e ativa serviço/listas)'
+                                    : 'Pago — clique para voltar para Pendente'
+                                }
+                                className={`!min-h-0 inline-flex items-center gap-1 px-2 py-[2px] rounded-full text-[9px] leading-tight font-extrabold border whitespace-nowrap transition-all cursor-pointer ${
+                                  isPendingPay
+                                    ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-emerald-100 hover:text-emerald-800 hover:border-emerald-300'
+                                    : 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:opacity-80'
+                                }`}
+                              >
+                                <span>{isPendingPay ? '⏳ Pendente' : '✓ Pago'}</span>
+                              </button>
+                            );
+                          })()}
+                        </td>
+
+                        {/* Coluna Tag (Apenas produto/serviço contratado — fica ativa após pagamento confirmado) */}
+                        <td className="py-1.5 px-2.5 border-r border-[#EAE5DC] max-w-[260px]">
+                          {(() => {
+                            const rawTags = contact.tags || [];
+                            const isPendingPay = rawTags.includes('Aguardando Pagamento');
                             const cTags = (contactTagsMap.get(contact.id) || []).filter(
                               (t) => t.label !== 'Aguardando Pagamento' && t.label !== 'Pago'
                             );
-                            if (cTags.length === 0 && !isPendingPay && !isPaidTag) {
+                            if (cTags.length === 0) {
                               return <span className="text-[#8C87A3]">—</span>;
                             }
                             return (
                               <div className="flex flex-wrap gap-1">
-                                {(isPendingPay || isPaidTag) && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleTogglePaymentStatus(contact);
-                                    }}
-                                    title={
-                                      isPendingPay
-                                        ? 'Clique para confirmar pagamento (mudar para Pago)'
-                                        : 'Pagamento confirmado — clique para voltar para Aguardando Pagamento'
-                                    }
-                                    className={`!min-h-0 inline-flex items-center px-1.5 py-[1px] rounded-full text-[9px] leading-tight font-extrabold border whitespace-nowrap transition-all cursor-pointer ${
-                                      isPendingPay
-                                        ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-emerald-100 hover:text-emerald-800 hover:border-emerald-300'
-                                        : 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:opacity-80'
-                                    }`}
-                                  >
-                                    <span>{isPendingPay ? '⏳ Aguardando Pgto' : '✓ Pago'}</span>
-                                  </button>
-                                )}
                                 {cTags.map((tag) => {
                                   const isSelected = selectedTagFilters.includes(tag.label);
-                                  const colorClass =
+                                  const activeColorClass =
                                     tag.category === 'bussola'
                                       ? 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
                                       : tag.category === 'mapa'
                                       ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                                       : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
+                                  const colorClass = isPendingPay
+                                    ? 'bg-slate-50 text-slate-400 border-dashed border-slate-300 opacity-75'
+                                    : activeColorClass;
                                   return (
                                     <button
                                       key={`${contact.id}-tag-${tag.label}`}
@@ -2747,7 +2836,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                         handleToggleTagFilter(tag.label);
                                       }}
                                       title={
-                                        isSelected
+                                        isPendingPay
+                                          ? `${tag.label} (aguardando confirmação na coluna PGTO para ativar)`
+                                          : isSelected
                                           ? `Clique para remover "${tag.label}" do filtro`
                                           : `Clique para filtrar pessoas com "${tag.label}"`
                                       }
