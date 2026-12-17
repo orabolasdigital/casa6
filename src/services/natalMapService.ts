@@ -8,7 +8,7 @@
  * - Disparo automático por E-mail (SMTP Gmail Casa 6) e entrega via PDF + WhatsApp
  */
 
-import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db, isFirebaseReady } from './firebase';
 import { BRAND_ASSETS, SITE_CONFIG } from '../config/site';
 import { CRMContactDetail } from './crmService';
@@ -49,17 +49,42 @@ export interface NatalHouseOverride {
   minute?: number;
 }
 
+export interface NatalAspectEntry {
+  id: string;
+  title: string;
+  subtitle?: string;
+  isHarmonious?: boolean;
+  text: string;
+}
+
+export interface NatalInterpretationEntry {
+  id: string;
+  title: string;
+  text: string;
+}
+
+export interface BiancaLibraryItem {
+  id: string;
+  category: 'aspecto' | 'interpretacao';
+  title: string;
+  text: string;
+  isHarmonious?: boolean;
+  updatedAt: string;
+}
+
 export interface NatalMapAnalysisRecord {
   id: string; // contact.id
   contactId: string;
   clientName: string;
   clientEmail: string;
   clientWhatsapp: string;
-  rawMeetingNotes: string;
-  checkpoints: NatalCheckpointSection[];
+  rawMeetingNotes: string; // Resumo Inicial da Bianca
+  checkpoints: NatalCheckpointSection[]; // Mantido apenas por retrocompatibilidade legada
   customPlanets?: Record<string, NatalPlanetOverride>; // Edições da Bianca nos planetas (chave = planet.id)
   customHouses?: Record<string, NatalHouseOverride>; // Edições da Bianca nas 12 casas (chave = String(houseNumber))
-  customInterpretations?: Record<string, string>; // Edições personalizadas da Bianca para as Interpretações Cósmicas (chave = planet.id)
+  customInterpretations?: Record<string, string>; // Edições rápidas na aba Interpretações da Etapa 1
+  customAspects?: NatalAspectEntry[]; // Bloco 1 da Etapa 2 — Matriz de Aspectos (Análise da Bianca)
+  customCosmicEntries?: NatalInterpretationEntry[]; // Bloco 2 da Etapa 2 — Interpretações Cósmicas (Análise da Bianca)
   closingMessage: string;
   sentEmailAt?: string;
   sentWhatsappAt?: string;
@@ -68,6 +93,130 @@ export interface NatalMapAnalysisRecord {
 
 const FIRESTORE_NATAL_ANALYSES = 'natal_map_analyses';
 const LS_NATAL_ANALYSES_KEY = 'casa6_natal_map_analyses_v1';
+const FIRESTORE_BIANCA_LIBRARY_COLLECTION = 'admin_config';
+const FIRESTORE_BIANCA_LIBRARY_DOC = 'bianca_natal_library_v1';
+const LS_BIANCA_LIBRARY_KEY = 'casa6_bianca_natal_library_v1';
+
+export function buildDefaultAspectEntries(chartData: NatalChartData): NatalAspectEntry[] {
+  return chartData.aspects.slice(0, 18).map((asp, idx) => ({
+    id: `asp_${idx}_${asp.planet1}_${asp.planet2}`.toLowerCase().replace(/\s+/g, '_'),
+    title: `${asp.planet1} ${asp.type} ${asp.planet2}`,
+    subtitle: `Orbe ${asp.orb.toFixed(1)}° · ${asp.isHarmonious ? 'Aspecto Fluido' : 'Aspecto de Desafio'}`,
+    isHarmonious: asp.isHarmonious,
+    text: asp.description || `${asp.planet1} em ${asp.type} com ${asp.planet2}.`
+  }));
+}
+
+export function buildDefaultCosmicEntries(
+  chartData: NatalChartData,
+  analysis?: NatalMapAnalysisRecord | null
+): NatalInterpretationEntry[] {
+  return chartData.planets.slice(0, 10).map((p) => ({
+    id: `cosmic_${p.id}`,
+    title: `${p.name} em ${p.sign} (Casa ${p.house})`,
+    text: resolvePlanetInterpretation(p, analysis)
+  }));
+}
+
+export function getLocalBiancaLibrary(): BiancaLibraryItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(LS_BIANCA_LIBRARY_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalBiancaLibrary(items: BiancaLibraryItem[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(LS_BIANCA_LIBRARY_KEY, JSON.stringify(items));
+  } catch {
+    // ignora quota
+  }
+}
+
+export function subscribeBiancaNatalLibrary(
+  onUpdate: (items: BiancaLibraryItem[]) => void
+): () => void {
+  onUpdate(getLocalBiancaLibrary());
+  if (!isFirebaseReady || !db) return () => {};
+
+  const ref = doc(db, FIRESTORE_BIANCA_LIBRARY_COLLECTION, FIRESTORE_BIANCA_LIBRARY_DOC);
+  const unsub = onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        const data = snap.data() as any;
+        const list: BiancaLibraryItem[] = Array.isArray(data?.items) ? data.items : [];
+        saveLocalBiancaLibrary(list);
+        onUpdate(list);
+      }
+    },
+    () => {
+      // fallback local
+    }
+  );
+  return () => unsub();
+}
+
+export async function saveBiancaLibraryItem(
+  item: Omit<BiancaLibraryItem, 'id' | 'updatedAt'> & { id?: string }
+): Promise<BiancaLibraryItem[]> {
+  let current = getLocalBiancaLibrary();
+  if (isFirebaseReady && db) {
+    try {
+      const snap = await getDoc(doc(db, FIRESTORE_BIANCA_LIBRARY_COLLECTION, FIRESTORE_BIANCA_LIBRARY_DOC));
+      if (snap.exists() && Array.isArray((snap.data() as any)?.items)) {
+        current = (snap.data() as any).items;
+      }
+    } catch {
+      // usa local
+    }
+  }
+
+  const nextItem: BiancaLibraryItem = {
+    id: item.id || `lib_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    category: item.category,
+    title: item.title.trim(),
+    text: item.text.trim(),
+    ...(item.isHarmonious !== undefined ? { isHarmonious: item.isHarmonious } : {}),
+    updatedAt: new Date().toISOString()
+  };
+
+  const existsIdx = current.findIndex(
+    (x) => x.id === nextItem.id || (x.category === nextItem.category && x.title.toLowerCase() === nextItem.title.toLowerCase())
+  );
+  const updated =
+    existsIdx >= 0
+      ? current.map((x, idx) => (idx === existsIdx ? nextItem : x))
+      : [nextItem, ...current];
+
+  saveLocalBiancaLibrary(updated);
+  if (isFirebaseReady && db) {
+    await setDoc(
+      doc(db, FIRESTORE_BIANCA_LIBRARY_COLLECTION, FIRESTORE_BIANCA_LIBRARY_DOC),
+      { items: updated, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+  }
+  return updated;
+}
+
+export async function deleteBiancaLibraryItem(id: string): Promise<BiancaLibraryItem[]> {
+  const updated = getLocalBiancaLibrary().filter((x) => x.id !== id);
+  saveLocalBiancaLibrary(updated);
+  if (isFirebaseReady && db) {
+    await setDoc(
+      doc(db, FIRESTORE_BIANCA_LIBRARY_COLLECTION, FIRESTORE_BIANCA_LIBRARY_DOC),
+      { items: updated, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+  }
+  return updated;
+}
 
 function stripUndefined<T extends Record<string, any>>(obj: T): T {
   const clean: Record<string, any> = {};
@@ -1184,60 +1333,19 @@ export async function generateNatalMapPdfFile(
     2
   );
 
-  // 3. SEÇÃO 1 — Análise da Bianca (Resumo da Reunião + Índice + Checkpoints) — exatamente igual à Prévia Clean!
+  // 3. SEÇÃO 1 — Resumo Inicial da Bianca (sem repetir aspectos/interpretações!)
   const rawNotes = (analysis?.rawMeetingNotes || '').trim();
-  const existingCheckpoints = analysis?.checkpoints || [];
-  const checkpoints =
-    existingCheckpoints.length > 0
-      ? existingCheckpoints
-      : rawNotes
-      ? formatBiancaNotesToCheckpoints(rawNotes, chartData)
-      : [];
   const customClosing = (analysis?.closingMessage || '').trim();
-  const hasBiancaSection = Boolean(rawNotes || checkpoints.length > 0 || customClosing);
 
-  if (hasBiancaSection) {
-    pdf.addSectionHeading('SEÇÃO 1 · DEVOLUTIVA PERSONALIZADA', 'Análise da Bianca (Resumo & Checkpoints)');
-
-    if (rawNotes) {
-      pdf.addCard({
-        kicker: 'RESUMO DA REUNIÃO (ANOTAÇÕES DA BIANCA)',
-        title: 'Síntese da Devolutiva',
-        paragraphs: cleanParagraphs(rawNotes),
-        variant: 'tint',
-        accent: MOBILE_PDF_COLORS.NOITE
-      });
-    }
-
-    if (checkpoints.length > 0) {
-      const indexLines = checkpoints.map(
-        (cp) =>
-          `• ${String(cp.order).padStart(2, '0')}. ${cleanEditorialText(cp.title)} (${cp.items.length} ponto${
-            cp.items.length === 1 ? '' : 's'
-          })`
-      );
-      pdf.addCard({
-        kicker: 'ROTEIRO DA LEITURA',
-        title: 'Índice da Análise da Bianca',
-        paragraphs: indexLines,
-        variant: 'warm',
-        accent: MOBILE_PDF_COLORS.SOL
-      });
-
-      checkpoints.forEach((cp) => {
-        const itemsList = (cp.items || [])
-          .map((it) => cleanEditorialText(it))
-          .filter(Boolean)
-          .map((it) => `• ${it}`);
-        pdf.addCard({
-          kicker: `CHECKPOINT ${String(cp.order).padStart(2, '0')}`,
-          title: cp.title,
-          paragraphs: itemsList.length > 0 ? itemsList : ['• Ponto registrado na análise personalizada.'],
-          variant: 'white',
-          accent: MOBILE_PDF_COLORS.SOL
-        });
-      });
-    }
+  if (rawNotes) {
+    pdf.addSectionHeading('SEÇÃO 1 · DEVOLUTIVA PERSONALIZADA', 'Resumo Inicial da Bianca');
+    pdf.addCard({
+      kicker: 'ANÁLISE PERSONALIZADA',
+      title: 'Resumo Inicial',
+      paragraphs: cleanParagraphs(rawNotes),
+      variant: 'tint',
+      accent: MOBILE_PDF_COLORS.NOITE
+    });
   }
 
   // 4. SEÇÃO 2 — Mandala Astrológica em Alta Definição
@@ -1309,36 +1417,38 @@ export async function generateNatalMapPdfFile(
     ]
   });
 
-  // 7. SEÇÃO 4 — Aspectos Planetários Relevantes
-  const aspectsToDraw = chartData.aspects.slice(0, 18);
-  if (aspectsToDraw.length > 0) {
-    pdf.addSectionHeading('SEÇÃO 4 · DIÁLOGOS DO CÉU', `Aspectos Principais (${chartData.aspects.length} calculados)`);
-    aspectsToDraw.forEach((asp) => {
-      const desc = cleanEditorialText(asp.description || `${asp.planet1} em ${asp.type} com ${asp.planet2}.`);
+  // 7. SEÇÃO 4 — Matriz de Aspectos (ÚNICA: usa os aspectos editados/selecionados pela Bianca na Etapa 2!)
+  const resolvedAspects: NatalAspectEntry[] =
+    analysis?.customAspects !== undefined
+      ? analysis.customAspects
+      : buildDefaultAspectEntries(chartData);
+
+  if (resolvedAspects.length > 0) {
+    pdf.addSectionHeading('SEÇÃO 4 · DIÁLOGOS DO CÉU', `Matriz de Aspectos (${resolvedAspects.length})`);
+    resolvedAspects.forEach((asp) => {
+      const desc = cleanEditorialText(asp.text || asp.title);
       pdf.addCard({
-        kicker: `ORBE ${asp.orb.toFixed(1)}° · ${asp.isHarmonious ? 'ASPECTO FLUIDO' : 'ASPECTO DE DESAFIO'}`,
-        title: `${asp.planet1} ${asp.type} ${asp.planet2}`,
-        paragraphs: [desc],
-        variant: asp.isHarmonious ? 'green' : 'amber',
+        kicker: cleanEditorialText(asp.subtitle || (asp.isHarmonious === false ? 'ASPECTO DE DESAFIO' : 'ASPECTO FLUIDO')),
+        title: cleanEditorialText(asp.title),
+        paragraphs: cleanParagraphs(desc),
+        variant: asp.isHarmonious === false ? 'amber' : 'green',
         fontSize: 8.8
       });
     });
   }
 
-  // 8. SEÇÃO 5 — Interpretações Cósmicas (100% IDÊNTICAS à Calculadora e às edições da Bianca!)
-  const interpBlocks = chartData.planets
-    .slice(0, 10)
-    .map((p) => ({
-      title: `${cleanEditorialText(p.name)} em ${p.sign} (Casa ${p.house})`,
-      text: resolvePlanetInterpretation(p, analysis)
-    }))
-    .filter((b) => b.text && b.text.trim().length > 0);
+  // 8. SEÇÃO 5 — Interpretações Cósmicas (ÚNICA: usa os textos editados/selecionados pela Bianca na Etapa 2!)
+  const resolvedCosmicEntries: NatalInterpretationEntry[] =
+    analysis?.customCosmicEntries !== undefined
+      ? analysis.customCosmicEntries
+      : buildDefaultCosmicEntries(chartData, analysis);
 
-  if (interpBlocks.length > 0) {
+  const validCosmicBlocks = resolvedCosmicEntries.filter((b) => b.text && b.text.trim().length > 0);
+  if (validCosmicBlocks.length > 0) {
     pdf.addSectionHeading('SEÇÃO 5 · LEITURA ESTRUTURAL', 'Interpretações Cósmicas do Mapa Natal', true);
-    interpBlocks.forEach((blk) => {
+    validCosmicBlocks.forEach((blk) => {
       pdf.addCard({
-        title: blk.title,
+        title: cleanEditorialText(blk.title),
         paragraphs: cleanParagraphs(blk.text),
         variant: 'white',
         accent: MOBILE_PDF_COLORS.SOL

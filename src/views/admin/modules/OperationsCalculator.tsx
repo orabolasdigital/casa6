@@ -51,17 +51,25 @@ import {
   ELEMENT_COLORS
 } from '../../../utils/astroEngine';
 import {
+  BiancaLibraryItem,
+  NatalAspectEntry,
   NatalCheckpointSection,
   NatalHouseOverride,
+  NatalInterpretationEntry,
   NatalMapAnalysisRecord,
   NatalPlanetOverride,
   applyNatalOverrides,
+  buildDefaultAspectEntries,
+  buildDefaultCosmicEntries,
+  deleteBiancaLibraryItem,
   downloadNatalMapPDF,
   formatBiancaNotesToCheckpoints,
   generateNatalMapPdfFile,
+  saveBiancaLibraryItem,
   saveNatalAnalysisRecord,
   sendNatalMapByEmail,
   sendNatalMapByWhatsApp,
+  subscribeBiancaNatalLibrary,
   subscribeNatalAnalyses
 } from '../../../services/natalMapService';
 import { AstroChartMandala } from '../../../components/AstroChartMandala';
@@ -119,6 +127,9 @@ export const OperationsCalculator: React.FC<{
   const [customPlanets, setCustomPlanets] = useState<Record<string, NatalPlanetOverride>>({});
   const [customHouses, setCustomHouses] = useState<Record<string, NatalHouseOverride>>({});
   const [customInterpretations, setCustomInterpretations] = useState<Record<string, string>>({});
+  const [customAspects, setCustomAspects] = useState<NatalAspectEntry[] | undefined>(undefined);
+  const [customCosmicEntries, setCustomCosmicEntries] = useState<NatalInterpretationEntry[] | undefined>(undefined);
+  const [biancaLibrary, setBiancaLibrary] = useState<BiancaLibraryItem[]>([]);
   const [isSavingInterpretation, setIsSavingInterpretation] = useState<boolean>(false);
   const [isSavingChartOverrides, setIsSavingChartOverrides] = useState<boolean>(false);
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string>('');
@@ -142,9 +153,14 @@ export const OperationsCalculator: React.FC<{
       setAnalysesMap(map);
     });
 
+    const unsubLibrary = subscribeBiancaNatalLibrary((items) => {
+      setBiancaLibrary(items);
+    });
+
     return () => {
       unsubContacts();
       unsubAnalyses();
+      unsubLibrary();
     };
   }, []);
 
@@ -204,6 +220,8 @@ export const OperationsCalculator: React.FC<{
       setCustomPlanets(saved.customPlanets || {});
       setCustomHouses(saved.customHouses || {});
       setCustomInterpretations(saved.customInterpretations || {});
+      setCustomAspects(saved.customAspects);
+      setCustomCosmicEntries(saved.customCosmicEntries);
       setClosingMessage(
         saved.closingMessage ||
           'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha da sua jornada.'
@@ -214,6 +232,8 @@ export const OperationsCalculator: React.FC<{
       setCustomPlanets({});
       setCustomHouses({});
       setCustomInterpretations({});
+      setCustomAspects(undefined);
+      setCustomCosmicEntries(undefined);
       setClosingMessage(
         'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha da sua jornada.'
       );
@@ -235,12 +255,25 @@ export const OperationsCalculator: React.FC<{
       customPlanets,
       customHouses,
       customInterpretations,
+      ...(customAspects !== undefined ? { customAspects } : {}),
+      ...(customCosmicEntries !== undefined ? { customCosmicEntries } : {}),
       closingMessage,
       sentEmailAt: saved?.sentEmailAt,
       sentWhatsappAt: saved?.sentWhatsappAt,
       updatedAt: saved?.updatedAt || new Date().toISOString()
     };
-  }, [currentContact, analysesMap, rawMeetingNotes, checkpoints, customPlanets, customHouses, customInterpretations, closingMessage]);
+  }, [
+    currentContact,
+    analysesMap,
+    rawMeetingNotes,
+    checkpoints,
+    customPlanets,
+    customHouses,
+    customInterpretations,
+    customAspects,
+    customCosmicEntries,
+    closingMessage
+  ]);
 
   // Mapa Natal efetivo com todas as edições da Bianca aplicadas (Planetas, 12 Casas e Interpretações)
   const effectiveChartData = useMemo<NatalChartData | null>(() => {
@@ -1493,147 +1526,387 @@ export const OperationsCalculator: React.FC<{
           )}
 
           {/* =================================================================
-              ETAPA 2: ANÁLISE DA BIANCA (COLAR RESUMO + FORMATAR EM CHECKPOINTS)
+              ETAPA 2: ANÁLISE DA BIANCA (RESUMO INICIAL + BLOCO 1 MATRIZ DE ASPECTOS + BLOCO 2 INTERPRETAÇÕES CÓSMICAS)
               ================================================================= */}
-          {natalStep === 'analise_bianca' && (
-            <div className="space-y-6">
-              <div className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0EBE1] pb-4">
-                  <div>
-                    <div className="flex items-center gap-2 text-[#D99426] text-xs font-bold uppercase tracking-widest">
-                      <ListChecks className="h-4 w-4" />
-                      <span>Etapa 2 &bull; Resumo da Reunião &amp; Calculadora de Checkpoints</span>
-                    </div>
-                    <h3 className="font-heading font-black text-xl text-[#22205A] mt-1">
-                      Análise da Bianca {currentContact ? `— ${currentContact.fullName || currentContact.nome}` : ''}
-                    </h3>
-                    <p className="text-xs text-[#68638C]">
-                      Cole todas as anotações ou o resumo da reunião abaixo e clique em <strong>Formatar em Índice &amp; Checkpoints</strong> para estruturar automaticamente os pontos para o documento final.
-                    </p>
-                  </div>
+          {natalStep === 'analise_bianca' && effectiveChartData && (() => {
+            const activeAspects: NatalAspectEntry[] =
+              customAspects !== undefined ? customAspects : buildDefaultAspectEntries(effectiveChartData);
+            const activeCosmics: NatalInterpretationEntry[] =
+              customCosmicEntries !== undefined
+                ? customCosmicEntries
+                : buildDefaultCosmicEntries(effectiveChartData, activeAnalysisRecord);
 
-                  <button
-                    type="button"
-                    onClick={handleFormatToCheckpoints}
-                    className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#D99426] to-[#B87314] hover:brightness-105 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer shrink-0 self-start sm:self-auto"
-                  >
-                    <Wand2 className="h-4 w-4" />
-                    <span>Formatar em Índice &amp; Checkpoints</span>
-                  </button>
-                </div>
+            const aspectLibrary = biancaLibrary.filter((b) => b.category === 'aspecto');
+            const cosmicLibrary = biancaLibrary.filter((b) => b.category === 'interpretacao');
 
-                {/* Campo amplo para colar o resumo bruto da reunião */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#22205A] flex items-center justify-between flex-wrap gap-1">
-                    <span>Texto / Resumo da Reunião da Bianca</span>
-                    <span className="text-[11px] text-[#D99426]">
-                      Cole anotações corridas ou tópicos. A calculadora organiza por temas em checkpoints numerados.
-                    </span>
-                  </label>
-                  <textarea
-                    rows={8}
-                    value={rawMeetingNotes}
-                    onChange={(e) => setRawMeetingNotes(e.target.value)}
-                    placeholder={`Exemplo:\nIdentidade e Essência:\n- Sol em Touro pede constância, ritmo próprio e construção com prazer.\n- Ascendente em Leão pede protagonismo e visibilidade sem medo de aparecer.\n\nRelacionamentos:\n- Observar limites claros nas trocas afetivas e evitar carregar demandas que não são suas.\n\nPróximos passos:\n- Organizar a rotina de autocuidado semanal (Casa 6) e revisar metas profissionais até o próximo ciclo.`}
-                    className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3.5 text-xs text-[#22205A] leading-relaxed resize-y"
-                  />
-                </div>
+            const handleSaveToLibrary = async (
+              category: 'aspecto' | 'interpretacao',
+              title: string,
+              text: string,
+              isHarmonious?: boolean
+            ) => {
+              if (!title.trim() || !text.trim()) {
+                setNotification({ type: 'error', text: 'Preencha título e texto antes de salvar no Banco da Bianca.' });
+                return;
+              }
+              const updated = await saveBiancaLibraryItem({ category, title, text, isHarmonious });
+              setBiancaLibrary(updated);
+              setNotification({
+                type: 'success',
+                text: `"${title}" salvo no Banco da Bianca! Já pode ser reutilizado em qualquer cliente.`
+              });
+            };
 
-                {/* Índice + Checkpoints Formatados e Editáveis */}
-                <div className="space-y-4 pt-2 border-t border-[#F0EBE1]">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+            return (
+              <div className="space-y-6">
+                <div className="bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F0EBE1] pb-4">
                     <div>
-                      <h4 className="font-heading font-bold text-sm text-[#22205A]">
-                        Índice &amp; Checkpoints Formatados ({checkpoints.length})
-                      </h4>
-                      <p className="text-[11px] text-[#68638C]">
-                        Cada checkpoint abaixo entra no índice e no dossiê final enviado por e-mail e PDF.
+                      <div className="flex items-center gap-2 text-[#D99426] text-xs font-bold uppercase tracking-widest">
+                        <ListChecks className="h-4 w-4" />
+                        <span>Etapa 2 &bull; Devolutiva Unificada da Bianca (Sem Repetição no PDF)</span>
+                      </div>
+                      <h3 className="font-heading font-black text-xl text-[#22205A] mt-1">
+                        Análise da Bianca {currentContact ? `— ${currentContact.fullName || currentContact.nome}` : ''}
+                      </h3>
+                      <p className="text-xs text-[#68638C]">
+                        O que você escrever, editar, adicionar ou remover abaixo em <strong>Resumo Inicial</strong>, <strong>Matriz de Aspectos</strong> e <strong>Interpretações Cósmicas</strong> é exatamente o que vai para o PDF único (Download, E-mail, WhatsApp e Área de Membros).
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleAddCheckpoint}
-                      className="py-1.5 px-3 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE1] border border-[#DCD6CC] text-[#22205A] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5 text-[#D99426]" />
-                      <span>Adicionar Checkpoint</span>
-                    </button>
                   </div>
 
-                  {/* Prévia do Índice */}
-                  {checkpoints.length > 0 && (
-                    <div className="bg-[#FAF8F5] border border-[#E5DEC9] rounded-xl p-4 space-y-2">
-                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#B87314] block">
-                        Prévia do Índice no Documento Final
+                  {/* Campo 1: Resumo Inicial */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-[#22205A] flex items-center justify-between flex-wrap gap-1">
+                      <span>Resumo Inicial</span>
+                      <span className="text-[11px] text-[#D99426]">
+                        Abertura personalizada da leitura da Bianca (aparece logo no início do PDF).
                       </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
-                        {checkpoints.map((cp) => (
-                          <div key={cp.id} className="flex items-center gap-2 text-[#22205A]">
-                            <span className="w-6 h-6 rounded-full bg-[#22205A] text-[#F0B55E] font-bold text-[10px] flex items-center justify-center shrink-0">
-                              {String(cp.order).padStart(2, '0')}
-                            </span>
-                            <span className="font-bold truncate">{cp.title}</span>
-                            <span className="text-[10px] text-[#8C87A3] shrink-0">({cp.items.length})</span>
+                    </label>
+                    <textarea
+                      rows={5}
+                      value={rawMeetingNotes}
+                      onChange={(e) => setRawMeetingNotes(e.target.value)}
+                      placeholder="Escreva aqui o resumo inicial e as palavras de abertura da sua análise para este cliente..."
+                      className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3.5 text-xs text-[#22205A] leading-relaxed resize-y focus:outline-none"
+                    />
+                  </div>
+
+                  {/* BLOCO 1: MATRIZ DE ASPECTOS (ANÁLISE DA BIANCA + BANCO DE DADOS) */}
+                  <div className="space-y-4 pt-4 border-t border-[#F0EBE1]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="font-heading font-black text-sm text-[#22205A]">
+                          Bloco 1 &bull; Matriz de Aspectos ({activeAspects.length})
+                        </h4>
+                        <p className="text-[11px] text-[#68638C]">
+                          Edite os textos puxados do mapa, remova o que não quiser no PDF, adicione novos ou insira do Banco da Bianca.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {aspectLibrary.length > 0 && (
+                          <select
+                            value=""
+                            onChange={(e) => {
+                              const libItem = aspectLibrary.find((x) => x.id === e.target.value);
+                              if (!libItem) return;
+                              setCustomAspects([
+                                ...activeAspects,
+                                {
+                                  id: `asp_lib_${Date.now()}`,
+                                  title: libItem.title,
+                                  subtitle: libItem.isHarmonious === false ? 'Aspecto de Desafio' : 'Aspecto Fluido',
+                                  isHarmonious: libItem.isHarmonious !== false,
+                                  text: libItem.text
+                                }
+                              ]);
+                            }}
+                            className="py-1.5 px-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[#22205A] font-bold text-xs cursor-pointer"
+                          >
+                            <option value="">+ Inserir do Banco ({aspectLibrary.length})</option>
+                            {aspectLibrary.map((lib) => (
+                              <option key={lib.id} value={lib.id}>
+                                {lib.title}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomAspects([
+                              ...activeAspects,
+                              {
+                                id: `asp_custom_${Date.now()}`,
+                                title: 'Novo Aspecto (ex: Sol Trígono Lua)',
+                                subtitle: 'Aspecto Fluido',
+                                isHarmonious: true,
+                                text: ''
+                              }
+                            ])
+                          }
+                          className="py-1.5 px-3 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE1] border border-[#DCD6CC] text-[#22205A] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5 text-[#D99426]" />
+                          <span>Adicionar Aspecto</span>
+                        </button>
+                        {customAspects !== undefined && (
+                          <button
+                            type="button"
+                            onClick={() => setCustomAspects(undefined)}
+                            className="py-1.5 px-2.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px] cursor-pointer"
+                          >
+                            Restaurar do Mapa
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {activeAspects.length === 0 ? (
+                      <div className="p-6 rounded-2xl border border-dashed border-[#DCD6CC] bg-[#FAF8F5]/60 text-center text-xs text-[#68638C]">
+                        Nenhum aspecto selecionado para este PDF. Clique em <strong>Adicionar Aspecto</strong> ou <strong>Restaurar do Mapa</strong>.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                        {activeAspects.map((asp, idx) => (
+                          <div
+                            key={asp.id}
+                            className="rounded-2xl border border-[#E5DEC9] bg-[#FAF8F5] p-3.5 space-y-2"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = [...activeAspects];
+                                  const nextHarm = asp.isHarmonious === false;
+                                  next[idx] = {
+                                    ...asp,
+                                    isHarmonious: nextHarm,
+                                    subtitle: nextHarm ? 'Aspecto Fluido' : 'Aspecto de Desafio'
+                                  };
+                                  setCustomAspects(next);
+                                }}
+                                className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full cursor-pointer ${
+                                  asp.isHarmonious === false
+                                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                    : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                }`}
+                                title="Clique para alternar entre Fluido e Desafio"
+                              >
+                                {asp.isHarmonious === false ? 'Desafio' : 'Fluido'}
+                              </button>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveToLibrary('aspecto', asp.title, asp.text, asp.isHarmonious)}
+                                  className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white hover:bg-amber-50 border border-[#DCD6CC] text-[#22205A] cursor-pointer"
+                                  title="Salvar este aspecto no Banco da Bianca para reutilizar depois"
+                                >
+                                  Salvar no Banco
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setCustomAspects(activeAspects.filter((_, i) => i !== idx))}
+                                  className="p-1 text-rose-500 hover:text-rose-700 cursor-pointer"
+                                  title="Remover este aspecto do PDF"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+
+                            <input
+                              type="text"
+                              value={asp.title}
+                              onChange={(e) => {
+                                const next = [...activeAspects];
+                                next[idx] = { ...asp, title: e.target.value };
+                                setCustomAspects(next);
+                              }}
+                              placeholder="Título do aspecto (ex: Sol Trígono Lua)"
+                              className="w-full bg-white border border-[#DCD6CC] rounded-xl px-3 py-1.5 text-xs font-bold text-[#22205A]"
+                            />
+
+                            <textarea
+                              rows={3}
+                              value={asp.text}
+                              onChange={(e) => {
+                                const next = [...activeAspects];
+                                next[idx] = { ...asp, text: e.target.value };
+                                setCustomAspects(next);
+                              }}
+                              placeholder="Análise da Bianca para este aspecto..."
+                              className="w-full bg-white border border-[#DCD6CC] rounded-xl p-2.5 text-xs text-[#3E385D] leading-relaxed"
+                            />
                           </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* BLOCO 2: INTERPRETAÇÕES CÓSMICAS (ANÁLISE DA BIANCA + BANCO DE DADOS) */}
+                  <div className="space-y-4 pt-4 border-t border-[#F0EBE1]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="font-heading font-black text-sm text-[#22205A]">
+                          Bloco 2 &bull; Interpretações Cósmicas ({activeCosmics.length})
+                        </h4>
+                        <p className="text-[11px] text-[#68638C]">
+                          Reescreva com as palavras da Bianca, remova posicionamentos ou adicione novos blocos (também com Banco da Bianca).
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {cosmicLibrary.length > 0 && (
+                          <select
+                            value=""
+                            onChange={(e) => {
+                              const libItem = cosmicLibrary.find((x) => x.id === e.target.value);
+                              if (!libItem) return;
+                              setCustomCosmicEntries([
+                                ...activeCosmics,
+                                {
+                                  id: `cosmic_lib_${Date.now()}`,
+                                  title: libItem.title,
+                                  text: libItem.text
+                                }
+                              ]);
+                            }}
+                            className="py-1.5 px-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[#22205A] font-bold text-xs cursor-pointer"
+                          >
+                            <option value="">+ Inserir do Banco ({cosmicLibrary.length})</option>
+                            {cosmicLibrary.map((lib) => (
+                              <option key={lib.id} value={lib.id}>
+                                {lib.title}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomCosmicEntries([
+                              ...activeCosmics,
+                              {
+                                id: `cosmic_custom_${Date.now()}`,
+                                title: 'Nova Interpretação (ex: Vênus em Touro · Casa 7)',
+                                text: ''
+                              }
+                            ])
+                          }
+                          className="py-1.5 px-3 rounded-xl bg-[#FAF8F5] hover:bg-[#F0EBE1] border border-[#DCD6CC] text-[#22205A] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5 text-[#D99426]" />
+                          <span>Adicionar Interpretação</span>
+                        </button>
+                        {customCosmicEntries !== undefined && (
+                          <button
+                            type="button"
+                            onClick={() => setCustomCosmicEntries(undefined)}
+                            className="py-1.5 px-2.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px] cursor-pointer"
+                          >
+                            Restaurar do Mapa
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {activeCosmics.length === 0 ? (
+                      <div className="p-6 rounded-2xl border border-dashed border-[#DCD6CC] bg-[#FAF8F5]/60 text-center text-xs text-[#68638C]">
+                        Nenhuma interpretação selecionada para este PDF. Clique em <strong>Adicionar Interpretação</strong> ou <strong>Restaurar do Mapa</strong>.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                        {activeCosmics.map((entry, idx) => (
+                          <div
+                            key={entry.id}
+                            className="rounded-2xl border border-[#E5DEC9] bg-[#FAF8F5] p-3.5 space-y-2"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#22205A] text-[#F0B55E]">
+                                Interpretação {String(idx + 1).padStart(2, '0')}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveToLibrary('interpretacao', entry.title, entry.text)}
+                                  className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white hover:bg-amber-50 border border-[#DCD6CC] text-[#22205A] cursor-pointer"
+                                  title="Salvar este texto no Banco da Bianca para reutilizar depois"
+                                >
+                                  Salvar no Banco
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setCustomCosmicEntries(activeCosmics.filter((_, i) => i !== idx))}
+                                  className="p-1 text-rose-500 hover:text-rose-700 cursor-pointer"
+                                  title="Remover esta interpretação do PDF"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+
+                            <input
+                              type="text"
+                              value={entry.title}
+                              onChange={(e) => {
+                                const next = [...activeCosmics];
+                                next[idx] = { ...entry, title: e.target.value };
+                                setCustomCosmicEntries(next);
+                              }}
+                              placeholder="Título (ex: Sol em Áries — Casa 9)"
+                              className="w-full bg-white border border-[#DCD6CC] rounded-xl px-3 py-1.5 text-xs font-bold text-[#22205A]"
+                            />
+
+                            <textarea
+                              rows={4}
+                              value={entry.text}
+                              onChange={(e) => {
+                                const next = [...activeCosmics];
+                                next[idx] = { ...entry, text: e.target.value };
+                                setCustomCosmicEntries(next);
+                              }}
+                              placeholder="Interpretação personalizada da Bianca..."
+                              className="w-full bg-white border border-[#DCD6CC] rounded-xl p-2.5 text-xs text-[#3E385D] leading-relaxed"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Banco de Modelos Salvos da Bianca (gerenciamento rápido) */}
+                  {biancaLibrary.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-[#FAF6EE] border border-[#E2D8C7] space-y-2">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#B87314]">
+                        Banco da Bianca Salvo no Firestore ({biancaLibrary.length} modelo{biancaLibrary.length === 1 ? '' : 's'})
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {biancaLibrary.map((lib) => (
+                          <span
+                            key={lib.id}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#DCD6CC] text-[10px] font-bold text-[#22205A]"
+                          >
+                            <span className="text-[#D99426]">{lib.category === 'aspecto' ? 'Aspecto:' : 'Interp.:'}</span>
+                            <span>{lib.title}</span>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const updated = await deleteBiancaLibraryItem(lib.id);
+                                setBiancaLibrary(updated);
+                              }}
+                              title="Excluir do Banco da Bianca"
+                              className="text-rose-500 hover:text-rose-700 cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </span>
                         ))}
                       </div>
                     </div>
                   )}
 
-                  {/* Cards Editáveis de cada Checkpoint */}
-                  {checkpoints.length === 0 ? (
-                    <div className="p-8 rounded-2xl border border-dashed border-[#DCD6CC] bg-[#FAF8F5]/60 text-center space-y-2">
-                      <Wand2 className="h-7 w-7 text-[#D99426] mx-auto opacity-55" />
-                      <p className="text-xs font-bold text-[#22205A]">
-                        Nenhum checkpoint formatado ainda.
-                      </p>
-                      <p className="text-[11px] text-[#68638C]">
-                        Cole o resumo da reunião acima e clique em <strong>Formatar em Índice &amp; Checkpoints</strong>, ou adicione manualmente.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                      {checkpoints.map((cp, idx) => (
-                        <div
-                          key={cp.id}
-                          className="rounded-2xl border border-[#E5DEC9] bg-[#FAF8F5] p-4 space-y-2.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#22205A] text-[#F0B55E]">
-                              Checkpoint {String(cp.order).padStart(2, '0')}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveCheckpoint(idx)}
-                              className="p-1 text-rose-500 hover:text-rose-700 cursor-pointer"
-                              title="Remover checkpoint"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-
-                          <input
-                            type="text"
-                            value={cp.title}
-                            onChange={(e) => handleUpdateCheckpointTitle(idx, e.target.value)}
-                            placeholder="Título do Checkpoint"
-                            className="w-full bg-white border border-[#DCD6CC] rounded-xl px-3 py-1.5 text-xs font-bold text-[#22205A]"
-                          />
-
-                          <textarea
-                            rows={4}
-                            value={cp.items.join('\n')}
-                            onChange={(e) => handleUpdateCheckpointItems(idx, e.target.value)}
-                            placeholder="1 ponto por linha..."
-                            className="w-full bg-white border border-[#DCD6CC] rounded-xl p-2.5 text-xs text-[#3E385D] leading-relaxed"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
                   {/* Mensagem de Fechamento da Bianca */}
-                  <div className="space-y-1 pt-2">
+                  <div className="space-y-1 pt-2 border-t border-[#F0EBE1]">
                     <label className="text-xs font-bold text-[#22205A]">Mensagem Final / Assinatura Personalizada</label>
                     <input
                       type="text"
@@ -1642,33 +1915,33 @@ export const OperationsCalculator: React.FC<{
                       className="w-full bg-[#FAF8F5] border border-[#DCD6CC] rounded-xl px-3 py-2 text-xs text-[#22205A]"
                     />
                   </div>
-                </div>
 
-                {/* Ações da Etapa 2 */}
-                <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#F0EBE1]">
-                  <button
-                    type="button"
-                    disabled={isSavingAnalysis}
-                    onClick={() => handleSaveAnalysis(false)}
-                    className="py-3 px-5 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#22205A] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                  >
-                    <Check className="h-4 w-4" />
-                    <span>{isSavingAnalysis ? 'Salvando...' : 'Salvar Análise da Bianca'}</span>
-                  </button>
+                  {/* Ações da Etapa 2 */}
+                  <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#F0EBE1]">
+                    <button
+                      type="button"
+                      disabled={isSavingAnalysis}
+                      onClick={() => handleSaveAnalysis(false)}
+                      className="py-3 px-5 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#22205A] text-[#22205A] font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <Check className="h-4 w-4" />
+                      <span>{isSavingAnalysis ? 'Salvando...' : 'Salvar Análise da Bianca'}</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    disabled={isSavingAnalysis}
-                    onClick={() => handleSaveAnalysis(true)}
-                    className="py-3 px-6 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
-                  >
-                    <span>Salvar e Ir para 3. Mapa para Envio</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+                    <button
+                      type="button"
+                      disabled={isSavingAnalysis}
+                      onClick={() => handleSaveAnalysis(true)}
+                      className="py-3 px-6 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-50"
+                    >
+                      <span>Salvar e Ir para 3. Mapa para Envio</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* =================================================================
               ETAPA 3: MAPA PARA ENVIO (DOCUMENTO COMPLETO + E-MAIL + PDF WHATSAPP)
@@ -1687,7 +1960,7 @@ export const OperationsCalculator: React.FC<{
                       Mapa para Envio — {currentContact.fullName || currentContact.nome}
                     </h3>
                     <p className="text-xs text-[#68638C]">
-                      Reúne em um único documento formatado: Análise da Bianca em Checkpoints ({checkpoints.length}), Mandala &amp; Síntese, Planetas &amp; Casas, Matriz de Aspectos e Interpretações Cósmicas.
+                      PDF único padronizado contendo: Resumo Inicial, Mandala &amp; Síntese, Planetas &amp; Casas, Matriz de Aspectos e Interpretações Cósmicas da Bianca (sem repetições).
                     </p>
                   </div>
 
