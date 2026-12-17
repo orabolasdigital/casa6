@@ -245,7 +245,7 @@ export function renderCasa6EmailHTML(params: {
           <tr>
             <td align="center" style="padding:14px 24px;background-color:#221C54;font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif;font-size:11px;color:#CFC9DF;">
               Enviado oficialmente por <strong style="color:#F0B55E;">Casa 6 • Bianca Tofoli</strong> &bull;
-              <a href="https://casa6.com.br" style="color:#F0B55E;text-decoration:none;">casa6.com.br</a>
+              <a href="https://casa6-seven.vercel.app" style="color:#F0B55E;text-decoration:none;">casa6-seven.vercel.app</a>
             </td>
           </tr>
         </table>
@@ -1362,7 +1362,7 @@ export async function sendTestAutomationEmail(
     valor: 'R$ 350,00',
     data: new Date().toLocaleDateString('pt-BR'),
     horario: '14:30',
-    link: 'https://casa6.com.br/membros',
+    link: 'https://casa6-seven.vercel.app/membros',
     link_grupo: 'https://chat.whatsapp.com/invite/patota-astral-casa6-oficial',
     link_meet: 'https://meet.google.com/casa6-atendimento',
     competencia: '12/2026',

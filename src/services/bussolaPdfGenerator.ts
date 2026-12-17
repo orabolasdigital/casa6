@@ -502,7 +502,7 @@ export async function generateAmorosaPdf(
     headline: 'Sua bússola aponta caminhos',
     body: 'Você escolhe como percorrê-los. Seu mapa astral tem muito mais a revelar sobre suas relações, seus padrões emocionais, suas escolhas e a maneira como você constrói vínculos. Esta Bússola é um primeiro passo para compreender sua dinâmica afetiva. Se deseja aprofundar essa leitura, podemos fazer isso em uma consulta individual comigo.',
     ctaLabel: 'Agendar minha consulta',
-    ctaUrl: 'https://casa6.com.br/atendimentos',
+    ctaUrl: 'https://casa6-seven.vercel.app/atendimentos',
     signature: 'Bianca Tofoli · @tofoli.bianca · Casa 6'
   });
 
@@ -735,7 +735,7 @@ export async function generateProfissionalPdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(210, 206, 232);
-  doc.text('Astrologia aplicada à vida real · @tofoli.bianca · casa6.com.br', W / 2, H - 20, { align: 'center' });
+  doc.text('Astrologia aplicada à vida real · @tofoli.bianca · casa6-seven.vercel.app', W / 2, H - 20, { align: 'center' });
 
   // PÁGINA 2: SEÇÃO 01
   drawSectionPage(
@@ -974,7 +974,7 @@ export async function generateProfissionalPdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(215, 211, 234);
-  doc.text('Casa 6 · Astrologia, Autoconhecimento e Vida Real · www.casa6.com.br', W / 2, 248, { align: 'center' });
+  doc.text('Casa 6 · Astrologia, Autoconhecimento e Vida Real · casa6-seven.vercel.app', W / 2, 248, { align: 'center' });
   doc.text('Página 11 de 11', W / 2, H - 14, { align: 'center' });
 
   const fileName = `Bussola_Profissional_Dossie_11p_${slugifyPdfName(nomeCapa)}.pdf`;
@@ -1104,7 +1104,7 @@ export async function generateProfissionalOnepageMobilePdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.setTextColor(215, 211, 234);
-  doc.text('@tofoli.bianca · casa6.com.br', W / 2, totalH - 4, { align: 'center' });
+  doc.text('@tofoli.bianca · casa6-seven.vercel.app', W / 2, totalH - 4, { align: 'center' });
 
   const fileName = `Bussola_Profissional_Onepage_130mm_${slugifyPdfName(nomeCapa)}.pdf`;
   const blob = doc.output('blob');

@@ -184,9 +184,9 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
     preheader: 'Acesse com seu e-mail de cadastro e sua senha será sempre o seu CPF. Sua Bússola Pessoal já está lá!',
     headline: 'Bem-vindo ao nosso novo site!',
     greeting: 'Olá, {nome}!',
-    body: 'É com muita alegria que te damos as boas-vindas ao nosso novo site da Casa 6 e à sua nova Área de Membros! Preparamos esse espaço com muito carinho para reunir todos os seus cadastros, suas Bússolas, seu Mapa Natal e todas as compras feitas no site em um só lugar.\n\nCOMO ACESSAR A SUA ÁREA DE MEMBROS:\n• Acesse: https://casa6.com.br/membros\n• Login: o seu e-mail de cadastro ({email})\n• Senha: será sempre o seu CPF (somente números ou formatado).\nCaso seja o seu primeiro acesso e o seu CPF ainda não esteja vinculado ao seu cadastro antigo, basta digitá-lo normalmente na tela de entrada para que ele fique salvo com segurança como a sua senha permanente.\n\nUM AVISO CARINHOSO:\nComo estamos colocando tudo no ar agora, ainda podem acontecer algumas atualizações e pequenos ajustes nos próximos dias para deixar a sua experiência cada vez melhor.\n\nCOMO FUNCIONA CADA ESPAÇO LÁ DENTRO:\n• Minhas Bússolas: a sua Bússola Pessoal já está liberada para você ler e baixar em PDF Mobile! Você também encontra a prévia das Bússolas Amorosa, Profissional e de Reconexão, com opção de compra direta caso queira desbloquear.\n• Meu Mapa Natal & Atendimentos: confira os pontos iniciais do seu Mapa Astral e, sempre que quiser aprofundar com a Bianca Tofoli, você encontra ali as opções de Mapa Natal, Pronto Socorro Astrológico, Mapa Revolução Solar e Combo Astral.\n• Minhas Compras: todo o histórico de compras, pedidos e sua assinatura da Patota Astral ficam organizados e sincronizados neste espaço.\n• Meu Cadastro: você mesma(o) pode conferir e atualizar seus dados pessoais e de nascimento a qualquer momento — tudo se sincroniza automaticamente com as nossas calculadoras astrais.\n\nClique no botão abaixo para explorar a sua Área de Membros agora mesmo!',
+    body: 'É com muita alegria que te damos as boas-vindas ao nosso novo site da Casa 6 e à sua nova Área de Membros! Preparamos esse espaço com muito carinho para reunir todos os seus cadastros, suas Bússolas, seu Mapa Natal e todas as compras feitas no site em um só lugar.\n\nCOMO ACESSAR A SUA ÁREA DE MEMBROS:\n• Acesse: https://casa6-seven.vercel.app/membros\n• Login: o seu e-mail de cadastro ({email})\n• Senha: será sempre o seu CPF (somente números ou formatado).\nCaso seja o seu primeiro acesso e o seu CPF ainda não esteja vinculado ao seu cadastro antigo, basta digitá-lo normalmente na tela de entrada para que ele fique salvo com segurança como a sua senha permanente.\n\nUM AVISO CARINHOSO:\nComo estamos colocando tudo no ar agora, ainda podem acontecer algumas atualizações e pequenos ajustes nos próximos dias para deixar a sua experiência cada vez melhor.\n\nCOMO FUNCIONA CADA ESPAÇO LÁ DENTRO:\n• Minhas Bússolas: a sua Bússola Pessoal já está liberada para você ler e baixar em PDF Mobile! Você também encontra a prévia das Bússolas Amorosa, Profissional e de Reconexão, com opção de compra direta caso queira desbloquear.\n• Meu Mapa Natal & Atendimentos: confira os pontos iniciais do seu Mapa Astral e, sempre que quiser aprofundar com a Bianca Tofoli, você encontra ali as opções de Mapa Natal, Pronto Socorro Astrológico, Mapa Revolução Solar e Combo Astral.\n• Minhas Compras: todo o histórico de compras, pedidos e sua assinatura da Patota Astral ficam organizados e sincronizados neste espaço.\n• Meu Cadastro: você mesma(o) pode conferir e atualizar seus dados pessoais e de nascimento a qualquer momento — tudo se sincroniza automaticamente com as nossas calculadoras astrais.\n\nClique no botão abaixo para explorar a sua Área de Membros agora mesmo!',
     ctaLabel: 'Acessar minha Área de Membros',
-    ctaUrl: 'https://casa6.com.br/membros',
+    ctaUrl: 'https://casa6-seven.vercel.app/membros',
     footerNote: 'Com carinho, clareza e presença, Bianca Tofoli • Casa 6',
     variables: ['{nome}', '{email}', '{link}']
   },
@@ -202,7 +202,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
     greeting: 'Olá, {nome}!',
     body: 'Que alegria receber o seu cadastro na Casa 6. Por aqui, unimos astrologia, autoconhecimento e vida real para trazer mais clareza, leveza e direção para a sua rotina.\n\nSempre que precisar consultar atendimentos individuais, a Patota Astral, a Bússola do mês ou nossos materiais, estaremos por perto para caminhar com você.',
     ctaLabel: 'Explorar a Casa 6',
-    ctaUrl: 'https://casa6.com.br',
+    ctaUrl: 'https://casa6-seven.vercel.app',
     footerNote: 'Com carinho e presença, Bianca Tofoli',
     variables: ['{nome}', '{servico}', '{link}']
   },
@@ -234,7 +234,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
     greeting: 'Olá, {nome}!',
     body: 'Preparamos com muito cuidado a sua {servico} para {competencia}, calibrada com os trânsitos do céu do mês cruzados com o seu mapa natal.\n\nO seu PDF completo está anexado a este e-mail. Leia com calma, anote os dias favoráveis e os dias que pedem mais respiro na sua agenda e leve a sua palavra de ordem para a rotina.',
     ctaLabel: 'Acessar minha Área de Membros',
-    ctaUrl: 'https://casa6.com.br/membros',
+    ctaUrl: 'https://casa6-seven.vercel.app/membros',
     footerNote: 'Com carinho e direção, Bianca Tofoli',
     variables: ['{nome}', '{servico}', '{competencia}', '{link}']
   },
@@ -250,7 +250,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
     greeting: 'Olá, {nome}!',
     body: 'É uma alegria entregar o seu {servico} preparado com muito carinho pela Bianca Tofoli.\n\nTríade principal: Sol em {sol} | Lua em {lua} | Ascendente em {ascendente}.\n\nO seu dossiê completo em PDF (formato mobile com mandala astrológica, checkpoints e resumo personalizado) segue anexado neste e-mail para você consultar sempre que desejar.',
     ctaLabel: 'Acessar minha Área de Membros',
-    ctaUrl: 'https://casa6.com.br/membros',
+    ctaUrl: 'https://casa6-seven.vercel.app/membros',
     footerNote: 'Com carinho e lucidez, Bianca Tofoli',
     variables: ['{nome}', '{servico}', '{sol}', '{lua}', '{ascendente}', '{link}']
   },
@@ -282,7 +282,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
     greeting: 'Olá, {nome}!',
     body: 'Recebemos o seu pedido de {servico} no valor de {valor}.\n\nNossa equipe já está preparando tudo com cuidado para o envio. Assim que o pacote for despachado, você receberá o código de rastreio por e-mail e WhatsApp.',
     ctaLabel: 'Acompanhar na Área de Membros',
-    ctaUrl: 'https://casa6.com.br/membros',
+    ctaUrl: 'https://casa6-seven.vercel.app/membros',
     footerNote: 'Com carinho, Equipe Casa 6 e Bianca Tofoli',
     variables: ['{nome}', '{servico}', '{valor}', '{data}', '{link}']
   },
@@ -298,7 +298,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
     greeting: 'Olá, {nome}!',
     body: 'Recebemos a sua solicitação referente a {servico} ({empresa}).\n\nResumo enviado:\n{mensagem}\n\nA Bianca Tofoli e a equipe da Casa 6 já foram notificadas e retornarão em breve com uma proposta alinhada às necessidades do seu time ou marca.',
     ctaLabel: 'Conhecer mais sobre a Casa 6',
-    ctaUrl: 'https://casa6.com.br/palestras',
+    ctaUrl: 'https://casa6-seven.vercel.app/palestras',
     footerNote: 'Atenciosamente, Bianca Tofoli • Casa 6',
     variables: ['{nome}', '{servico}', '{empresa}', '{mensagem}', '{data}']
   },
@@ -314,7 +314,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplateConfig[] = [
     greeting: 'Olá, {nome}!',
     body: 'Passando para lembrar que a sua caminhada na Patota Astral ({plano}) é muito especial para nós.\n\n{mensagem}\n\nSe precisar renovar seu plano ou tirar qualquer dúvida sobre o seu acesso ao grupo VIP, basta clicar no botão abaixo.',
     ctaLabel: 'Acessar Patota Astral',
-    ctaUrl: 'https://casa6.com.br/patota',
+    ctaUrl: 'https://casa6-seven.vercel.app/patota',
     footerNote: 'Um abraço cósmico, Bianca Tofoli',
     variables: ['{nome}', '{plano}', '{data}', '{mensagem}', '{link}']
   },

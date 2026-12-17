@@ -43,6 +43,7 @@ export interface NatalMapAnalysisRecord {
   clientWhatsapp: string;
   rawMeetingNotes: string;
   checkpoints: NatalCheckpointSection[];
+  customInterpretations?: Record<string, string>; // Edições personalizadas da Bianca para as Interpretações Cósmicas (chave = planet.id)
   closingMessage: string;
   sentEmailAt?: string;
   sentWhatsappAt?: string;
@@ -65,6 +66,21 @@ function escapeHtml(raw: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+/**
+ * Fonte única de verdade para os textos de Interpretações Cósmicas:
+ * usa a edição personalizada da Bianca quando existir; caso contrário, o texto calculado.
+ */
+export function resolvePlanetInterpretation(
+  planet: { id: string; interpretation: string },
+  analysis?: NatalMapAnalysisRecord | null
+): string {
+  const custom = analysis?.customInterpretations?.[planet.id];
+  if (typeof custom === 'string' && custom.trim().length > 0) {
+    return custom.trim();
+  }
+  return planet.interpretation || '';
 }
 
 export function getLocalNatalAnalysesMap(): Record<string, NatalMapAnalysisRecord> {
@@ -540,8 +556,8 @@ export function renderNatalMapDocumentHTML(params: {
         <div style="font-size:13px;font-weight:800;color:#2B2566;margin-bottom:4px;">
           ${p.symbol} ${escapeHtml(p.name)} em ${escapeHtml(p.sign)} (Casa ${p.house})
         </div>
-        <div style="font-size:12.5px;line-height:1.62;color:#3E385D;">
-          ${escapeHtml(p.interpretation)}
+        <div style="font-size:12.5px;line-height:1.62;color:#3E385D;white-space:pre-line;">
+          ${escapeHtml(resolvePlanetInterpretation(p, analysis))}
         </div>
       </div>`
     )
@@ -1043,40 +1059,20 @@ export async function generateNatalMapPdfFile(
     footerLeft: 'Casa 6 · Bianca Tofoli · Mapa Natal'
   });
 
-  // 1. Capa Mobile idêntica às Bússolas Casa 6
+  // 1. Capa Clean Casa 6 — mesma ordem e conteúdo da Prévia Oficial da Calculadora
   const birthLine = `Nasc.: ${chartData.birthDateStr} às ${chartData.birthTimeStr || '12:00'} · ${chartData.city || 'São Paulo'} - ${chartData.state || 'SP'}`;
   const triadeLine = `Sol: ${chartData.sunSign || '-'} · Lua: ${chartData.moonSign || '-'} · Asc: ${chartData.ascendantSign || '-'}`;
 
   pdf.drawCoverHeader({
-    kicker: 'CASA 6 · BIANCA TOFOLI · DOSSIÊ ASTROLÓGICO',
-    title: 'Mapa Natal',
-    subtitle: `Leitura Astrológica Completa · Placidus · TS ${chartData.siderealTime}`,
-    clientName: shortName,
-    metaLine: birthLine,
-    triadeLine
+    kicker: 'DOSSIÊ OFICIAL DE MAPA NATAL · ANÁLISE PERSONALIZADA',
+    title: shortName,
+    subtitle: `${birthLine} · Placidus · TS ${chartData.siderealTime}`,
+    clientName: 'Casa 6 · Bianca Tofoli',
+    metaLine: triadeLine,
+    triadeLine: `Meio do Céu: ${chartData.midheavenSign || '-'}`
   });
 
-  // 2. Mandala Astrológica em Alta Definição logo na Capa (Página 1)
-  const mandalaPng = renderNatalMandalaPngDataUrl(chartData);
-  if (mandalaPng) {
-    pdf.addImageCard({
-      title: 'Mandala Astrológica Oficial',
-      subtitle: `Carta Natal Geocêntrica · Sistema Placidus`,
-      imageDataUrl: mandalaPng,
-      imageSizeMm: 92,
-      legend: [
-        { label: 'Trígono', color: [5, 150, 105] },
-        { label: 'Sextil', color: [37, 99, 235] },
-        { label: 'Quadratura', color: [220, 38, 38] },
-        { label: 'Oposição', color: [185, 28, 28] },
-        { label: 'AC (Asc)', color: [217, 148, 38] },
-        { label: 'MC (Céu)', color: [124, 58, 237] }
-      ]
-    });
-  }
-
-  // 3. Síntese Big 4 (Sol, Lua, Ascendente e Meio do Céu)
-  pdf.addSectionHeading('SÍNTESE DO MAPA', 'Tríade Principal e Meio do Céu');
+  // 2. Síntese Big 4 (Sol, Lua, Ascendente e Meio do Céu) logo no topo
   pdf.addBadgeGrid(
     [
       { label: 'Sol (Essência)', value: chartData.sunSign || '-' },
@@ -1087,99 +1083,7 @@ export async function generateNatalMapPdfFile(
     2
   );
 
-  // 4. Posições Planetárias
-  pdf.addSectionHeading('POSIÇÕES EXATAS', 'Planetas no Mapa Natal');
-  pdf.addTableCard({
-    title: 'Planetas e Pontos Astrológicos',
-    headers: ['Planeta', 'Signo', 'Grau', 'Casa', 'Mov.'],
-    colXOffsets: [3, 30, 56, 73, 89],
-    rows: chartData.planets.map((p) => ({
-      cells: [
-        cleanEditorialText(p.name),
-        p.sign,
-        `${p.signDegree}°${String(p.signMinute).padStart(2, '0')}'`,
-        `C.${p.house}`,
-        p.isRetrograde ? 'Retr.' : 'Dir.'
-      ],
-      highlightLast: p.isRetrograde ? 'red' : 'green'
-    }))
-  });
-
-  // 5. Cúspides das 12 Casas
-  pdf.addSectionHeading('ESTRUTURA DAS ÁREAS DE VIDA', 'Cúspides das 12 Casas');
-  pdf.addBadgeGrid(
-    chartData.houses.slice(0, 12).map((h) => ({
-      label: `Casa ${h.roman}${h.houseNumber === 1 ? ' (ASC)' : h.houseNumber === 10 ? ' (MC)' : ''}`,
-      value: h.sign,
-      sub: `${h.degree}°${String(h.minute).padStart(2, '0')}'`
-    })),
-    3
-  );
-
-  // 6. Equilíbrio dos 4 Elementos e Modalidades
-  pdf.addSectionHeading('EQUILÍBRIO ENERGÉTICO', 'Elementos e Modalidades');
-  pdf.addProgressBarsCard({
-    title: `4 Elementos · Dominante: ${chartData.elementsBalance.dominant}`,
-    items: [
-      { label: 'Fogo (Iniciativa)', pct: chartData.elementsBalance.fogo.percentage, color: [239, 68, 68] },
-      { label: 'Terra (Concretização)', pct: chartData.elementsBalance.terra.percentage, color: [16, 185, 129] },
-      { label: 'Ar (Mente e Trocas)', pct: chartData.elementsBalance.ar.percentage, color: [245, 158, 11] },
-      { label: 'Água (Sensibilidade)', pct: chartData.elementsBalance.agua.percentage, color: [59, 130, 246] }
-    ]
-  });
-
-  pdf.addProgressBarsCard({
-    title: `Ritmos e Modalidades · Dominante: ${chartData.modalitiesBalance.dominant}`,
-    items: [
-      { label: 'Cardinal (Iniciativa)', pct: chartData.modalitiesBalance.cardinal.percentage, color: MOBILE_PDF_COLORS.NOITE },
-      { label: 'Fixo (Constância)', pct: chartData.modalitiesBalance.fixo.percentage, color: MOBILE_PDF_COLORS.SOL_ESCURO },
-      { label: 'Mutável (Flexibilidade)', pct: chartData.modalitiesBalance.mutavel.percentage, color: MOBILE_PDF_COLORS.OLIVA }
-    ]
-  });
-
-  // 7. Aspectos Planetários Relevantes
-  const aspectsToDraw = chartData.aspects.slice(0, 22);
-  if (aspectsToDraw.length > 0) {
-    pdf.addSectionHeading('DIÁLOGOS DO CÉU', `Aspectos Principais (${chartData.aspects.length} calculados)`);
-    aspectsToDraw.forEach((asp) => {
-      const desc = cleanEditorialText(asp.description || `${asp.planet1} em ${asp.type} com ${asp.planet2}.`);
-      pdf.addCard({
-        kicker: `ORBE ${asp.orb.toFixed(1)}° · ${asp.isHarmonious ? 'ASPECTO FLUIDO' : 'ASPECTO DE DESAFIO'}`,
-        title: `${asp.planet1} ${asp.type} ${asp.planet2}`,
-        paragraphs: [desc],
-        variant: asp.isHarmonious ? 'green' : 'amber',
-        fontSize: 8.8
-      });
-    });
-  }
-
-  // 8. Interpretações Cósmicas Estruturais
-  const interpBlocks = [
-    { title: 'Essência e Identidade (Sol)', text: chartData.interpretations.essence },
-    { title: 'Mundo Emocional e Acolhimento (Lua)', text: chartData.interpretations.emotions },
-    { title: 'Postura e Caminho de Vida (Ascendente)', text: chartData.interpretations.ascendant },
-    { title: 'Mente e Comunicação (Mercúrio)', text: chartData.interpretations.mind },
-    { title: 'Afeto, Valores e Vínculos (Vênus)', text: chartData.interpretations.relationships },
-    { title: 'Ação, Coragem e Iniciativa (Marte)', text: chartData.interpretations.drive },
-    { title: 'Expansão e Oportunidades (Júpiter)', text: chartData.interpretations.expansion },
-    { title: 'Estrutura e Maturidade (Saturno)', text: chartData.interpretations.lessons },
-    { title: 'Ferida Curadora e Dom (Quíron)', text: chartData.interpretations.woundsAndHealing },
-    { title: 'Vocação e Legado (Meio do Céu)', text: chartData.interpretations.vocation }
-  ].filter((b) => b.text && b.text.trim().length > 0);
-
-  if (interpBlocks.length > 0) {
-    pdf.addSectionHeading('LEITURA ESTRUTURAL', 'Interpretações Cósmicas do Mapa Natal', true);
-    interpBlocks.forEach((blk) => {
-      pdf.addCard({
-        title: blk.title,
-        paragraphs: cleanParagraphs(blk.text),
-        variant: 'white',
-        accent: MOBILE_PDF_COLORS.SOL
-      });
-    });
-  }
-
-  // 9. Análise da Bianca (Resumo Completo da Reunião + Índice + Todos os Checkpoints sem cortes)
+  // 3. SEÇÃO 1 — Análise da Bianca (Resumo da Reunião + Índice + Checkpoints) — exatamente igual à Prévia Clean!
   const rawNotes = (analysis?.rawMeetingNotes || '').trim();
   const existingCheckpoints = analysis?.checkpoints || [];
   const checkpoints =
@@ -1192,12 +1096,12 @@ export async function generateNatalMapPdfFile(
   const hasBiancaSection = Boolean(rawNotes || checkpoints.length > 0 || customClosing);
 
   if (hasBiancaSection) {
-    pdf.addSectionHeading('DEVOLUTIVA PERSONALIZADA', 'Análise da Bianca · Resumo e Checkpoints', true);
+    pdf.addSectionHeading('SEÇÃO 1 · DEVOLUTIVA PERSONALIZADA', 'Análise da Bianca (Resumo & Checkpoints)');
 
     if (rawNotes) {
       pdf.addCard({
-        kicker: 'ANOTAÇÕES DA REUNIÃO',
-        title: 'Resumo da Bianca',
+        kicker: 'RESUMO DA REUNIÃO (ANOTAÇÕES DA BIANCA)',
+        title: 'Síntese da Devolutiva',
         paragraphs: cleanParagraphs(rawNotes),
         variant: 'tint',
         accent: MOBILE_PDF_COLORS.NOITE
@@ -1235,7 +1139,113 @@ export async function generateNatalMapPdfFile(
     }
   }
 
-  // 10. Encerramento Mobile Casa 6
+  // 4. SEÇÃO 2 — Mandala Astrológica em Alta Definição
+  const mandalaPng = renderNatalMandalaPngDataUrl(chartData);
+  if (mandalaPng) {
+    pdf.addSectionHeading('SEÇÃO 2 · CARTA NATAL', 'Mandala Astrológica Oficial', true);
+    pdf.addImageCard({
+      title: 'Mandala Astrológica Oficial',
+      subtitle: 'Carta Natal Geocêntrica · Sistema Placidus',
+      imageDataUrl: mandalaPng,
+      imageSizeMm: 92,
+      legend: [
+        { label: 'Trígono', color: [5, 150, 105] },
+        { label: 'Sextil', color: [37, 99, 235] },
+        { label: 'Quadratura', color: [220, 38, 38] },
+        { label: 'Oposição', color: [185, 28, 28] },
+        { label: 'AC (Asc)', color: [217, 148, 38] },
+        { label: 'MC (Céu)', color: [124, 58, 237] }
+      ]
+    });
+  }
+
+  // 5. SEÇÃO 3 — Planetas e Cúspides das 12 Casas
+  pdf.addSectionHeading('SEÇÃO 3 · POSIÇÕES EXATAS', 'Planetas no Mapa Natal');
+  pdf.addTableCard({
+    title: 'Planetas e Pontos Astrológicos',
+    headers: ['Planeta', 'Signo', 'Grau', 'Casa', 'Mov.'],
+    colXOffsets: [3, 30, 56, 73, 89],
+    rows: chartData.planets.map((p) => ({
+      cells: [
+        cleanEditorialText(p.name),
+        p.sign,
+        `${p.signDegree}°${String(p.signMinute).padStart(2, '0')}'`,
+        `C.${p.house}`,
+        p.isRetrograde ? 'Retr.' : 'Dir.'
+      ],
+      highlightLast: p.isRetrograde ? 'red' : 'green'
+    }))
+  });
+
+  pdf.addSectionHeading('ESTRUTURA DAS ÁREAS DE VIDA', 'Cúspides das 12 Casas');
+  pdf.addBadgeGrid(
+    chartData.houses.slice(0, 12).map((h) => ({
+      label: `Casa ${h.roman}${h.houseNumber === 1 ? ' (ASC)' : h.houseNumber === 10 ? ' (MC)' : ''}`,
+      value: h.sign,
+      sub: `${h.degree}°${String(h.minute).padStart(2, '0')}'`
+    })),
+    3
+  );
+
+  // 6. Equilíbrio dos 4 Elementos e Modalidades
+  pdf.addSectionHeading('EQUILÍBRIO ENERGÉTICO', 'Elementos e Modalidades');
+  pdf.addProgressBarsCard({
+    title: `4 Elementos · Dominante: ${chartData.elementsBalance.dominant}`,
+    items: [
+      { label: 'Fogo (Iniciativa)', pct: chartData.elementsBalance.fogo.percentage, color: [239, 68, 68] },
+      { label: 'Terra (Concretização)', pct: chartData.elementsBalance.terra.percentage, color: [16, 185, 129] },
+      { label: 'Ar (Mente e Trocas)', pct: chartData.elementsBalance.ar.percentage, color: [245, 158, 11] },
+      { label: 'Água (Sensibilidade)', pct: chartData.elementsBalance.agua.percentage, color: [59, 130, 246] }
+    ]
+  });
+
+  pdf.addProgressBarsCard({
+    title: `Ritmos e Modalidades · Dominante: ${chartData.modalitiesBalance.dominant}`,
+    items: [
+      { label: 'Cardinal (Iniciativa)', pct: chartData.modalitiesBalance.cardinal.percentage, color: MOBILE_PDF_COLORS.NOITE },
+      { label: 'Fixo (Constância)', pct: chartData.modalitiesBalance.fixo.percentage, color: MOBILE_PDF_COLORS.SOL_ESCURO },
+      { label: 'Mutável (Flexibilidade)', pct: chartData.modalitiesBalance.mutavel.percentage, color: MOBILE_PDF_COLORS.OLIVA }
+    ]
+  });
+
+  // 7. SEÇÃO 4 — Aspectos Planetários Relevantes
+  const aspectsToDraw = chartData.aspects.slice(0, 18);
+  if (aspectsToDraw.length > 0) {
+    pdf.addSectionHeading('SEÇÃO 4 · DIÁLOGOS DO CÉU', `Aspectos Principais (${chartData.aspects.length} calculados)`);
+    aspectsToDraw.forEach((asp) => {
+      const desc = cleanEditorialText(asp.description || `${asp.planet1} em ${asp.type} com ${asp.planet2}.`);
+      pdf.addCard({
+        kicker: `ORBE ${asp.orb.toFixed(1)}° · ${asp.isHarmonious ? 'ASPECTO FLUIDO' : 'ASPECTO DE DESAFIO'}`,
+        title: `${asp.planet1} ${asp.type} ${asp.planet2}`,
+        paragraphs: [desc],
+        variant: asp.isHarmonious ? 'green' : 'amber',
+        fontSize: 8.8
+      });
+    });
+  }
+
+  // 8. SEÇÃO 5 — Interpretações Cósmicas (100% IDÊNTICAS à Calculadora e às edições da Bianca!)
+  const interpBlocks = chartData.planets
+    .slice(0, 10)
+    .map((p) => ({
+      title: `${cleanEditorialText(p.name)} em ${p.sign} (Casa ${p.house})`,
+      text: resolvePlanetInterpretation(p, analysis)
+    }))
+    .filter((b) => b.text && b.text.trim().length > 0);
+
+  if (interpBlocks.length > 0) {
+    pdf.addSectionHeading('SEÇÃO 5 · LEITURA ESTRUTURAL', 'Interpretações Cósmicas do Mapa Natal', true);
+    interpBlocks.forEach((blk) => {
+      pdf.addCard({
+        title: blk.title,
+        paragraphs: cleanParagraphs(blk.text),
+        variant: 'white',
+        accent: MOBILE_PDF_COLORS.SOL
+      });
+    });
+  }
+
+  // 9. Encerramento Mobile Casa 6 (com link real funcional)
   const closingText = cleanEditorialText(
     customClosing ||
       'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha do seu caminho.'
@@ -1245,8 +1255,8 @@ export async function generateNatalMapPdfFile(
     headline: 'Seu Céu em Movimento',
     body: closingText,
     ctaLabel: 'Acessar Casa 6',
-    ctaUrl: 'https://casa6.com.br',
-    signature: 'Com carinho, Bianca Tofoli · Casa 6 · casa6.com.br'
+    ctaUrl: 'https://casa6-seven.vercel.app',
+    signature: 'Com carinho, Bianca Tofoli · Casa 6 · casa6-seven.vercel.app'
   });
 
   return pdf.outputFile(fileName);
@@ -1290,9 +1300,8 @@ export async function sendNatalMapByEmail(params: {
   const emailSettings = await getEmailAutomationSettings();
   const creds = resolveActiveSmtpCredentials(emailSettings, false);
 
-  // Gera o EXATO mesmo PDF Mobile oficial (com Mandala + Checkpoints + Resumo da Bianca)
+  // Gera o EXATO mesmo PDF oficial padronizado (Download = WhatsApp = Anexo E-mail — sem enviar duas versões!)
   const pdfResult = await generateNatalMapPdfFile(chartData, analysis);
-  const highlightHtml = renderNatalMapDocumentHTML({ chartData, analysis, forEmail: true });
 
   if (creds.isConfigured) {
     const res = await enqueueAndDispatchEmails(
@@ -1308,9 +1317,8 @@ export async function sendNatalMapByEmail(params: {
             sol: chartData.sunSign,
             lua: chartData.moonSign,
             ascendente: chartData.ascendantSign,
-            link: 'https://casa6.com.br/membros'
+            link: 'https://casa6-seven.vercel.app/membros'
           },
-          extraHighlightHtml: highlightHtml,
           attachments: [
             {
               filename: pdfResult.fileName,

@@ -214,7 +214,7 @@ export function buildBirthdayEmailHtml(contact, birthTimeInfo, customTemplate) {
         <p style="margin:8px 0 14px;font-family:'Segoe UI',Arial,sans-serif;font-size:13.5px;line-height:1.6;color:#3E385D;">
           Que alegria celebrar mais um ciclo solar caminhando junto com você na <strong>Patota Astral</strong>! Se quiser olhar com profundidade para os próximos 12 meses do seu ano, a consulta de <strong>Revolução Solar</strong> está aberta para você.
         </p>
-        <a href="https://casa6.com.br/atendimentos" target="_blank" style="display:inline-block;padding:12px 26px;border-radius:999px;background-color:#2B2566;color:#F0B55E;font-family:'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;text-decoration:none;">
+        <a href="https://casa6-seven.vercel.app/atendimentos" target="_blank" style="display:inline-block;padding:12px 26px;border-radius:999px;background-color:#2B2566;color:#F0B55E;font-family:'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;text-decoration:none;">
           CONHECER A REVOLUÇÃO SOLAR
         </a>
       </div>`;
@@ -300,7 +300,7 @@ export function buildBirthdayEmailHtml(contact, birthTimeInfo, customTemplate) {
           <tr>
             <td align="center" style="padding:14px 24px;background-color:#221C54;font-family:'Segoe UI',Arial,sans-serif;font-size:11px;color:#CFC9DF;">
               Enviado oficialmente por <strong style="color:#F0B55E;">Casa 6 • Bianca Tofoli</strong> &bull;
-              <a href="https://casa6.com.br" style="color:#F0B55E;text-decoration:none;">casa6.com.br</a>
+              <a href="https://casa6-seven.vercel.app" style="color:#F0B55E;text-decoration:none;">casa6-seven.vercel.app</a>
             </td>
           </tr>
         </table>

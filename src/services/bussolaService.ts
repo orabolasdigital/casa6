@@ -2576,7 +2576,7 @@ export async function generateBussolaPdfFile(
   const pdf = await MobilePdfBuilder.create({
     headerLabel: `Casa 6 · ${tipoLabel} · ${item.competencia}`,
     clientShortName: clientDisplay,
-    footerLeft: 'Casa 6 · Bianca Tofoli · casa6.com.br'
+    footerLeft: 'Casa 6 · Bianca Tofoli · casa6-seven.vercel.app'
   });
 
   const triadeLine = `Sol em ${item.sol}  |  Lua em ${item.lua}  |  Ascendente em ${item.ascendente}${

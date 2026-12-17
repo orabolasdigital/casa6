@@ -675,9 +675,8 @@ export const BussolaEngineManager: React.FC = () => {
               nome: item.apelidoCliente || item.nomeCliente,
               servico: tipoLabel,
               competencia: item.competencia,
-              link: 'https://casa6.com.br/membros'
+              link: 'https://casa6-seven.vercel.app/membros'
             },
-            extraHighlightHtml: buildBussolaEmailHighlightHtml(item),
             attachments,
             metadata: { bussolaId: item.id, competencia: item.competencia, tipo: item.tipo }
           }

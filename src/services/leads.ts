@@ -270,7 +270,7 @@ export async function submitLeadBooking(
               empresa: (input as any).companyName || sourcePageTitle,
               mensagem: (input as any).notes || `Contato enviado via ${sourcePageTitle} (${newLead.whatsapp}).`,
               data: new Date().toLocaleDateString('pt-BR'),
-              link: 'https://casa6.com.br'
+              link: 'https://casa6-seven.vercel.app'
             }
           }
         ],

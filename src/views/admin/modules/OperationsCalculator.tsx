@@ -112,6 +112,8 @@ export const OperationsCalculator: React.FC<{
     initialMode?: 'choose' | 'select';
   } | null>(null);
   const [avulsoModalOpen, setAvulsoModalOpen] = useState<boolean>(false);
+  const [customInterpretations, setCustomInterpretations] = useState<Record<string, string>>({});
+  const [isSavingInterpretation, setIsSavingInterpretation] = useState<boolean>(false);
 
   // Assinaturas em tempo real: CRM + Análises de Mapa Natal
   useEffect(() => {
@@ -190,6 +192,7 @@ export const OperationsCalculator: React.FC<{
     if (saved) {
       setRawMeetingNotes(saved.rawMeetingNotes || '');
       setCheckpoints(saved.checkpoints || []);
+      setCustomInterpretations(saved.customInterpretations || {});
       setClosingMessage(
         saved.closingMessage ||
           'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha da sua jornada.'
@@ -197,6 +200,7 @@ export const OperationsCalculator: React.FC<{
     } else {
       setRawMeetingNotes('');
       setCheckpoints([]);
+      setCustomInterpretations({});
       setClosingMessage(
         'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha da sua jornada.'
       );
@@ -215,12 +219,13 @@ export const OperationsCalculator: React.FC<{
       clientWhatsapp: currentContact.whatsapp || '',
       rawMeetingNotes,
       checkpoints,
+      customInterpretations,
       closingMessage,
       sentEmailAt: saved?.sentEmailAt,
       sentWhatsappAt: saved?.sentWhatsappAt,
       updatedAt: saved?.updatedAt || new Date().toISOString()
     };
-  }, [currentContact, analysesMap, rawMeetingNotes, checkpoints, closingMessage]);
+  }, [currentContact, analysesMap, rawMeetingNotes, checkpoints, customInterpretations, closingMessage]);
 
   // Prévia HTML do Documento Completo na Etapa 3 (Mapa para Envio)
   const deliveryPreviewHtml = useMemo(() => {
@@ -1137,21 +1142,112 @@ export const OperationsCalculator: React.FC<{
                       </div>
 
                       <div className="lg:col-span-8 bg-white border border-[#E5E0D8] rounded-2xl p-6 shadow-xs space-y-4">
-                        {selectedPlanetDetail && (
-                          <>
-                            <div className="border-b border-[#F0EBE1] pb-3 flex items-center justify-between">
-                              <h3 className="font-heading font-black text-lg text-[#22205A]">
-                                {selectedPlanetDetail.symbol} {selectedPlanetDetail.name} em {selectedPlanetDetail.sign} (Casa {selectedPlanetDetail.house})
-                              </h3>
-                              <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${ELEMENT_COLORS[selectedPlanetDetail.element].bg}`}>
-                                {selectedPlanetDetail.element}
-                              </span>
-                            </div>
-                            <p className="text-xs sm:text-sm text-[#22205A] leading-relaxed whitespace-pre-wrap">
-                              {selectedPlanetDetail.interpretation}
-                            </p>
-                          </>
-                        )}
+                        {selectedPlanetDetail && (() => {
+                          const hasCustomText = Boolean(
+                            customInterpretations[selectedPlanetDetail.id] &&
+                              customInterpretations[selectedPlanetDetail.id].trim().length > 0
+                          );
+                          const currentInterpText = hasCustomText
+                            ? customInterpretations[selectedPlanetDetail.id]
+                            : selectedPlanetDetail.interpretation;
+
+                          const handleSaveInterpretation = async () => {
+                            if (!activeAnalysisRecord) return;
+                            setIsSavingInterpretation(true);
+                            try {
+                              const persisted = await saveNatalAnalysisRecord({
+                                ...activeAnalysisRecord,
+                                customInterpretations
+                              });
+                              setAnalysesMap((prev) => ({ ...prev, [persisted.contactId]: persisted }));
+                              setNotification({
+                                type: 'success',
+                                text: `Interpretação de ${selectedPlanetDetail.name} salva! Já será usada na Prévia, PDF, WhatsApp e E-mail.`
+                              });
+                            } catch {
+                              setNotification({
+                                type: 'error',
+                                text: 'Não foi possível salvar a edição agora. Tente novamente.'
+                              });
+                            } finally {
+                              setIsSavingInterpretation(false);
+                            }
+                          };
+
+                          const handleResetInterpretation = async () => {
+                            const nextMap = { ...customInterpretations };
+                            delete nextMap[selectedPlanetDetail.id];
+                            setCustomInterpretations(nextMap);
+                            if (activeAnalysisRecord) {
+                              const persisted = await saveNatalAnalysisRecord({
+                                ...activeAnalysisRecord,
+                                customInterpretations: nextMap
+                              });
+                              setAnalysesMap((prev) => ({ ...prev, [persisted.contactId]: persisted }));
+                            }
+                            setNotification({
+                              type: 'success',
+                              text: `Texto padrão de ${selectedPlanetDetail.name} restaurado.`
+                            });
+                          };
+
+                          return (
+                            <>
+                              <div className="border-b border-[#F0EBE1] pb-3 flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="font-heading font-black text-lg text-[#22205A]">
+                                    {selectedPlanetDetail.symbol} {selectedPlanetDetail.name} em {selectedPlanetDetail.sign} (Casa {selectedPlanetDetail.house})
+                                  </h3>
+                                  {hasCustomText && (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                                      Editado pela Bianca
+                                    </span>
+                                  )}
+                                </div>
+                                <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${ELEMENT_COLORS[selectedPlanetDetail.element].bg}`}>
+                                  {selectedPlanetDetail.element}
+                                </span>
+                              </div>
+
+                              <div className="space-y-2">
+                                <label className="text-[11px] font-bold text-[#68638C] flex items-center justify-between flex-wrap gap-1">
+                                  <span>Texto da Interpretação Cósmica (editável — reflete no PDF, E-mail e WhatsApp)</span>
+                                  {hasCustomText && (
+                                    <button
+                                      type="button"
+                                      onClick={handleResetInterpretation}
+                                      className="text-[11px] text-rose-700 hover:underline font-semibold cursor-pointer"
+                                    >
+                                      Restaurar texto padrão
+                                    </button>
+                                  )}
+                                </label>
+                                <textarea
+                                  rows={7}
+                                  value={currentInterpText}
+                                  onChange={(e) =>
+                                    setCustomInterpretations((prev) => ({
+                                      ...prev,
+                                      [selectedPlanetDetail.id]: e.target.value
+                                    }))
+                                  }
+                                  className="w-full bg-[#FAF8F5] border border-[#DCD6CC] focus:border-[#F0B55E] rounded-xl p-3.5 text-xs sm:text-sm text-[#22205A] leading-relaxed resize-y focus:outline-none"
+                                />
+                                <div className="flex items-center justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isSavingInterpretation}
+                                    onClick={handleSaveInterpretation}
+                                    className="py-2 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+                                  >
+                                    <Save className="h-3.5 w-3.5" />
+                                    <span>{isSavingInterpretation ? 'Salvando...' : 'Salvar Edição no Mapa'}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   )}
