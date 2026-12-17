@@ -2359,7 +2359,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       <div className="flex items-center justify-between gap-1.5 text-[#22205A]">
                         <div className="flex items-center gap-1.5">
                           <Tag className="h-3.5 w-3.5 text-[#D99426]" />
-                          <span>Serviços</span>
+                          <span>Tag</span>
                         </div>
                         {sortColumn === 'produtos' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2373,7 +2373,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                         <div className="flex items-center justify-between gap-1 text-[#22205A]">
                           <div className="flex items-center gap-1">
                             <Sparkles className="h-3 w-3 text-[#D99426]" />
-                            <span>Tag Importação</span>
+                            <span>Lista</span>
                           </div>
                           {sortColumn === 'tag' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                         </div>
