@@ -728,9 +728,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
   const [selectedTagFilters, setSelectedTagFilters] = useState<string[]>([]);
   const [tagFilterMode, setTagFilterMode] = useState<'all' | 'any'>('all');
 
-  // Ordenação
-  const [sortColumn, setSortColumn] = useState<SortColumn>('cadastro');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  // Ordenação padrão: ordem alfabética (A → Z pelo Nome) em todas as abas
+  const [sortColumn, setSortColumn] = useState<SortColumn>('nome');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
 
   // Paginação Excel
   const [currentPage, setCurrentPage] = useState(1);
@@ -2411,31 +2411,28 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       {/* PLANILHA EXCEL ADAPTATIVA CONFORME A SUB-ABA ATIVA */}
       <div className="bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto max-h-[700px] relative scrollbar-thin">
-          <table className="w-full text-left text-xs text-[#554F70] border-collapse min-w-[1600px]">
+          <table className="w-full text-left text-[11px] text-[#554F70] border-collapse">
             {/* Header Sticky */}
-            <thead className="bg-[#FAF8F5] text-[#22205A] font-bold uppercase tracking-wider text-[11px] sticky top-0 z-20 shadow-xs border-b border-[#DCD6CC]">
+            <thead className="bg-[#FAF8F5] text-[#22205A] font-bold uppercase tracking-wider text-[10px] sticky top-0 z-20 shadow-xs border-b border-[#DCD6CC]">
               <tr>
-                {/* 1. COLUNA INICIAL: CADASTRO */}
+                {/* 1. COLUNA INICIAL: CADASTRO (rola normalmente para travar no Nome) */}
                 <th
                   onClick={() => toggleSort('cadastro')}
-                  className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer bg-[#F5F0E6] hover:bg-[#EFE7D8] transition-colors whitespace-nowrap min-w-[130px] sticky left-0 z-30 shadow-xs"
+                  className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer bg-[#F5F0E6] hover:bg-[#EFE7D8] transition-colors whitespace-nowrap min-w-[92px]"
                 >
-                  <div className="flex items-center justify-between text-[#22205A]">
-                    <div className="flex flex-col">
-                      <span className="font-heading font-black">Cadastro</span>
-                      <span className="text-[9px] text-[#D99426] font-normal lowercase tracking-normal">último acesso/serviço</span>
-                    </div>
+                  <div className="flex items-center justify-between gap-1 text-[#22205A]">
+                    <span className="font-heading font-black">Cadastro</span>
                     {sortColumn === 'cadastro' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                   </div>
                 </th>
 
-                {/* 2. Nome */}
+                {/* 2. Nome (TRAVADA na esquerda ao arrastar para o lado) */}
                 <th
                   onClick={() => toggleSort('nome')}
-                  className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[120px]"
+                  className="py-2.5 px-2 border-r border-[#DCD6CC] cursor-pointer bg-[#FAF6EE] hover:bg-[#EFE7D8] transition-colors whitespace-nowrap min-w-[95px] sticky left-0 z-30 shadow-[2px_0_6px_-2px_rgba(34,32,90,0.12)]"
                 >
-                  <div className="flex items-center justify-between">
-                    <span>Nome</span>
+                  <div className="flex items-center justify-between gap-1 text-[#22205A]">
+                    <span className="font-heading font-black">Nome</span>
                     {sortColumn === 'nome' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                   </div>
                 </th>
@@ -2443,9 +2440,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                 {/* 3. Sobrenome */}
                 <th
                   onClick={() => toggleSort('sobrenome')}
-                  className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[140px]"
+                  className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[95px]"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-1">
                     <span>Sobrenome</span>
                     {sortColumn === 'sobrenome' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                   </div>
@@ -2454,9 +2451,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                 {/* 4. Apelido */}
                 <th
                   onClick={() => toggleSort('apelido')}
-                  className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[110px]"
+                  className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[75px]"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-1">
                     <span>Apelido</span>
                     {sortColumn === 'apelido' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                   </div>
@@ -2465,9 +2462,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                 {/* 5. Gênero */}
                 <th
                   onClick={() => toggleSort('genero')}
-                  className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[90px]"
+                  className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[68px]"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-1">
                     <span>Gênero</span>
                     {sortColumn === 'genero' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                   </div>
@@ -2480,9 +2477,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                   <>
                     <th
                       onClick={() => toggleSort('idade')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[80px] text-center"
+                      className="py-2.5 px-1.5 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[54px] text-center"
                     >
-                      <div className="flex items-center justify-center gap-1">
+                      <div className="flex items-center justify-center gap-0.5">
                         <span>Idade</span>
                         {sortColumn === 'idade' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2490,9 +2487,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
                     <th
                       onClick={() => toggleSort('whatsapp')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[170px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[125px]"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-1">
                         <span>WhatsApp</span>
                         {sortColumn === 'whatsapp' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2500,9 +2497,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
                     <th
                       onClick={() => toggleSort('email')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[190px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[130px]"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-1">
                         <span>E-mail</span>
                         {sortColumn === 'email' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2510,29 +2507,29 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
                     <th
                       onClick={() => toggleSort('dataNascimento')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[110px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[82px]"
                     >
-                      <div className="flex items-center justify-between">
-                        <span>Data Nasc.</span>
+                      <div className="flex items-center justify-between gap-1">
+                        <span>Nasc.</span>
                         {sortColumn === 'dataNascimento' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
                     <th
                       onClick={() => toggleSort('horarioNascimento')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[80px] text-center"
+                      className="py-2.5 px-1.5 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[54px] text-center"
                     >
-                      <div className="flex items-center justify-center gap-1">
-                        <span>Horário</span>
+                      <div className="flex items-center justify-center gap-0.5">
+                        <span>Hora</span>
                         {sortColumn === 'horarioNascimento' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
                     <th
                       onClick={() => toggleSort('cidade')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[130px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[90px]"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-1">
                         <span>Cidade</span>
                         {sortColumn === 'cidade' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2540,39 +2537,39 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
                     <th
                       onClick={() => toggleSort('uf')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[60px] text-center"
+                      className="py-2.5 px-1.5 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] transition-colors whitespace-nowrap min-w-[40px] text-center"
                     >
-                      <div className="flex items-center justify-center gap-1">
+                      <div className="flex items-center justify-center gap-0.5">
                         <span>UF</span>
                         {sortColumn === 'uf' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
-                    {/* Na Geral: apenas Sol, Lua e Ascendente (removido Vênus, Marte, Quíron, etc.) */}
-                    <th onClick={() => toggleSort('sol')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[120px]">
-                      <div className="flex items-center justify-between">
+                    {/* Na Geral: apenas Sol, Lua e Ascendente (compacto) */}
+                    <th onClick={() => toggleSort('sol')} className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[85px]">
+                      <div className="flex items-center justify-between gap-1">
                         <span>Sol ☉</span>
                         {sortColumn === 'sol' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
-                    <th onClick={() => toggleSort('lua')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[120px]">
-                      <div className="flex items-center justify-between">
+                    <th onClick={() => toggleSort('lua')} className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[85px]">
+                      <div className="flex items-center justify-between gap-1">
                         <span>Lua ☽</span>
                         {sortColumn === 'lua' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
-                    <th onClick={() => toggleSort('ascendente')} className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[130px]">
-                      <div className="flex items-center justify-between">
-                        <span>Ascendente (ASC)</span>
+                    <th onClick={() => toggleSort('ascendente')} className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[92px]">
+                      <div className="flex items-center justify-between gap-1">
+                        <span>ASC</span>
                         {sortColumn === 'ascendente' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
                     <th
                       onClick={() => toggleSort('pgto')}
-                      className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#FDFBF7] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[105px] text-center"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] bg-[#FDFBF7] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[82px] text-center"
                     >
                       <div className="flex items-center justify-center gap-1 text-[#22205A]">
                         <span>PGTO</span>
@@ -2582,11 +2579,11 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
                     <th
                       onClick={() => toggleSort('produtos')}
-                      className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#FAF6EE] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[175px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] bg-[#FAF6EE] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[130px]"
                     >
-                      <div className="flex items-center justify-between gap-1.5 text-[#22205A]">
-                        <div className="flex items-center gap-1.5">
-                          <Tag className="h-3.5 w-3.5 text-[#D99426]" />
+                      <div className="flex items-center justify-between gap-1 text-[#22205A]">
+                        <div className="flex items-center gap-1">
+                          <Tag className="h-3 w-3 text-[#D99426]" />
                           <span>Tag</span>
                         </div>
                         {sortColumn === 'produtos' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
@@ -2596,7 +2593,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     {!patotaOnly && (
                       <th
                         onClick={() => toggleSort('tag')}
-                        className="py-3 px-2.5 border-r border-[#EAE5DC] bg-[#F7F4EE] cursor-pointer hover:bg-[#EFECE6] whitespace-nowrap min-w-[175px]"
+                        className="py-2.5 px-2 border-r border-[#EAE5DC] bg-[#F7F4EE] cursor-pointer hover:bg-[#EFECE6] whitespace-nowrap min-w-[140px]"
                       >
                         <div className="flex items-center justify-between gap-1 text-[#22205A]">
                           <div className="flex items-center gap-1">
@@ -2611,15 +2608,15 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                 )}
 
                 {/* ============================================================ */}
-                {/* COLUNAS DA ABA 2: PATOTA                                     */}
+                {/* COLUNAS DA ABA 2: PATOTA (COMPACTAS)                         */}
                 {/* ============================================================ */}
                 {activeSubTab === 'patota' && (
                   <>
                     <th
                       onClick={() => toggleSort('whatsapp')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[170px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[115px]"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-1">
                         <span>WhatsApp</span>
                         {sortColumn === 'whatsapp' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2627,9 +2624,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
                     <th
                       onClick={() => toggleSort('email')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[190px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[130px]"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-1">
                         <span>E-mail</span>
                         {sortColumn === 'email' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2637,20 +2634,20 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
                     <th
                       onClick={() => toggleSort('dataNascimento')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[120px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[82px]"
                     >
-                      <div className="flex items-center justify-between">
-                        <span>Data de Nascimento</span>
+                      <div className="flex items-center justify-between gap-1">
+                        <span>Nasc.</span>
                         {sortColumn === 'dataNascimento' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
-                    {/* Assinatura (Assinado / A Vencer / Vencida / Cancelada) */}
+                    {/* Assinatura (WixPay / Assinado / A Vencer / Vencida / Cancelada) */}
                     <th
                       onClick={() => toggleSort('patotaStatus')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[115px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[85px]"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-1">
                         <span>Assinatura</span>
                         {sortColumn === 'patotaStatus' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2659,22 +2656,22 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     {/* Vigência (Data de assinatura/cadastro + Plano) */}
                     <th
                       onClick={() => toggleSort('clienteDesde')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[130px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[98px]"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-1">
                         <span>Vigência</span>
                         {sortColumn === 'clienteDesde' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
-                    {/* Tempo (Cronômetro corrido no grupo — vermelho quando vencido) */}
+                    {/* Tempo (Cronômetro regressivo ao vivo) */}
                     <th
                       onClick={() => toggleSort('patotaTempo')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] bg-amber-50/70 cursor-pointer hover:bg-amber-100/70 whitespace-nowrap min-w-[140px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] bg-amber-50/70 cursor-pointer hover:bg-amber-100/70 whitespace-nowrap min-w-[125px]"
                     >
-                      <div className="flex items-center justify-between gap-1.5 text-[#22205A]">
-                        <div className="flex items-center gap-1.5">
-                          <Timer className="h-3.5 w-3.5 text-[#D99426]" />
+                      <div className="flex items-center justify-between gap-1 text-[#22205A]">
+                        <div className="flex items-center gap-1">
+                          <Timer className="h-3 w-3 text-[#D99426]" />
                           <span>Tempo</span>
                         </div>
                         {sortColumn === 'patotaTempo' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
@@ -2684,10 +2681,10 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     {/* Status (Vigente ou Renovar) */}
                     <th
                       onClick={() => toggleSort('patotaStatusCol')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] bg-purple-50/50 cursor-pointer hover:bg-purple-100/60 whitespace-nowrap min-w-[115px] text-center"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] bg-purple-50/50 cursor-pointer hover:bg-purple-100/60 whitespace-nowrap min-w-[84px] text-center"
                     >
-                      <div className="flex items-center justify-center gap-1.5 text-[#22205A]">
-                        <Award className="h-3.5 w-3.5 text-[#7C3AED]" />
+                      <div className="flex items-center justify-center gap-1 text-[#22205A]">
+                        <Award className="h-3 w-3 text-[#7C3AED]" />
                         <span>Status</span>
                         {sortColumn === 'patotaStatusCol' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2696,10 +2693,10 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     {/* Grupo (Controle manual: Enviar Link do Grupo / No Grupo / Remover do Grupo) */}
                     <th
                       onClick={() => toggleSort('patotaGrupo')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] bg-emerald-50/70 cursor-pointer hover:bg-emerald-100/70 whitespace-nowrap min-w-[160px] text-center"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] bg-emerald-50/70 cursor-pointer hover:bg-emerald-100/70 whitespace-nowrap min-w-[115px] text-center"
                     >
-                      <div className="flex items-center justify-center gap-1.5 text-emerald-900">
-                        <Send className="h-3.5 w-3.5 text-emerald-700" />
+                      <div className="flex items-center justify-center gap-1 text-emerald-900">
+                        <Send className="h-3 w-3 text-emerald-700" />
                         <span>Grupo</span>
                         {sortColumn === 'patotaGrupo' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2708,35 +2705,35 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                 )}
 
                 {/* ============================================================ */}
-                {/* COLUNAS DA ABA 3: BÚSSOLA & ABA 4: MAPA NATAL                 */}
+                {/* COLUNAS DA ABA 3: BÚSSOLA & ABA 4: MAPA NATAL (COMPACTAS)    */}
                 {/* ============================================================ */}
                 {(activeSubTab === 'bussola' || activeSubTab === 'mapas') && (
                   <>
                     <th
                       onClick={() => toggleSort('dataNascimento')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[120px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[86px]"
                     >
-                      <div className="flex items-center justify-between">
-                        <span>Data Nasc.</span>
+                      <div className="flex items-center justify-between gap-1">
+                        <span>Nasc.</span>
                         {sortColumn === 'dataNascimento' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
                     <th
                       onClick={() => toggleSort('horarioNascimento')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[90px] text-center"
+                      className="py-2.5 px-1.5 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[58px] text-center"
                     >
-                      <div className="flex items-center justify-center gap-1">
-                        <span>Horário</span>
+                      <div className="flex items-center justify-center gap-0.5">
+                        <span>Hora</span>
                         {sortColumn === 'horarioNascimento' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
                     </th>
 
                     <th
                       onClick={() => toggleSort('cidade')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[130px]"
+                      className="py-2.5 px-2 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[95px]"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-1">
                         <span>Cidade</span>
                         {sortColumn === 'cidade' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2744,9 +2741,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
 
                     <th
                       onClick={() => toggleSort('uf')}
-                      className="py-3 px-3 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[60px] text-center"
+                      className="py-2.5 px-1.5 border-r border-[#EAE5DC] cursor-pointer hover:bg-[#F3EFEA] whitespace-nowrap min-w-[42px] text-center"
                     >
-                      <div className="flex items-center justify-center gap-1">
+                      <div className="flex items-center justify-center gap-0.5">
                         <span>UF</span>
                         {sortColumn === 'uf' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                       </div>
@@ -2755,11 +2752,11 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     {activeSubTab === 'bussola' && (
                       <th
                         onClick={() => toggleSort('bussolaTipo')}
-                        className="py-3 px-3 border-r border-[#EAE5DC] bg-indigo-50/50 cursor-pointer hover:bg-indigo-100/60 whitespace-nowrap min-w-[170px]"
+                        className="py-2.5 px-2 border-r border-[#EAE5DC] bg-indigo-50/50 cursor-pointer hover:bg-indigo-100/60 whitespace-nowrap min-w-[130px]"
                       >
-                        <div className="flex items-center justify-between gap-1.5 text-[#22205A]">
-                          <div className="flex items-center gap-1.5">
-                            <Compass className="h-3.5 w-3.5 text-indigo-600" />
+                        <div className="flex items-center justify-between gap-1 text-[#22205A]">
+                          <div className="flex items-center gap-1">
+                            <Compass className="h-3 w-3 text-indigo-600" />
                             <span>Bússola</span>
                           </div>
                           {sortColumn === 'bussolaTipo' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
@@ -2770,10 +2767,10 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     {activeSubTab === 'mapas' && (
                       <th
                         onClick={() => toggleSort('mapa')}
-                        className="py-3 px-3 border-r border-[#EAE5DC] bg-purple-50/40 cursor-pointer hover:bg-purple-100/60 whitespace-nowrap min-w-[120px] text-center"
+                        className="py-2.5 px-2 border-r border-[#EAE5DC] bg-purple-50/40 cursor-pointer hover:bg-purple-100/60 whitespace-nowrap min-w-[95px] text-center"
                       >
-                        <div className="flex items-center justify-center gap-1.5 text-[#22205A]">
-                          <Compass className="h-3.5 w-3.5 text-[#D99426]" />
+                        <div className="flex items-center justify-center gap-1 text-[#22205A]">
+                          <Compass className="h-3 w-3 text-[#D99426]" />
                           <span>Mapa</span>
                           {sortColumn === 'mapa' && (sortOrder === 'asc' ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
                         </div>
@@ -2783,7 +2780,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                 )}
 
                 {/* Coluna Fixa: Ações */}
-                <th className="py-3 px-3 text-right sticky right-0 bg-[#FAF8F5] z-10 shadow-xs whitespace-nowrap min-w-[100px]">
+                <th className="py-2.5 px-2 text-right sticky right-0 bg-[#FAF8F5] z-10 shadow-xs whitespace-nowrap min-w-[74px]">
                   Ações
                 </th>
               </tr>
@@ -2803,58 +2800,58 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                       selectedContact?.id === contact.id ? 'bg-[#F5F2EB]' : ''
                     }`}
                   >
-                    {/* 1. COLUNA INICIAL: CADASTRO (DATA + HORÁRIO) */}
-                    <td className="py-2.5 px-3 border-r border-[#EAE5DC] font-mono text-xs font-bold text-[#22205A] bg-[#FAF6EE] group-hover:bg-[#F3EDE0] sticky left-0 z-10 shadow-xs whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-white/80 border border-[#E2D8C7]">
+                    {/* 1. COLUNA INICIAL: CADASTRO (DATA + HORÁRIO — rola para deixar o Nome fixo) */}
+                    <td className="py-2 px-2 border-r border-[#EAE5DC] font-mono text-[10px] font-bold text-[#22205A] bg-[#FAF6EE]/60 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/80 border border-[#E2D8C7]">
                         <span className="text-[#22205A]">{cadastroInfo.dateText}</span>
                         {cadastroInfo.timeText && (
-                          <span className="text-[10px] font-semibold text-[#D99426] border-l border-[#E2D8C7] pl-1.5">
+                          <span className="text-[9px] font-semibold text-[#D99426] border-l border-[#E2D8C7] pl-1">
                             {cadastroInfo.timeText}
                           </span>
                         )}
                       </div>
                     </td>
 
-                    {/* Nome (limpo, sem tags) */}
-                    <td className="py-2.5 px-3 border-r border-[#EAE5DC] font-bold text-[#22205A]">
+                    {/* 2. Nome (TRAVADO na esquerda ao arrastar para o lado) */}
+                    <td className="py-2 px-2 border-r border-[#DCD6CC] font-bold text-[#22205A] bg-[#FAF6EE] group-hover:bg-[#F3EDE0] sticky left-0 z-10 shadow-[2px_0_6px_-2px_rgba(34,32,90,0.12)] whitespace-nowrap">
                       <span>{contact.nome}</span>
                     </td>
 
-                    {/* Sobrenome */}
-                    <td className="py-2.5 px-3 border-r border-[#EAE5DC] text-[#443F64]">
+                    {/* 3. Sobrenome */}
+                    <td className="py-2 px-2 border-r border-[#EAE5DC] text-[#443F64] max-w-[120px] truncate" title={contact.sobrenome}>
                       {contact.sobrenome || '—'}
                     </td>
 
-                    {/* Apelido */}
-                    <td className="py-2.5 px-3 border-r border-[#EAE5DC] font-medium text-[#D99426]">
+                    {/* 4. Apelido */}
+                    <td className="py-2 px-2 border-r border-[#EAE5DC] font-medium text-[#D99426] max-w-[90px] truncate">
                       {contact.apelido || contact.nome}
                     </td>
 
-                    {/* Gênero */}
-                    <td className="py-2.5 px-3 border-r border-[#EAE5DC]">
+                    {/* 5. Gênero */}
+                    <td className="py-2 px-1.5 border-r border-[#EAE5DC]">
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
                           contact.genero === 'Feminino'
                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
                             : 'bg-blue-50 text-blue-700 border border-blue-200'
                         }`}
                       >
-                        {contact.genero}
+                        {contact.genero === 'Feminino' ? 'Fem' : 'Masc'}
                       </span>
                     </td>
 
                     {/* ============================================================ */}
-                    {/* LINHAS: ABA GERAL (APENAS SOL, LUA E ASCENDENTE)             */}
+                    {/* LINHAS: ABA GERAL (COMPACTAS — SOL, LUA E ASCENDENTE)        */}
                     {/* ============================================================ */}
                     {activeSubTab === 'geral' && (
                       <>
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] text-center font-bold text-[#22205A]">
-                          {contact.idade !== undefined ? `${contact.idade} anos` : '—'}
+                        <td className="py-2 px-1.5 border-r border-[#EAE5DC] text-center font-bold text-[#22205A] whitespace-nowrap">
+                          {contact.idade !== undefined ? `${contact.idade}a` : '—'}
                         </td>
 
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] font-mono">
+                        <td className="py-2 px-2 border-r border-[#EAE5DC] font-mono whitespace-nowrap">
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-[#22205A]">{contact.whatsapp || '—'}</span>
+                            <span className="text-[#22205A] text-[10px]">{contact.whatsapp || '—'}</span>
                             {contact.whatsapp && (
                               <button
                                 onClick={(e) => {
@@ -2862,31 +2859,31 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                                   handleOpenWhatsApp(contact.whatsapp, contact.apelido || contact.nome);
                                 }}
                                 title="Abrir WhatsApp com mensagem"
-                                className="p-1 rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer"
+                                className="p-0.5 rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-600 hover:text-white transition-colors cursor-pointer shrink-0"
                               >
-                                <Send className="h-3 w-3" />
+                                <Send className="h-2.5 w-2.5" />
                               </button>
                             )}
                           </div>
                         </td>
 
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] text-[11px] text-[#68638C] truncate max-w-[190px]" title={contact.email}>
+                        <td className="py-2 px-2 border-r border-[#EAE5DC] text-[10px] text-[#68638C] truncate max-w-[135px]" title={contact.email}>
                           {contact.email || '—'}
                         </td>
 
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] whitespace-nowrap">
+                        <td className="py-2 px-2 border-r border-[#EAE5DC] whitespace-nowrap text-[10px]">
                           {contact.dataNascimento || '—'}
                         </td>
 
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] text-center font-mono text-[11px]">
+                        <td className="py-2 px-1.5 border-r border-[#EAE5DC] text-center font-mono text-[10px]">
                           {contact.horarioNascimento || '—'}
                         </td>
 
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] truncate max-w-[130px]">
+                        <td className="py-2 px-2 border-r border-[#EAE5DC] truncate max-w-[95px] text-[10px]" title={contact.cidade}>
                           {contact.cidade || '—'}
                         </td>
 
-                        <td className="py-2.5 px-3 border-r border-[#EAE5DC] text-center font-bold text-[#22205A]">
+                        <td className="py-2 px-1.5 border-r border-[#EAE5DC] text-center font-bold text-[#22205A] text-[10px]">
                           {contact.uf || '—'}
                         </td>
 
