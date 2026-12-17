@@ -668,6 +668,54 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
   // Sub-Aba Ativa: se patotaOnly (Larissa), fixa em Patota / Compras Patota
   const [activeSubTab, setActiveSubTab] = useState<CRMSubTab>(patotaOnly ? 'patota' : 'geral');
 
+  // Relógio ao vivo (1s) exclusivamente para o cronômetro regressivo da aba Patota
+  const [liveNowMs, setLiveNowMs] = useState<number>(() => Date.now());
+  useEffect(() => {
+    if (activeSubTab !== 'patota') return;
+    setLiveNowMs(Date.now());
+    const id = window.setInterval(() => setLiveNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [activeSubTab]);
+
+  const formatPatotaLiveCountdown = (
+    expiresAtMs: number | null,
+    expiresAtFormatted: string | null,
+    isBonificado: boolean,
+    statusCode: string
+  ): { main: string; sub: string; expired: boolean } => {
+    if (isBonificado) {
+      return { main: 'Bonificado', sub: 'Sem vencimento', expired: false };
+    }
+    if (statusCode === 'cancelado') {
+      return { main: 'Cancelado', sub: 'Vencido', expired: true };
+    }
+    if (!expiresAtMs) {
+      return { main: '—', sub: '', expired: false };
+    }
+    const diffMs = expiresAtMs - liveNowMs;
+    const absSec = Math.floor(Math.abs(diffMs) / 1000);
+    const days = Math.floor(absSec / 86400);
+    const hours = Math.floor((absSec % 86400) / 3600);
+    const mins = Math.floor((absSec % 3600) / 60);
+    const secs = absSec % 60;
+    const hh = String(hours).padStart(2, '0');
+    const mm = String(mins).padStart(2, '0');
+    const ss = String(secs).padStart(2, '0');
+
+    if (diffMs > 0) {
+      return {
+        main: `${days}d ${hh}:${mm}:${ss}`,
+        sub: expiresAtFormatted ? `vence ${expiresAtFormatted}` : 'restantes',
+        expired: false
+      };
+    }
+    return {
+      main: `-${days}d ${hh}:${mm}:${ss}`,
+      sub: expiresAtFormatted ? `Vencido em ${expiresAtFormatted}` : 'Vencido',
+      expired: true
+    };
+  };
+
   // Filtros
   const [searchQuery, setSearchQuery] = useState('');
   const [genderFilter, setGenderFilter] = useState<'all' | 'Feminino' | 'Masculino'>('all');
@@ -2129,7 +2177,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                     className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2.5 py-1.5 text-[#22205A] text-xs focus:outline-none"
                   >
                     <option value="all">Todas</option>
-                    <option value="comprado">Assinado (Ativa)</option>
+                    <option value="comprado">WixPay / Ativa</option>
                     <option value="a_vencer">A Vencer (≤ 15 dias)</option>
                     <option value="vencido">Vencida</option>
                     <option value="cancelado">Cancelada</option>
@@ -3064,33 +3112,56 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                           </div>
                         </td>
 
-                        {/* Tempo (Cronômetro corrido no grupo — em vermelho se vencido) */}
+                        {/* Tempo (Cronômetro regressivo ao vivo em dias, horas, minutos e segundos) */}
                         <td className="py-2.5 px-3 border-r border-[#EAE5DC] bg-amber-50/20 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
-                            <Timer
-                              className={`h-3.5 w-3.5 shrink-0 ${
-                                patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado'
-                                  ? 'text-rose-600'
-                                  : 'text-[#22205A]'
-                              }`}
-                            />
-                            <div className="flex flex-col">
-                              <span
-                                className={`font-mono text-xs font-bold tabular-nums whitespace-nowrap ${
-                                  patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado'
-                                    ? 'text-rose-700'
-                                    : 'text-[#22205A]'
-                                }`}
-                              >
-                                {patotaSub.elapsedText || '—'}
-                              </span>
-                              {(patotaSub.statusCode === 'vencido' || patotaSub.statusCode === 'cancelado') && (
-                                <span className="text-[10px] font-semibold text-rose-600 whitespace-nowrap">
-                                  {patotaSub.countdownText}
-                                </span>
-                              )}
-                            </div>
-                          </div>
+                          {(() => {
+                            const live = formatPatotaLiveCountdown(
+                              patotaSub.expiresAtMs,
+                              patotaSub.expiresAtFormatted,
+                              patotaSub.isBonificado,
+                              patotaSub.statusCode
+                            );
+                            const isExpired =
+                              live.expired ||
+                              patotaSub.statusCode === 'vencido' ||
+                              patotaSub.statusCode === 'cancelado';
+                            return (
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`h-2 w-2 rounded-full shrink-0 ${
+                                    isExpired
+                                      ? 'bg-rose-500'
+                                      : patotaSub.isBonificado
+                                      ? 'bg-purple-500'
+                                      : 'bg-emerald-500 animate-pulse'
+                                  }`}
+                                />
+                                <Timer
+                                  className={`h-3.5 w-3.5 shrink-0 ${
+                                    isExpired ? 'text-rose-600' : 'text-[#22205A]'
+                                  }`}
+                                />
+                                <div className="flex flex-col">
+                                  <span
+                                    className={`font-mono text-xs font-bold tabular-nums whitespace-nowrap ${
+                                      isExpired ? 'text-rose-700' : 'text-[#22205A]'
+                                    }`}
+                                  >
+                                    {live.main}
+                                  </span>
+                                  {live.sub && (
+                                    <span
+                                      className={`text-[10px] font-semibold whitespace-nowrap ${
+                                        isExpired ? 'text-rose-600' : 'text-[#8C87A3]'
+                                      }`}
+                                    >
+                                      {live.sub}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         {/* Status: Vigente ou Renovar (compacto igual Assinatura) */}

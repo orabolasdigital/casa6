@@ -193,6 +193,7 @@ export interface PatotaSubscriptionState {
   isBonificado: boolean;
   purchaseDateStr: string;
   expiresAtFormatted: string | null;
+  expiresAtMs: number | null;
   daysRemaining: number | null;
   elapsedMonths: number;
   elapsedDays: number;
@@ -316,22 +317,35 @@ export function calculatePatotaSubscriptionState(contact: CRMContactDetail): Pat
 
   // 2. Data de vencimento e contagem regressiva conforme o plano escolhido
   let expiresAtFormatted: string | null = null;
+  let expiresAtMs: number | null = null;
   let daysRemaining: number | null = null;
 
   if (purchaseDate && planMonths !== null) {
     const expiresDate = new Date(
       purchaseDate.getFullYear(),
       purchaseDate.getMonth() + planMonths,
-      purchaseDate.getDate()
+      purchaseDate.getDate(),
+      23,
+      59,
+      59
     );
     expiresAtFormatted = expiresDate.toLocaleDateString('pt-BR');
-    daysRemaining = Math.ceil((expiresDate.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24));
+    expiresAtMs = expiresDate.getTime();
+    daysRemaining = Math.ceil((expiresDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
   }
 
-  // 3. Status da Assinatura (Assinado / A Vencer / Vencida / Cancelada)
+  // 3. Status da Assinatura (WixPay para importados / Assinado para site novo / A Vencer / Vencida / Cancelada)
+  const isFromNewSite = (contact.tags || []).some((t) => {
+    const norm = String(t || '').trim().toLowerCase();
+    return norm === 'origem: site' || norm === 'site novo';
+  });
   let statusCode: PatotaPlanStatusCode = 'comprado';
-  let statusLabel = isBonificado ? 'Bonificado' : 'Assinado';
-  let statusBadgeClass = 'bg-emerald-100 text-emerald-800 border border-emerald-300';
+  let statusLabel = isBonificado ? 'Bonificado' : isFromNewSite ? 'Assinado' : 'WixPay';
+  let statusBadgeClass = isBonificado
+    ? 'bg-purple-100 text-purple-900 border border-purple-300'
+    : isFromNewSite
+    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+    : 'bg-sky-100 text-sky-900 border border-sky-300';
 
   if (contact.patotaStatus === 'Inativo') {
     statusCode = 'cancelado';
@@ -396,6 +410,7 @@ export function calculatePatotaSubscriptionState(contact: CRMContactDetail): Pat
     isBonificado,
     purchaseDateStr,
     expiresAtFormatted,
+    expiresAtMs,
     daysRemaining,
     elapsedMonths,
     elapsedDays,
