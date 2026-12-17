@@ -1767,7 +1767,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
             {activeSubTab === 'patota' &&
               `Assinantes da Patota (${
                 filteredContacts.filter((c) => calculatePatotaSubscriptionState(c).groupAccessState === 'no_grupo').length
-              } membros no grupo)`}
+              } no grupo · ${filteredContacts.length} total)`}
             {activeSubTab === 'bussola' && `Bússola Astral (${filteredContacts.length} membros elegíveis)`}
             {activeSubTab === 'mapas' && `Mapa Natal (${filteredContacts.length} mapas)`}
           </h2>
@@ -1904,11 +1904,12 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
             <Sparkles className="h-4 w-4" />
             <span>{patotaOnly ? 'Cadastrados & Contatos (Patota)' : 'Patota'}</span>
             <span
+              title={`${metrics.patotaTotal} cadastrados na Patota · ${metrics.patotaNoGrupo} no grupo`}
               className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                 activeSubTab === 'patota' ? 'bg-[#22205A] text-[#FAF8F5]' : 'bg-[#EFECE6] text-[#68638C]'
               }`}
             >
-              {metrics.patotaNoGrupo}
+              {metrics.patotaTotal}/{metrics.patotaNoGrupo}
             </span>
             {metrics.patotaPendentesLink > 0 && (
               <span className="flex items-center gap-0.5 text-[10px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full">
