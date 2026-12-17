@@ -29,6 +29,7 @@ import {
   Check,
   Briefcase,
   Heart,
+  Leaf,
   CalendarDays,
   Baby,
   FileText
@@ -636,6 +637,8 @@ ${answersText}`;
                   badge: string;
                   title: string;
                   desc: string;
+                  icon: React.ReactNode;
+                  iconWrap: string;
                   activeCard: string;
                   idleCard: string;
                   badgeClass: string;
@@ -648,48 +651,56 @@ ${answersText}`;
                     badge: 'Mensal',
                     title: 'Bússola Pessoal',
                     desc: 'Trânsitos e orientações do seu mês.',
-                    activeCard: 'border-amber-500 bg-amber-50/70 shadow-sm ring-2 ring-amber-400/70',
-                    idleCard: 'border-amber-200 bg-white hover:border-amber-400',
-                    badgeClass: 'bg-amber-100 text-amber-800',
-                    barClass: 'bg-amber-500',
-                    optionActive: 'bg-amber-600 text-white border-amber-600 font-semibold',
-                    questionBorder: 'border-amber-300 bg-amber-50/30'
+                    icon: <Compass className="h-4 w-4" />,
+                    iconWrap: 'bg-[#F5E7C8] text-[#8E6420]',
+                    activeCard: 'border-[#DFC086] bg-[#FBF6EC] shadow-xs ring-2 ring-[#E8CE9B]/70',
+                    idleCard: 'border-[#EFE2C8] bg-white hover:border-[#DFC086]',
+                    badgeClass: 'bg-[#F5E7C8] text-[#8E6420]',
+                    barClass: 'bg-[#D6A85B]',
+                    optionActive: 'bg-[#C99B4E] text-white border-[#C99B4E] font-semibold',
+                    questionBorder: 'border-[#E7CFA2] bg-[#FDF9F1]'
                   },
                   {
                     id: 'amorosa',
                     badge: 'Amor',
                     title: 'Bússola Amorosa',
                     desc: '6 págs · Vênus, Casa 7, Lua e afeto.',
-                    activeCard: 'border-rose-500 bg-rose-50/70 shadow-sm ring-2 ring-rose-400/70',
-                    idleCard: 'border-rose-200 bg-white hover:border-rose-400',
-                    badgeClass: 'bg-rose-100 text-rose-800',
-                    barClass: 'bg-rose-500',
-                    optionActive: 'bg-rose-600 text-white border-rose-600 font-semibold',
-                    questionBorder: 'border-rose-300 bg-rose-50/30'
+                    icon: <Heart className="h-4 w-4" />,
+                    iconWrap: 'bg-[#F4E1E5] text-[#8E4E5C]',
+                    activeCard: 'border-[#D9A9B3] bg-[#FBF3F5] shadow-xs ring-2 ring-[#E6C2C9]/70',
+                    idleCard: 'border-[#EED9DE] bg-white hover:border-[#D9A9B3]',
+                    badgeClass: 'bg-[#F4E1E5] text-[#8E4E5C]',
+                    barClass: 'bg-[#C68D99]',
+                    optionActive: 'bg-[#B67A87] text-white border-[#B67A87] font-semibold',
+                    questionBorder: 'border-[#E3C1C8] bg-[#FDF7F8]'
                   },
                   {
                     id: 'reconexao',
                     badge: 'Reconexão',
                     title: 'Bússola de Reconexão',
                     desc: 'Voltar para Si · 10 págs + Plano 7 Dias.',
-                    activeCard: 'border-emerald-500 bg-emerald-50/70 shadow-sm ring-2 ring-emerald-400/70',
-                    idleCard: 'border-emerald-200 bg-white hover:border-emerald-400',
-                    badgeClass: 'bg-emerald-100 text-emerald-800',
-                    barClass: 'bg-emerald-500',
-                    optionActive: 'bg-emerald-600 text-white border-emerald-600 font-semibold',
-                    questionBorder: 'border-emerald-300 bg-emerald-50/30'
+                    icon: <Leaf className="h-4 w-4" />,
+                    iconWrap: 'bg-[#E5ECE0] text-[#516046]',
+                    activeCard: 'border-[#A6B39B] bg-[#F4F7F1] shadow-xs ring-2 ring-[#C5CFBC]/70',
+                    idleCard: 'border-[#DCE4D5] bg-white hover:border-[#A6B39B]',
+                    badgeClass: 'bg-[#E5ECE0] text-[#516046]',
+                    barClass: 'bg-[#8C987F]',
+                    optionActive: 'bg-[#7A886D] text-white border-[#7A886D] font-semibold',
+                    questionBorder: 'border-[#C5CFBC] bg-[#F8FAF6]'
                   },
                   {
                     id: 'profissional',
                     badge: 'Carreira',
                     title: 'Bússola Profissional',
                     desc: 'Dossiê 11 págs + Plano em 5 Passos.',
-                    activeCard: 'border-indigo-500 bg-indigo-50/70 shadow-sm ring-2 ring-indigo-400/70',
-                    idleCard: 'border-indigo-200 bg-white hover:border-indigo-400',
-                    badgeClass: 'bg-indigo-100 text-indigo-800',
-                    barClass: 'bg-indigo-600',
-                    optionActive: 'bg-indigo-600 text-white border-indigo-600 font-semibold',
-                    questionBorder: 'border-indigo-300 bg-indigo-50/30'
+                    icon: <Briefcase className="h-4 w-4" />,
+                    iconWrap: 'bg-[#E6E3F1] text-[#3F3772]',
+                    activeCard: 'border-[#B2AAD4] bg-[#F4F2FA] shadow-xs ring-2 ring-[#CCC6E5]/70',
+                    idleCard: 'border-[#DFDCF0] bg-white hover:border-[#B2AAD4]',
+                    badgeClass: 'bg-[#E6E3F1] text-[#3F3772]',
+                    barClass: 'bg-[#7D73AE]',
+                    optionActive: 'bg-[#6A609B] text-white border-[#6A609B] font-semibold',
+                    questionBorder: 'border-[#CBC5E3] bg-[#F8F7FC]'
                   }
                 ];
 
@@ -743,9 +754,14 @@ ${answersText}`;
                             }`}
                           >
                             <div className="flex items-center justify-between w-full gap-2">
-                              <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${card.badgeClass}`}>
-                                {card.badge}
-                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${card.iconWrap}`}>
+                                  {card.icon}
+                                </span>
+                                <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${card.badgeClass}`}>
+                                  {card.badge}
+                                </span>
+                              </div>
                               <span className="font-bold text-xs text-[#2B2566]">R$ 47,00</span>
                             </div>
                             <div className="space-y-0.5">
