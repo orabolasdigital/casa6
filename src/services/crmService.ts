@@ -632,7 +632,7 @@ export async function syncAllContactsToFirestore(
       const batch = writeBatch(db);
       for (const item of chunk) {
         const ref = doc(db, 'crm_contatos', item.id);
-        batch.set(ref, item, { merge: true });
+        batch.set(ref, stripUndefinedDeep(item), { merge: true });
       }
       await batch.commit();
       if (onProgress) {
@@ -646,10 +646,35 @@ export async function syncAllContactsToFirestore(
   }
 }
 
+/**
+ * Remove recursivamente qualquer chave com valor `undefined`, pois o Firestore
+ * rejeita `setDoc()` quando qualquer campo (ex: idade/mesNumero) é `undefined`.
+ */
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const clean: Record<string, any> = {};
+    Object.entries(value as Record<string, any>).forEach(([k, v]) => {
+      if (v !== undefined) {
+        clean[k] = stripUndefinedDeep(v);
+      }
+    });
+    return clean as T;
+  }
+  return value;
+}
+
+/**
+ * Salva ou atualiza um contato no CRM (Firestore + Cache Local)
+ * Funciona para todos os logins autorizados do painel (Bianca, Caio, Larissa, Programador).
+ */
 export async function saveCRMContactDetail(contact: Partial<CRMContactDetail>): Promise<CRMContactDetail> {
   const currentList = await getCRMContactsList();
   const now = new Date().toISOString();
   const id = contact.id || `crm_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const existingContact = currentList.find((c) => c.id === id);
 
   let astroProfile: any = {};
   if (contact.dataNascimento) {
@@ -664,9 +689,18 @@ export async function saveCRMContactDetail(contact: Partial<CRMContactDetail>): 
 
   const phoneInfo = cleanPhone(contact.ddd, contact.telefone || contact.whatsapp);
 
-  const clienteDesde = contact.clienteDesde || contact.dataCadastro || new Date().toLocaleDateString('pt-BR');
-  const ultimaEntrega = contact.ultimaEntrega || contact.ultimoAcesso || new Date().toLocaleDateString('pt-BR');
-  const cadastro = new Date().toLocaleDateString('pt-BR'); // Atualizado com o último acesso ou serviço prestado
+  const nowDate = new Date();
+  const nowBrWithTime = `${nowDate.toLocaleDateString('pt-BR')} ${String(nowDate.getHours()).padStart(2, '0')}:${String(
+    nowDate.getMinutes()
+  ).padStart(2, '0')}`;
+  const clienteDesde = contact.clienteDesde || contact.dataCadastro || existingContact?.clienteDesde || nowDate.toLocaleDateString('pt-BR');
+  const ultimaEntrega = contact.ultimaEntrega || contact.ultimoAcesso || existingContact?.ultimaEntrega || nowDate.toLocaleDateString('pt-BR');
+  const cadastro = contact.cadastro || existingContact?.cadastro || nowBrWithTime;
+  const resolvedOriginTags = Array.isArray(contact.originTags)
+    ? contact.originTags
+    : Array.isArray(existingContact?.originTags)
+    ? existingContact.originTags
+    : undefined;
 
   const mergedContact: CRMContactDetail = {
     id,
@@ -676,7 +710,11 @@ export async function saveCRMContactDetail(contact: Partial<CRMContactDetail>): 
     fullName,
     apelido,
     genero,
-    idade: astroProfile.idade !== undefined ? astroProfile.idade : contact.idade,
+    ...(astroProfile.idade !== undefined
+      ? { idade: astroProfile.idade }
+      : contact.idade !== undefined
+      ? { idade: contact.idade }
+      : {}),
     ddd: contact.ddd || phoneInfo.ddd,
     telefone: contact.telefone || phoneInfo.telefone,
     whatsapp: contact.whatsapp || phoneInfo.whatsapp,
@@ -685,7 +723,11 @@ export async function saveCRMContactDetail(contact: Partial<CRMContactDetail>): 
     ...(contact.welcomeSiteEmailSentAt ? { welcomeSiteEmailSentAt: contact.welcomeSiteEmailSentAt } : {}),
     dataNascimento: contact.dataNascimento || '',
     mesNascimento: contact.mesNascimento || astroProfile.mesNascimento || '',
-    mesNumero: contact.mesNumero || astroProfile.mesNumero,
+    ...(contact.mesNumero !== undefined
+      ? { mesNumero: contact.mesNumero }
+      : astroProfile.mesNumero !== undefined
+      ? { mesNumero: astroProfile.mesNumero }
+      : {}),
     diaNascimento: contact.diaNascimento || astroProfile.diaNascimento || '',
     anoNascimento: contact.anoNascimento || astroProfile.anoNascimento || '',
     horarioNascimento: contact.horarioNascimento || '',
@@ -709,23 +751,20 @@ export async function saveCRMContactDetail(contact: Partial<CRMContactDetail>): 
     dataCadastro: clienteDesde,
     ultimoAcesso: ultimaEntrega,
     tags: Array.isArray(contact.tags) ? contact.tags : ['Novo Cadastro'],
+    ...(resolvedOriginTags ? { originTags: resolvedOriginTags } : {}),
     totalInvested: Number(contact.totalInvested) || 0,
     notes: contact.notes || '',
     ...(contact.bussolaBriefings ? { bussolaBriefings: contact.bussolaBriefings } : {}),
     servicesHistory: Array.isArray(contact.servicesHistory) ? contact.servicesHistory : [],
     status: contact.status || 'ativo',
-    createdAt: contact.createdAt || now,
+    createdAt: contact.createdAt || existingContact?.createdAt || now,
     updatedAt: now
   };
 
-  const normalized = normalizeContact(mergedContact);
+  const normalized = stripUndefinedDeep(normalizeContact(mergedContact));
 
   if (isFirebaseReady && db) {
-    try {
-      await setDoc(doc(db, 'crm_contatos', id), normalized, { merge: true });
-    } catch (err) {
-      console.warn('[CRMService] Erro ao salvar no Firestore:', err);
-    }
+    await setDoc(doc(db, 'crm_contatos', id), normalized, { merge: true });
   }
 
   const existingIndex = currentList.findIndex((c) => c.id === id);
