@@ -198,7 +198,7 @@ export const AMOROSA_QUESTIONS: BussolaBriefingQuestion[] = [
     id: 'q1',
     section: 'Seção 2 · A sua vida afetiva, em poucas marcações',
     sectionSubtitle: 'Não existem respostas certas. Marque o que mais se parece com você hoje.',
-    label: 'Q1. O que você mais deseja compreender sobre a sua vida amorosa?',
+    label: '1. O que você mais deseja compreender sobre a sua vida amorosa?',
     type: 'single',
     required: true,
     options: [
@@ -211,7 +211,7 @@ export const AMOROSA_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q2',
     section: 'Seção 2 · A sua vida afetiva, em poucas marcações',
-    label: 'Q2. Como está a sua vida afetiva hoje?',
+    label: '2. Como está a sua vida afetiva hoje?',
     type: 'single',
     required: true,
     options: [
@@ -225,7 +225,7 @@ export const AMOROSA_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q3',
     section: 'Seção 2 · A sua vida afetiva, em poucas marcações',
-    label: 'Q3. Você se sente mais amada(o) quando...',
+    label: '3. Você se sente mais amada(o) quando...',
     helper: 'Obrigatória, marque até 2 opções.',
     type: 'multi',
     required: true,
@@ -241,7 +241,7 @@ export const AMOROSA_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q4',
     section: 'Seção 2 · A sua vida afetiva, em poucas marcações',
-    label: 'Q4. O que mais desgasta você numa relação?',
+    label: '4. O que mais desgasta você numa relação?',
     helper: 'Obrigatória, marque até 2 opções.',
     type: 'multi',
     required: true,
@@ -258,7 +258,7 @@ export const AMOROSA_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q5',
     section: 'Seção 2 · A sua vida afetiva, em poucas marcações',
-    label: 'Q5. Você percebe algum padrão que se repete na sua vida amorosa?',
+    label: '5. Você percebe algum padrão que se repete na sua vida amorosa?',
     helper: 'Opcional, marque até 2 opções.',
     type: 'multi',
     required: false,
@@ -279,7 +279,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
     id: 'q1',
     section: 'A sua grande questão',
     sectionSubtitle: 'São 13 perguntas de marcar e, no final, um espaço opcional para você contar o seu momento com as suas palavras. Leva cerca de 5 minutos.',
-    label: 'Q1. Qual é a grande questão que você quer clarear com a sua Bússola?',
+    label: '1. Qual é a grande questão que você quer clarear com a sua Bússola?',
     helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
@@ -296,7 +296,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q2_formacao',
     section: 'A sua trajetória e o seu momento',
-    label: 'Q2. A sua trajetória — Área da sua formação principal:',
+    label: '2. A sua trajetória — Área da sua formação principal:',
     helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
@@ -319,7 +319,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q2_tempo',
     section: 'A sua trajetória e o seu momento',
-    label: 'Q2. A sua trajetória — Tempo de carreira:',
+    label: '3. A sua trajetória — Tempo de carreira:',
     helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
@@ -333,7 +333,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q3_setor',
     section: 'A sua trajetória e o seu momento',
-    label: 'Q3. O que você faz hoje — Setor em que você atua:',
+    label: '4. O que você faz hoje — Setor em que você atua:',
     helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
@@ -355,7 +355,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q3_posicao',
     section: 'A sua trajetória e o seu momento',
-    label: 'Q3. O que você faz hoje — A sua posição hoje:',
+    label: '5. O que você faz hoje — A sua posição hoje:',
     helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
@@ -372,7 +372,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q4',
     section: 'A sua trajetória e o seu momento',
-    label: 'Q4. Como você descreve a sua fase profissional hoje?',
+    label: '6. Como você descreve a sua fase profissional hoje?',
     helper: 'Obrigatória, pode marcar mais de uma.',
     type: 'multi',
     required: true,
@@ -389,7 +389,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q5',
     section: 'A sua trajetória e o seu momento',
-    label: 'Q5. O que mais tem pesado no seu trabalho hoje?',
+    label: '7. O que mais tem pesado no seu trabalho hoje?',
     helper: 'Obrigatória, marque até 3.',
     type: 'multi',
     required: true,
@@ -411,7 +411,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q6',
     section: 'Como você funciona',
-    label: 'Q6. Em que ambiente e ritmo você rende melhor?',
+    label: '8. Em que ambiente e ritmo você rende melhor?',
     helper: 'Obrigatória, marque até 3.',
     type: 'multi',
     required: true,
@@ -429,7 +429,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q7',
     section: 'Como você funciona',
-    label: 'Q7. Como é a sua relação com visibilidade e liderança hoje?',
+    label: '9. Como é a sua relação com visibilidade e liderança hoje?',
     helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
@@ -442,7 +442,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q8',
     section: 'Como você funciona',
-    label: 'Q8. O que as pessoas costumam elogiar em você ou pedir a sua ajuda?',
+    label: '10. O que as pessoas costumam elogiar em você ou pedir a sua ajuda?',
     helper: 'Obrigatória, marque até 3.',
     type: 'multi',
     required: true,
@@ -463,7 +463,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q9',
     section: 'Como você funciona',
-    label: 'Q9. Além do salário, o que dá sentido e orgulho ao seu trabalho?',
+    label: '11. Além do salário, o que dá sentido e orgulho ao seu trabalho?',
     helper: 'Obrigatória, marque até 2.',
     type: 'multi',
     required: true,
@@ -483,7 +483,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
     id: 'q10',
     section: 'Dinheiro, tempo e condições',
     sectionSubtitle: 'Essas respostas definem o ritmo do seu plano. Nenhum valor aparece no relatório.',
-    label: 'Q10. Como está o seu momento financeiro para os próximos 12 meses?',
+    label: '12. Como está o seu momento financeiro para os próximos 12 meses?',
     helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
@@ -496,7 +496,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q11',
     section: 'Dinheiro, tempo e condições',
-    label: 'Q11. Qual é a sua principal meta financeira para o próximo ano?',
+    label: '13. Qual é a sua principal meta financeira para o próximo ano?',
     helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
@@ -512,7 +512,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q12',
     section: 'Dinheiro, tempo e condições',
-    label: 'Q12. Quantas horas por semana você consegue dedicar, de verdade, aos passos práticos de ajuste ou transição?',
+    label: '14. Quantas horas por semana você consegue dedicar, de verdade, aos passos práticos de ajuste ou transição?',
     helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
@@ -526,7 +526,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q13',
     section: 'Dinheiro, tempo e condições',
-    label: 'Q13. O seu plano precisa respeitar alguma destas condições?',
+    label: '15. O seu plano precisa respeitar alguma destas condições?',
     helper: 'Opcional, pode marcar mais de uma.',
     type: 'multi',
     required: false,
@@ -541,7 +541,7 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q14',
     section: 'Para fechar, com as suas palavras',
-    label: 'Q14. Tem algo que a Bianca precisa saber sobre o seu momento?',
+    label: '16. Tem algo que a Bianca precisa saber sobre o seu momento?',
     helper: 'Opcional. Fique à vontade para contar o que você faz, o que está te incomodando ou o que gostaria que mudasse. Esses detalhes deixam a sua Bússola ainda mais próxima da sua vida.',
     placeholder: 'Conte com as suas palavras qualquer detalhe do seu momento profissional (opcional)...',
     type: 'textarea',
@@ -554,7 +554,7 @@ export const RECONEXAO_QUESTIONS: BussolaBriefingQuestion[] = [
     id: 'r1',
     section: 'Seção 2 · O seu momento emocional atual',
     sectionSubtitle: 'A Bússola de Reconexão (Voltar para Si) traduz seu mapa em cuidado prático para o momento que você está vivendo.',
-    label: 'R1. Como você costuma reagir quando está emocionalmente abalada(o) ou fora do eixo?',
+    label: '1. Como você costuma reagir quando está emocionalmente abalada(o) ou fora do eixo?',
     helper: 'Obrigatória, pode marcar mais de uma opção.',
     type: 'multi',
     required: true,
@@ -570,7 +570,7 @@ export const RECONEXAO_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'r2',
     section: 'Seção 2 · O seu momento emocional atual',
-    label: 'R2. Quais são os 3 pontos mais urgentes que você deseja recuperar agora?',
+    label: '2. Quais são os 3 pontos mais urgentes que você deseja recuperar agora?',
     helper: 'Obrigatória. Ex.: clareza mental, paz na rotina, limites nas relações, energia física.',
     placeholder: '1) ...  2) ...  3) ...',
     type: 'textarea',
@@ -579,7 +579,7 @@ export const RECONEXAO_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'r3',
     section: 'Seção 2 · O seu momento emocional atual',
-    label: 'R3. Qual é a pergunta central que você deseja compreender neste momento?',
+    label: '3. Qual é a pergunta central que você deseja compreender neste momento?',
     helper: 'Obrigatória.',
     placeholder: 'Ex.: Como voltar para o meu eixo sem sentir que estou deixando tudo cair?',
     type: 'textarea',
@@ -588,7 +588,7 @@ export const RECONEXAO_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'r4',
     section: 'Seção 2 · O seu momento emocional atual',
-    label: 'R4. Conte livremente o contexto do seu momento de vida atual.',
+    label: '4. Conte livremente o contexto do seu momento de vida atual.',
     helper: 'Obrigatória. Escreva como conversaria num café com uma amiga. Tudo é 100% confidencial.',
     placeholder: 'O que tem pesado mais nos últimos meses e o que você sente que pede cuidado urgente?',
     type: 'textarea',
@@ -601,7 +601,7 @@ export const PESSOAL_QUESTIONS: BussolaBriefingQuestion[] = [
     id: 'p1',
     section: 'Seção 2 · Calibração do seu ciclo mensal',
     sectionSubtitle: 'Essas respostas ajudam a deixar a sua Bússola Pessoal ainda mais conectada ao que você vive neste mês.',
-    label: 'P1. Qual área da sua vida mais pede atenção neste mês?',
+    label: '1. Qual área da sua vida mais pede atenção neste mês?',
     type: 'single',
     required: true,
     options: [
@@ -615,7 +615,7 @@ export const PESSOAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'p2',
     section: 'Seção 2 · Calibração do seu ciclo mensal',
-    label: 'P2. O que mais tem tirado a sua paz ou energia nas últimas semanas?',
+    label: '2. O que mais tem tirado a sua paz ou energia nas últimas semanas?',
     helper: 'Opcional.',
     placeholder: 'Ex.: Excesso de demandas, dúvidas sobre uma decisão ou dificuldade de manter a rotina.',
     type: 'textarea',
@@ -624,7 +624,7 @@ export const PESSOAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'p3',
     section: 'Seção 2 · Calibração do seu ciclo mensal',
-    label: 'P3. Qual intenção ou foco você quer sustentar nos próximos 30 dias?',
+    label: '3. Qual intenção ou foco você quer sustentar nos próximos 30 dias?',
     helper: 'Opcional.',
     placeholder: 'Ex.: Ter mais constância, colocar limites mais claros ou concluir um projeto importante.',
     type: 'text',
