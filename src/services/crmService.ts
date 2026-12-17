@@ -58,6 +58,7 @@ export interface CRMContactDetail {
   dataCadastro: string; // Compatibilidade legada
   ultimoAcesso: string; // Compatibilidade legada
   tags: string[];
+  originTags?: string[]; // Tags históricas de entrada/serviço (imutáveis — não são apagadas ao editar Lista)
   totalInvested: number;
   notes: string;
   bussolaBriefings?: Partial<Record<'pessoal' | 'amorosa' | 'profissional' | 'reconexao', any>>;
@@ -515,6 +516,7 @@ export function normalizeContact(contact: any): CRMContactDetail {
     dataCadastro: clienteDesde,
     ultimoAcesso: ultimaEntrega,
     tags: Array.isArray(contact.tags) ? contact.tags : [],
+    ...(Array.isArray(contact.originTags) ? { originTags: contact.originTags } : {}),
     totalInvested: Number(contact.totalInvested) || 0,
     notes: contact.notes || '',
     ...(contact.bussolaBriefings ? { bussolaBriefings: contact.bussolaBriefings } : {}),

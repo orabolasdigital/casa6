@@ -109,6 +109,10 @@ const INTERNAL_CRM_TAGS = new Set([
   'oculto bússola',
   'oculto mapas',
   'oculto aniversariantes',
+  'lista: patota',
+  'lista: bussola',
+  'lista: bússola',
+  'lista: mapa natal',
   'novo cadastro',
   'patota ativa',
   'patota inativa',
@@ -301,34 +305,50 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       let updatedPayload: CRMContactDetail = { ...contact };
       let groupLabel = 'Patota';
 
+      const preservedOriginTags = extractImmutableOriginTags(contact);
+
       if (group === 'patota') {
         groupLabel = 'Patota';
-        const nextTags = (contact.tags || []).filter(
-          (t) => t !== 'Patota Ativa' && t !== 'Patota Inativa' && t !== 'Patota'
+        const nextTags = Array.from(
+          new Set([
+            ...(contact.tags || []).filter(
+              (t) => t !== 'Patota Ativa' && t !== 'Patota Inativa' && t !== 'Patota' && t !== 'Lista: Patota'
+            ),
+            'Oculto Patota'
+          ])
         );
         updatedPayload = {
           ...contact,
           patotaStatus: 'Não Assinante',
           patotaAssinatura: '—',
           patotaWhatsAppStatus: 'Removido',
+          originTags: preservedOriginTags,
           tags: nextTags
         };
       } else if (group === 'bussola') {
         groupLabel = 'Bússola';
         const nextTags = Array.from(
-          new Set([...(contact.tags || []).filter((t) => t !== 'Assinante Bússola'), 'Oculto Bússola'])
+          new Set([
+            ...(contact.tags || []).filter((t) => t !== 'Assinante Bússola' && t !== 'Bússola' && t !== 'Lista: Bússola'),
+            'Oculto Bússola'
+          ])
         );
         updatedPayload = {
           ...contact,
+          originTags: preservedOriginTags,
           tags: nextTags
         };
       } else if (group === 'mapas') {
         groupLabel = 'Mapa Natal';
         const nextTags = Array.from(
-          new Set([...(contact.tags || []).filter((t) => t !== 'Mapa Natal'), 'Oculto Mapas'])
+          new Set([
+            ...(contact.tags || []).filter((t) => t !== 'Mapa Natal' && t !== 'Lista: Mapa Natal'),
+            'Oculto Mapas'
+          ])
         );
         updatedPayload = {
           ...contact,
+          originTags: preservedOriginTags,
           tags: nextTags
         };
       }
@@ -354,7 +374,51 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
   const isPatotaAnualAtivo = (c: CRMContactDetail) =>
     c.patotaStatus === 'Ativo' && String(c.patotaAssinatura || '').toLowerCase().includes('anual');
 
-  // Controle unificado de tags de grupo (Patota, Bússola, Mapa Natal) — 1 clique para adicionar ou remover de qualquer aba
+  // Preserva de forma imutável todas as tags históricas de entrada/serviço (nunca apagadas ao mexer na coluna Lista)
+  const extractImmutableOriginTags = (contact: CRMContactDetail): string[] => {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    const pushTag = (raw?: string) => {
+      const clean = String(raw || '').trim();
+      const norm = normalizeMatchKey(clean);
+      if (!norm || seen.has(norm) || INTERNAL_CRM_TAGS.has(norm)) return;
+      if (norm === 'aguardando pagamento' || norm === 'pago') return;
+      seen.add(norm);
+      result.push(clean);
+    };
+
+    (contact.originTags || []).forEach(pushTag);
+    if (contact.patotaStatus === 'Ativo' || contact.patotaStatus === 'Inativo') {
+      pushTag('Patota');
+    }
+    if (isPatotaAnualAtivo(contact) || contact.bussolaBriefings?.pessoal) {
+      pushTag('Bússola Pessoal');
+    }
+    if (contact.bussolaBriefings?.amorosa) pushTag('Bússola Amorosa');
+    if (contact.bussolaBriefings?.profissional) pushTag('Bússola Profissional');
+    if (contact.bussolaBriefings?.reconexao) pushTag('Bússola de Reconexão');
+    (contact.servicesHistory || []).forEach((s) => pushTag(s.serviceName));
+    (contact.tags || []).forEach((t) => {
+      const clean = String(t || '').trim();
+      if (
+        /bússola|bussola|patota|mapa natal|mapa astral|mapa infantil|mapa solar|revolução|revolucao|pronto socorro|ps astrol|passe astrol|combo|oráculo|oraculo|box |atendimento|palestra|parceria/i.test(
+          clean
+        )
+      ) {
+        if (/^patota (ativa|inativa|astral)$/i.test(clean)) {
+          pushTag('Patota');
+        } else if (/^assinante b[uú]ssola$/i.test(clean)) {
+          pushTag('Bússola Pessoal');
+        } else {
+          pushTag(clean);
+        }
+      }
+    });
+
+    return result;
+  };
+
+  // Controle unificado da coluna LISTA (Patota, Bússola, Mapa Natal) — independente das tags históricas da coluna Tag
   const getContactGroupTags = (contact: CRMContactDetail) => {
     const rawTags = contact.tags || [];
     const isPendingSiteOrder = rawTags.includes('Aguardando Pagamento');
@@ -364,22 +428,26 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     }
     const inPatota =
       !rawTags.includes('Oculto Patota') &&
-      (contact.patotaStatus === 'Ativo' ||
+      (rawTags.includes('Lista: Patota') ||
+        contact.patotaStatus === 'Ativo' ||
         contact.patotaStatus === 'Inativo' ||
         rawTags.includes('Patota') ||
         rawTags.includes('Patota Ativa'));
     const hasBoughtBussola = Boolean(
-      contact.bussolaBriefings?.pessoal ||
+      rawTags.includes('Lista: Bússola') ||
+        contact.bussolaBriefings?.pessoal ||
         contact.bussolaBriefings?.amorosa ||
         contact.bussolaBriefings?.profissional ||
         contact.bussolaBriefings?.reconexao ||
-        rawTags.includes('Bússola')
+        rawTags.includes('Bússola') ||
+        rawTags.includes('Assinante Bússola')
     );
     const inBussola =
       !rawTags.includes('Oculto Bússola') && (isPatotaAnualAtivo(contact) || hasBoughtBussola);
     const inMapaNatal =
       !rawTags.includes('Oculto Mapas') &&
-      (rawTags.includes('Mapa Natal') ||
+      (rawTags.includes('Lista: Mapa Natal') ||
+        rawTags.includes('Mapa Natal') ||
         Boolean(contact.sol && contact.ascendente && contact.dataNascimento));
     return { inPatota, inBussola, inMapaNatal };
   };
@@ -390,8 +458,9 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
     enable: boolean
   ) => {
     const currentTags = Array.isArray(contact.tags) ? contact.tags : [];
+    const preservedOriginTags = extractImmutableOriginTags(contact);
     const todayBr = new Date().toLocaleDateString('pt-BR');
-    let payload: CRMContactDetail = { ...contact };
+    let payload: CRMContactDetail = { ...contact, originTags: preservedOriginTags };
 
     if (tagName === 'Patota') {
       if (enable) {
@@ -399,21 +468,30 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         const needsFreshDate = !contact.clienteDesde || prevSub.statusCode === 'vencido' || prevSub.statusCode === 'cancelado';
         payload = {
           ...contact,
+          originTags: preservedOriginTags,
           patotaStatus: 'Ativo',
           patotaAssinatura:
             contact.patotaAssinatura && contact.patotaAssinatura !== '—' ? contact.patotaAssinatura : 'Anual',
           patotaWhatsAppStatus: contact.patotaWhatsAppStatus === 'Habilitado' ? 'Habilitado' : 'Pendente',
           clienteDesde: needsFreshDate ? todayBr : contact.clienteDesde,
-          tags: Array.from(new Set([...currentTags.filter((t) => t !== 'Oculto Patota'), 'Patota', 'Patota Ativa']))
+          tags: Array.from(
+            new Set([...currentTags.filter((t) => t !== 'Oculto Patota'), 'Lista: Patota', 'Patota Ativa'])
+          )
         };
       } else {
         payload = {
           ...contact,
+          originTags: preservedOriginTags,
           patotaStatus: 'Não Assinante',
           tags: Array.from(
             new Set([
               ...currentTags.filter(
-                (t) => t !== 'Patota' && t !== 'Patota Ativa' && t !== 'Patota Inativa' && t !== 'Patota Astral'
+                (t) =>
+                  t !== 'Lista: Patota' &&
+                  t !== 'Patota' &&
+                  t !== 'Patota Ativa' &&
+                  t !== 'Patota Inativa' &&
+                  t !== 'Patota Astral'
               ),
               'Oculto Patota'
             ])
@@ -424,14 +502,18 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       if (enable) {
         payload = {
           ...contact,
-          tags: Array.from(new Set([...currentTags.filter((t) => t !== 'Oculto Bússola'), 'Bússola', 'Assinante Bússola']))
+          originTags: preservedOriginTags,
+          tags: Array.from(
+            new Set([...currentTags.filter((t) => t !== 'Oculto Bússola'), 'Lista: Bússola', 'Assinante Bússola'])
+          )
         };
       } else {
         payload = {
           ...contact,
+          originTags: preservedOriginTags,
           tags: Array.from(
             new Set([
-              ...currentTags.filter((t) => t !== 'Bússola' && t !== 'Assinante Bússola'),
+              ...currentTags.filter((t) => t !== 'Lista: Bússola' && t !== 'Bússola' && t !== 'Assinante Bússola'),
               'Oculto Bússola'
             ])
           )
@@ -441,12 +523,16 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       if (enable) {
         payload = {
           ...contact,
-          tags: Array.from(new Set([...currentTags.filter((t) => t !== 'Oculto Mapas'), 'Mapa Natal']))
+          originTags: preservedOriginTags,
+          tags: Array.from(new Set([...currentTags.filter((t) => t !== 'Oculto Mapas'), 'Lista: Mapa Natal']))
         };
       } else {
         payload = {
           ...contact,
-          tags: Array.from(new Set([...currentTags.filter((t) => t !== 'Mapa Natal'), 'Oculto Mapas']))
+          originTags: preservedOriginTags,
+          tags: Array.from(
+            new Set([...currentTags.filter((t) => t !== 'Lista: Mapa Natal' && t !== 'Mapa Natal'), 'Oculto Mapas'])
+          )
         };
       }
     }
@@ -457,11 +543,11 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       setNotification({
         type: 'success',
         text: enable
-          ? `Tag "${tagName}" adicionada a ${contact.fullName}.`
-          : `Tag "${tagName}" removida de ${contact.fullName} (cadastro mantido no Geral).`
+          ? `${contact.fullName} incluído(a) na lista "${tagName}".`
+          : `${contact.fullName} removido(a) da lista "${tagName}" (cadastro e tags de entrada preservados no Geral).`
       });
     } catch {
-      setNotification({ type: 'error', text: `Erro ao atualizar tag "${tagName}".` });
+      setNotification({ type: 'error', text: `Erro ao atualizar lista "${tagName}".` });
     }
   };
 
@@ -510,8 +596,14 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
         ? ('Trimestral' as const)
         : ('Anual' as const);
 
+      const preservedOriginTags = extractImmutableOriginTags({
+        ...contact,
+        tags: nextTags
+      });
+
       updated = {
         ...contact,
+        originTags: preservedOriginTags,
         ...(boughtPatota
           ? {
               patotaStatus: 'Ativo' as const,
@@ -864,6 +956,15 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       const nameKey = normalizeMatchKey(contact.fullName || `${contact.nome} ${contact.sobrenome}`);
       const phoneKey = (contact.whatsapp || contact.telefone || '').replace(/\D/g, '').slice(-10);
 
+      // 0. Tags históricas imutáveis de entrada/serviço (planilha importada + cadastros manuais + contratações)
+      // NUNCA são removidas ao alterar a coluna Lista — sempre visíveis na coluna Tag e no "Filtrar por Tags"
+      (contact.originTags || []).forEach((origTag) => {
+        const clean = String(origTag || '').trim();
+        const norm = normalizeMatchKey(clean);
+        if (!norm || INTERNAL_CRM_TAGS.has(norm) || norm === 'aguardando pagamento' || norm === 'pago') return;
+        addTag(clean, /bússola|bussola/i.test(clean) ? 'bussola' : /mapa/i.test(clean) ? 'mapa' : 'produto');
+      });
+
       // 1. Bússolas geradas: só exibe para quem é Patota Ativo Anual (Pessoal) ou adquiriu/preencheu briefing daquele tipo
       const matchedBussolas = new Map<string, BussolaItem>();
       [
@@ -938,7 +1039,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
           return;
         }
         const isProductTag =
-          /bússola|bussola|patota|mapa natal|mapa astral|mapa infantil|revolução|revolucao|pronto socorro|passe astrol[oó]gico|combo|oráculo|oraculo|box|atendimento|palestra|parceria|aguardando pagamento|^pago$/i.test(
+          /bússola|bussola|patota|mapa natal|mapa astral|mapa infantil|mapa solar|revolução|revolucao|pronto socorro|ps astrol|passe astrol[oó]gico|combo|oráculo|oraculo|box|atendimento|palestra|parceria/i.test(
             clean
           );
         if (isProductTag) {

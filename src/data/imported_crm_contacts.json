@@ -55,7 +55,12 @@
     ],
     "status": "inativo",
     "createdAt": "2025/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_adivaldo_jr",
@@ -112,7 +117,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa COMBO 26/27"
+    ]
   },
   {
     "id": "crm_agata_torres",
@@ -171,7 +179,12 @@
     ],
     "status": "ativo",
     "createdAt": "27/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Revolução Solar 26/27 / Evento"
+    ]
   },
   {
     "id": "crm_aline_draghi",
@@ -228,7 +241,11 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal",
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_aline_gabriela_alves",
@@ -274,7 +291,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "27/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_aline_lopes",
@@ -323,7 +343,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_aline_moyses",
@@ -372,7 +395,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_aline_portugal",
@@ -421,7 +447,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_aline_regina_santana",
@@ -475,7 +504,11 @@
     ],
     "status": "inativo",
     "createdAt": "11/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Mapa de Reconexão"
+    ]
   },
   {
     "id": "crm_aline_rodrigues",
@@ -524,7 +557,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_aline_saito",
@@ -573,7 +609,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_aline_sousa",
@@ -622,7 +661,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_amanda_jeronymo",
@@ -671,7 +713,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_amanda_silva",
@@ -720,7 +765,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_ana_carolina",
@@ -772,7 +820,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_ana_carolina_barreto",
@@ -821,7 +872,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "27/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_ana_carolina_cesar",
@@ -870,7 +924,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_ana_claudia",
@@ -919,7 +976,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_ana_deolinda_cruz_monteiro",
@@ -970,7 +1030,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "30/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_ana_lucia_da_silva",
@@ -1019,7 +1083,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_ana_paula_da_cruz",
@@ -1068,7 +1135,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_ana_paula_santana",
@@ -1127,7 +1197,12 @@
     ],
     "status": "ativo",
     "createdAt": "11/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Mapa de Reconexão"
+    ]
   },
   {
     "id": "crm_anderson_camargo",
@@ -1176,7 +1251,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_andrea_ribeiro",
@@ -1225,7 +1303,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_argemira_teixeira_tofoli",
@@ -1273,7 +1354,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "30/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_ariadine_tomachevski_pimentel",
@@ -1322,7 +1407,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_arlete_arrais",
@@ -1371,7 +1459,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_barbara_casemiro",
@@ -1420,7 +1511,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_barbara_da_silveira_marchi",
@@ -1466,7 +1560,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "27/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_barbara_kimura",
@@ -1515,7 +1612,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_barbara_marchi",
@@ -1564,7 +1664,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_barbara_martins_de_aquino",
@@ -1613,7 +1716,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_barbara_santos_pires_da_silva",
@@ -1662,7 +1768,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_beatriz_ribeiro_da_silva",
@@ -1713,7 +1822,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "31/05/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_beatriz_yoshida",
@@ -1762,7 +1875,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_branca_solange_correa",
@@ -1811,7 +1927,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_brenda_fontes",
@@ -1858,7 +1977,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "29/05/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_bruna_bonifacio",
@@ -1907,7 +2029,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_bruno_ferreira_de_sousa",
@@ -1956,7 +2081,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_caio_mazzo",
@@ -2005,7 +2133,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_caio_teixeira_paiva",
@@ -2056,7 +2187,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2025/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_camila_gabriela_ap_da_silva",
@@ -2105,7 +2240,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_camila_rodrigues",
@@ -2154,7 +2292,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_camilla_bianchi",
@@ -2205,7 +2346,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "17/04/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_camilla_dos_santos",
@@ -2254,7 +2399,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_camilla_lira_duarte",
@@ -2298,7 +2446,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_carla_gabriela_costa_da_silva",
@@ -2354,7 +2505,12 @@
     ],
     "status": "ativo",
     "createdAt": "27/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Barras de Access"
+    ]
   },
   {
     "id": "crm_carla_garcia",
@@ -2413,7 +2569,12 @@
     ],
     "status": "ativo",
     "createdAt": "14/04/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_carla_venancio",
@@ -2464,7 +2625,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "11/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_carol_guizardi",
@@ -2516,7 +2681,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal e Trânsitos"
+    ]
   },
   {
     "id": "crm_carolina_bohn_figueiredo_zimbaro",
@@ -2565,7 +2733,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "05/05/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_carolina_genovese_gomes",
@@ -2624,7 +2795,12 @@
     ],
     "status": "ativo",
     "createdAt": "18/02/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Revolução Solar 25/26"
+    ]
   },
   {
     "id": "crm_carolina_nunes",
@@ -2673,7 +2849,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_carolina_polido",
@@ -2722,7 +2901,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_carolina_poloni",
@@ -2771,7 +2953,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_caroline_lima",
@@ -2822,7 +3007,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "09/05/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_catia_teixeira",
@@ -2871,7 +3060,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_cecilia_andrade",
@@ -2920,7 +3112,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_cintia_da_silva",
@@ -2970,7 +3165,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "06/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_cintia_viana_barbosa",
@@ -3019,7 +3217,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_clarissa_ribeiro_barbosa",
@@ -3068,7 +3269,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_claudia_fernanda_pinheiro",
@@ -3119,7 +3323,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "30/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_claudia_galante_dias",
@@ -3163,7 +3371,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "18/11/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_cristhiane_pereira_de_oliveira_tozo",
@@ -3209,7 +3420,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "28/05/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_daiene_lourenco",
@@ -3258,7 +3472,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_damiesca_castro",
@@ -3307,7 +3524,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_daniela_tacache_aguiar_da_costa",
@@ -3358,7 +3578,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "31/05/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_daniela_castro_dos_santos",
@@ -3415,7 +3639,11 @@
     ],
     "status": "ativo",
     "createdAt": "16/11/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal",
+      "Revolução Solar 24/25"
+    ]
   },
   {
     "id": "crm_daniela_cruz",
@@ -3464,7 +3692,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_daniela_curioni",
@@ -3513,7 +3744,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_daniela_macedo_do_carmo",
@@ -3562,7 +3796,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_daniele_pereira_dos_santos_bezerra",
@@ -3611,7 +3848,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "07/09/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_daniella_da_silva_sabino",
@@ -3660,7 +3900,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_danielle_cunha_da_silva",
@@ -3718,7 +3961,12 @@
     ],
     "status": "inativo",
     "createdAt": "14/01/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_dayanne_ferreira",
@@ -3767,7 +4015,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_debora_koga",
@@ -3824,7 +4075,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 25/26"
+    ]
   },
   {
     "id": "crm_debora_montuan",
@@ -3875,7 +4129,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "02/12/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_debora_muller",
@@ -3924,7 +4182,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_debora_veneroso",
@@ -3973,7 +4234,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_debora_vieira",
@@ -4022,7 +4286,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_deborah_silva",
@@ -4071,7 +4338,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_denis_lourenco_da_cruz",
@@ -4120,7 +4390,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_denise_sales_mourao",
@@ -4171,7 +4444,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "11/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_dnairan_neves_medeiros",
@@ -4220,7 +4497,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_edilene_araujo_da_silva",
@@ -4269,7 +4549,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_eduardo_carvajal",
@@ -4318,7 +4601,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_elaine_teixeira_gomes",
@@ -4367,7 +4653,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_elba_aparecida_silva",
@@ -4416,7 +4705,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_eliana_lima",
@@ -4465,7 +4757,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_eliane_carballo",
@@ -4522,7 +4817,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar"
+    ]
   },
   {
     "id": "crm_elisa",
@@ -4571,7 +4869,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_erica_cruz",
@@ -4620,7 +4921,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_erika",
@@ -4669,7 +4973,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_evaristo_mazzo",
@@ -4728,7 +5035,12 @@
     ],
     "status": "ativo",
     "createdAt": "17/10/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_evelyn_reis",
@@ -4777,7 +5089,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fabia_cabral",
@@ -4829,7 +5144,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal + Revolução"
+    ]
   },
   {
     "id": "crm_fabia_cunha",
@@ -4878,7 +5196,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fabiana_bonfim",
@@ -4929,7 +5250,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2025/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_fabiane_chapani",
@@ -4978,7 +5303,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fabricia_nascimento",
@@ -5022,7 +5350,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "13/05/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_felipe_lamorea",
@@ -5071,7 +5402,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_felipe_martins_clemente",
@@ -5120,7 +5454,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fernanda_caroline_martin_de_lima",
@@ -5169,7 +5506,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fernanda_gianvechio_giachini",
@@ -5218,7 +5558,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fernanda_malavazi",
@@ -5275,7 +5618,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_fernanda_marquette_kern",
@@ -5324,7 +5670,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fernanda_ribeiro_de_araujo_oliveira",
@@ -5373,7 +5722,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fernanda_rollo_lisboa",
@@ -5422,7 +5774,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fernanda_roque",
@@ -5471,7 +5826,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fernanda_venancio",
@@ -5530,7 +5888,12 @@
     ],
     "status": "ativo",
     "createdAt": "27/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_fernando_jose_zanon_da_costa",
@@ -5579,7 +5942,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_flavia_cerezer",
@@ -5638,7 +6004,12 @@
     ],
     "status": "ativo",
     "createdAt": "11/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Revolução Solar 24/25"
+    ]
   },
   {
     "id": "crm_flavia_okabe",
@@ -5687,7 +6058,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_francielen_barreto",
@@ -5738,7 +6112,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_gabi_brites",
@@ -5787,7 +6165,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_gabi_castro",
@@ -5836,7 +6217,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_gabriela_marson",
@@ -5885,7 +6269,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_gabriela_muniz_cardoso",
@@ -5934,7 +6321,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_gabriela_saab",
@@ -5985,7 +6375,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "05/05/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_gabrielle_draghi",
@@ -6034,7 +6428,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "27/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_giovana_bento",
@@ -6083,7 +6480,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_giovanna_paiosin",
@@ -6142,7 +6542,12 @@
     ],
     "status": "ativo",
     "createdAt": "27/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Planejamento Mensal Astral"
+    ]
   },
   {
     "id": "crm_giovanni_conturbia",
@@ -6191,7 +6596,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_gislaine",
@@ -6240,7 +6648,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_glauce_yumi_correa_barderi",
@@ -6289,7 +6700,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_glaucy_lima_fraga",
@@ -6340,7 +6754,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "15/06/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_graciela_almeida",
@@ -6389,7 +6807,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_graciela_benedetti",
@@ -6435,7 +6856,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "07/09/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_grazi_porcelli",
@@ -6484,7 +6908,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_graziela_beloti",
@@ -6533,7 +6960,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_graziele_arabura",
@@ -6582,7 +7012,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_guilherme_oliveira",
@@ -6631,7 +7064,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_gustavo_rodrigues",
@@ -6680,7 +7116,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_helia_pereira",
@@ -6729,7 +7168,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_hellen_belido",
@@ -6778,7 +7220,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_heloisa_gotoda",
@@ -6829,7 +7274,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "06/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_iara_galante",
@@ -6878,7 +7327,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_iasmin_souza",
@@ -6927,7 +7379,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_indiara_rosselli_lima",
@@ -6978,7 +7433,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "12/01/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_ione_miller_correa_godoi",
@@ -7027,7 +7486,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_isa_meleiro",
@@ -7076,7 +7538,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_isabella_fumagalli",
@@ -7125,7 +7590,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_isabella_silva_soares",
@@ -7176,7 +7644,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_ivan_charbel_bumlai_chodraui",
@@ -7225,7 +7697,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_iza",
@@ -7274,7 +7749,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_jackeline_fernandes_monte_santo",
@@ -7323,7 +7801,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_jackeline_moraes",
@@ -7375,7 +7856,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_jacqueline_goncalves",
@@ -7424,7 +7908,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_jader_fernandes",
@@ -7473,7 +7960,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_janaina_camargo_martins_de_oliveira",
@@ -7524,7 +8014,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "01/12/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_janaina_solange_silva_valenca",
@@ -7575,7 +8069,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_janaina_teixeira_da_silva",
@@ -7632,7 +8130,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa de Reconexão"
+    ]
   },
   {
     "id": "crm_jessiane_santos",
@@ -7678,7 +8179,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "27/05/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_jessica_antoniasse",
@@ -7727,7 +8231,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_jessica_clementino_da_costa",
@@ -7781,7 +8288,11 @@
     ],
     "status": "ativo",
     "createdAt": "29/09/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal",
+      "Mapa de Reconexão / Barras"
+    ]
   },
   {
     "id": "crm_jessica_leite_alves",
@@ -7832,7 +8343,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_jessica_rosales",
@@ -7881,7 +8396,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_jhaniffer_oliveira_lopes",
@@ -7927,7 +8445,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "09/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_joana",
@@ -7976,7 +8497,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_joao_leme",
@@ -8025,7 +8549,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_jocilene",
@@ -8074,7 +8601,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_jordania_regis_brito",
@@ -8118,7 +8648,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "06/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_joselany_silva_carvalho_baroni",
@@ -8167,7 +8700,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_joselma_silva",
@@ -8218,7 +8754,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_jozi",
@@ -8267,7 +8807,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_julia_morales",
@@ -8313,7 +8856,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "27/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_juliana",
@@ -8362,7 +8908,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_juliana_caliope_macedo",
@@ -8413,7 +8962,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_juliana_diniz_machado_rocha",
@@ -8462,7 +9015,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_juliana_pinheiro_dos_santos",
@@ -8511,7 +9067,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_juliana_santos_da_silva",
@@ -8560,7 +9119,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_juliana_soares_dos_santos",
@@ -8609,7 +9171,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_kamilla_de_rosa_rodrigues",
@@ -8658,7 +9223,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_karina_brandassi",
@@ -8704,7 +9272,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "06/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_karina_fonseca",
@@ -8752,7 +9323,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_karine_gomes_alves",
@@ -8801,7 +9375,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_keila_cristina_de_jesus_tavares",
@@ -8852,7 +9429,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "30/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_kelly_martins",
@@ -8904,7 +9485,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal e Anual"
+    ]
   },
   {
     "id": "crm_kelly_miliorini",
@@ -8956,7 +9540,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar"
+    ]
   },
   {
     "id": "crm_lais_vissotto_reis",
@@ -9006,7 +9593,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "07/09/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_larissa_dal_jovem",
@@ -9065,7 +9655,12 @@
     ],
     "status": "ativo",
     "createdAt": "30/10/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Mapa de Reconexão"
+    ]
   },
   {
     "id": "crm_leandro_francisco_de_oliveira",
@@ -9114,7 +9709,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_leonardo_sampaio_cusin",
@@ -9166,7 +9764,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_leticia_felisardo",
@@ -9215,7 +9816,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_leticia_silva",
@@ -9264,7 +9868,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_liandra",
@@ -9313,7 +9920,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_liandra_monteiro",
@@ -9362,7 +9972,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_ligia_kashi",
@@ -9411,7 +10024,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_lisandra_sabino",
@@ -9460,7 +10076,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_livia",
@@ -9509,7 +10128,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_livia_couto",
@@ -9558,7 +10180,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_luana_bispo",
@@ -9607,7 +10232,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_luana_duarte",
@@ -9656,7 +10284,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_luana_sanches",
@@ -9705,7 +10336,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_luciara_rech_peil",
@@ -9754,7 +10388,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_lucilene_vieira_dos_santos",
@@ -9803,7 +10440,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_lucyana_falcon",
@@ -9852,7 +10492,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_luiz_eduardo",
@@ -9901,7 +10544,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_magdala_silva_de_magalhaes",
@@ -9950,7 +10596,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_maiara_cestarolli_seleguim",
@@ -10009,7 +10658,12 @@
     ],
     "status": "ativo",
     "createdAt": "01/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Planejamento Astral Mensal"
+    ]
   },
   {
     "id": "crm_mainy",
@@ -10058,7 +10712,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_maisa_d_angelo",
@@ -10115,7 +10772,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 25/26"
+    ]
   },
   {
     "id": "crm_maisa_ribeiro_de_araujo_de_nardi",
@@ -10164,7 +10824,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_maite_marcela_vicentini",
@@ -10210,7 +10873,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "09/04/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_marcela_anacleto_gimenes",
@@ -10259,7 +10925,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_marcelo_gomieiro",
@@ -10308,7 +10977,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_marcia_de_moura",
@@ -10352,7 +11024,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "20/09/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_marcia_facci",
@@ -10403,7 +11078,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "11/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_marcia_volpato",
@@ -10460,7 +11139,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Combo Astral: Natal + Revolução"
+    ]
   },
   {
     "id": "crm_marco_silva",
@@ -10509,7 +11191,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_mari_marinho",
@@ -10566,7 +11251,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Astral / Gravação"
+    ]
   },
   {
     "id": "crm_maria_carneiro",
@@ -10623,7 +11311,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_maria_carolina_baptista_pereira_de_olive",
@@ -10674,7 +11365,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "07/07/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_maria_claudia_de_oliveira",
@@ -10723,7 +11418,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_maria_medeiros_sampaio",
@@ -10772,7 +11470,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_maria_regina",
@@ -10821,7 +11522,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_mariana_botelho_pessoa",
@@ -10870,7 +11574,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_mariana_caricati",
@@ -10919,7 +11626,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_mariana_fiuza",
@@ -10970,7 +11680,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "14/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_mariana_knupp",
@@ -11022,7 +11736,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_mariana_massi",
@@ -11071,7 +11788,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_mariane_moterani",
@@ -11120,7 +11840,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_marilia_othero_de_souza",
@@ -11169,7 +11892,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_marina_guareschi_berigo",
@@ -11218,7 +11944,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_mayara_queiroz",
@@ -11267,7 +11996,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_maysa_de_castro",
@@ -11321,7 +12053,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_meirielly_almeida_faleiro",
@@ -11370,7 +12105,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_melina_mazzitelli_lamorea",
@@ -11419,7 +12157,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "07/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_michele_nieniskis",
@@ -11468,7 +12209,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "07/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_michele_silva",
@@ -11517,7 +12261,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_mirian_da_silva_ferreira",
@@ -11566,7 +12313,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_natalia_coradi",
@@ -11615,7 +12365,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_natalia_cravo",
@@ -11671,7 +12424,12 @@
     ],
     "status": "ativo",
     "createdAt": "10/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Revolução Solar 26/27 / Workshop"
+    ]
   },
   {
     "id": "crm_natalia_goncalves_mastropasqua",
@@ -11720,7 +12478,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_natalia_manfio",
@@ -11769,7 +12530,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_natalia_reigado",
@@ -11818,7 +12582,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_natascha_mazzochi",
@@ -11867,7 +12634,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_nathalia_b_munhoz",
@@ -11919,7 +12689,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_nathalia_mendez_suarez",
@@ -11970,7 +12743,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "24/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_nathalia_santos",
@@ -12019,7 +12796,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "27/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_nathallia_tavares",
@@ -12068,7 +12848,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "13/03/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_nathan_ribeiro_de_araujo_oliveira",
@@ -12117,7 +12900,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_nayara_matta",
@@ -12166,7 +12952,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_nicelia",
@@ -12215,7 +13004,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_nicole_lacerda",
@@ -12264,7 +13056,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_olivia_mari",
@@ -12313,7 +13108,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_pamela_de_oliveira_lima",
@@ -12372,7 +13170,12 @@
     ],
     "status": "ativo",
     "createdAt": "28/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_paola_tomicioli_soares",
@@ -12421,7 +13224,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_patricia_ap_vieira_pinto",
@@ -12470,7 +13276,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_patricia_bernardo",
@@ -12519,7 +13328,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "31/05/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_patricia_narelly_cruz_silva",
@@ -12568,7 +13380,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_patricia_sampaio",
@@ -12612,7 +13427,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_paula_costa_chierighini_de_sousa",
@@ -12663,7 +13481,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "07/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_paulo_paes",
@@ -12712,7 +13534,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_priscila",
@@ -12761,7 +13586,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_priscila_lany_nunes_leite",
@@ -12810,7 +13638,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_priscila_oliveira_marques",
@@ -12859,7 +13690,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_priscila_ribeiro",
@@ -12908,7 +13742,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_quelle_miranda",
@@ -12957,7 +13794,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "06/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_rafael",
@@ -13006,7 +13846,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_rafaela_souza",
@@ -13055,7 +13898,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_rafaella_moretti",
@@ -13104,7 +13950,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_raphael_garanhani",
@@ -13153,7 +14002,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_raquel_de_melo_ribeiro",
@@ -13212,7 +14064,12 @@
     ],
     "status": "ativo",
     "createdAt": "28/02/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Planejamento Astral Mensal"
+    ]
   },
   {
     "id": "crm_renata",
@@ -13261,7 +14118,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_renata_borges",
@@ -13310,7 +14170,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_renata_so_severo",
@@ -13361,7 +14224,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "06/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_renata_tadei",
@@ -13410,7 +14277,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_renata_uliana",
@@ -13456,7 +14326,10 @@
     "servicesHistory": [],
     "status": "inativo",
     "createdAt": "06/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota"
+    ]
   },
   {
     "id": "crm_renata_xavier",
@@ -13505,7 +14378,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_rhaisa_navas",
@@ -13562,7 +14438,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar"
+    ]
   },
   {
     "id": "crm_rianca_araujo",
@@ -13611,7 +14490,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_ricardo_lopes_correia",
@@ -13660,7 +14542,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_risolene_silva",
@@ -13717,7 +14602,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Planejamento Astral / Revolução Solar"
+    ]
   },
   {
     "id": "crm_rita_soares_cardoso",
@@ -13768,7 +14656,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "20/10/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_roberta_frizo",
@@ -13819,7 +14711,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "01/12/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_roberto_junior",
@@ -13868,7 +14764,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_robson_simoes",
@@ -13917,7 +14816,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_rodrigo_de_araujo_roberto",
@@ -13966,7 +14868,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_rosangela_fernandes_dos_santos",
@@ -14015,7 +14920,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_rute_cestarolli",
@@ -14064,7 +14972,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_sabrina_albertini",
@@ -14113,7 +15024,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_sabrina_saori_akiba",
@@ -14162,7 +15076,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_samylla_taveres",
@@ -14219,7 +15136,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_sandra_lira",
@@ -14268,7 +15188,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_sandra_vomero",
@@ -14317,7 +15240,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_sergio_alves_miranda",
@@ -14366,7 +15292,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_shiley_lavigne",
@@ -14417,7 +15346,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "09/06/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_silvia_prada",
@@ -14466,7 +15399,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_solange_antonio",
@@ -14515,7 +15451,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_soraia_de_oliveira",
@@ -14564,7 +15503,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_stella_fumagalli",
@@ -14621,7 +15563,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Barras de Access"
+    ]
   },
   {
     "id": "crm_stephanie_chiri",
@@ -14672,7 +15617,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "30/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_stephanie_de_paula",
@@ -14720,7 +15669,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "01/12/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_sueli_aparecida_borges",
@@ -14771,7 +15724,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "11/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_suzy_agaluvi",
@@ -14823,7 +15780,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 25/26"
+    ]
   },
   {
     "id": "crm_tais_aparecida_reis",
@@ -14874,7 +15834,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "31/05/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_tamires_rodrigues_teixeira",
@@ -14923,7 +15887,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_tania_ribeiro",
@@ -14974,7 +15941,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_tassiane_aline_diniz",
@@ -15023,7 +15994,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_tayla_borges_soares",
@@ -15080,7 +16054,11 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal",
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_tereza_caeiro",
@@ -15132,7 +16110,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Direcionamento Astral 26/27"
+    ]
   },
   {
     "id": "crm_thais_biosca",
@@ -15184,7 +16165,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_thais_cassia",
@@ -15233,7 +16217,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_thaise_alves",
@@ -15282,7 +16269,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_thalita_grassi_barbieri",
@@ -15331,7 +16321,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_thalita_teixeira_de_oliveira_lima",
@@ -15380,7 +16373,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_thalita_yumi_teixeira",
@@ -15429,7 +16425,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_thatyane_lima_de_almeida",
@@ -15478,7 +16477,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_thayame",
@@ -15527,7 +16529,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_thaysa_freitas",
@@ -15576,7 +16581,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_thiago_anjos",
@@ -15625,7 +16633,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_thiago_tofoli",
@@ -15684,7 +16695,12 @@
     ],
     "status": "ativo",
     "createdAt": "15/04/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal",
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_ursula_carvalho",
@@ -15733,7 +16749,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_vanessa_figueiredo",
@@ -15784,7 +16803,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "06/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_vanessa_gomes",
@@ -15833,7 +16856,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_vanessa_moraes_nascimento",
@@ -15885,7 +16911,10 @@
     ],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_vania_bueno_magalhaes",
@@ -15949,7 +16978,12 @@
     ],
     "status": "ativo",
     "createdAt": "06/03/2025",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal",
+      "Mapa de Reconexão / Revolução Solar",
+      "Revolução Solar 26/27"
+    ]
   },
   {
     "id": "crm_vanice_girardi_rivelli",
@@ -16000,7 +17034,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "10/11/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_vitoria_cravo",
@@ -16049,7 +17087,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_viviane_de_arantes_vales",
@@ -16098,7 +17139,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "27/05/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_yasmim_andrade_marques_pelegrino",
@@ -16147,7 +17191,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Natal"
+    ]
   },
   {
     "id": "crm_fabiana_estessi_bento_passari",
@@ -16198,7 +17245,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2025/2026",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Patota",
+      "Bússola Pessoal"
+    ]
   },
   {
     "id": "crm_inf_maria_fernanda_ribeiro_barbosa_martins",
@@ -16249,7 +17300,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Infantil"
+    ]
   },
   {
     "id": "crm_inf_tarsila_ribeiro_barbosa_martins",
@@ -16300,7 +17354,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Infantil"
+    ]
   },
   {
     "id": "crm_inf_aurora_coelho",
@@ -16351,7 +17408,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Infantil"
+    ]
   },
   {
     "id": "crm_inf_benjamin",
@@ -16402,7 +17462,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Infantil"
+    ]
   },
   {
     "id": "crm_inf_felipe_iwata",
@@ -16453,7 +17516,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Infantil"
+    ]
   },
   {
     "id": "crm_inf_henrique_arabura",
@@ -16504,7 +17570,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Infantil"
+    ]
   },
   {
     "id": "crm_inf_miguel_santos",
@@ -16555,7 +17624,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Infantil"
+    ]
   },
   {
     "id": "crm_inf_pietra_rodrigues_de_oliveira",
@@ -16606,7 +17678,11 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Bússola Pessoal",
+      "Mapa Infantil"
+    ]
   },
   {
     "id": "crm_inf_tomas_vandromel_rodrigues",
@@ -16657,7 +17733,10 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Infantil"
+    ]
   },
   {
     "id": "crm_inf_yohanna_clara_zanata_brigato",
@@ -16708,6 +17787,9 @@
     "servicesHistory": [],
     "status": "ativo",
     "createdAt": "2026-12-08T03:30:53.865Z",
-    "updatedAt": "2026-12-08T03:30:53.865Z"
+    "updatedAt": "2026-12-08T03:30:53.865Z",
+    "originTags": [
+      "Mapa Infantil"
+    ]
   }
 ]
