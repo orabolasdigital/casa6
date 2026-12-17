@@ -273,12 +273,24 @@ export function buildProfissionalCruzamentoV3(
     concentracoes.push(`Distribuição equilibrada entre elementos, com eixo central em ${safeSol} (Sol) e ${safeMc} (Meio do Céu)`);
   }
 
-  // B7 & B7.5: Cruzamento Questionário x Mapa (Talentos sustentados pelo mapa vs. desenvolvidos)
-  const q1 = String(briefing?.answers?.q1 || 'clarear o próximo passo da carreira com mais segurança');
-  const q5 = resolveAnswerLabels('profissional', 'q5', briefing?.answers?.q5) || 'momento de ajuste e expansão';
-  const q7 = resolveAnswerLabels('profissional', 'q7', briefing?.answers?.q7) || 'autonomia e clareza de metas';
-  const q8 = resolveAnswerLabels('profissional', 'q8', briefing?.answers?.q8) || 'sobrecarga e falta de clareza';
-  const q11Raw = String(briefing?.answers?.q11 || '').trim();
+  // B7 & B7.5: Cruzamento Questionário v3 x Mapa (Talentos marcados Q8 sustentados pelo mapa vs. desenvolvidos)
+  const q1 =
+    resolveAnswerLabels('profissional', 'q1', briefing?.answers?.q1) ||
+    String(briefing?.answers?.q1 || 'clarear o próximo passo da carreira com mais segurança');
+  const q5 =
+    resolveAnswerLabels('profissional', 'q4', briefing?.answers?.q4) ||
+    resolveAnswerLabels('profissional', 'q5', briefing?.answers?.q5) ||
+    'momento de ajuste e expansão';
+  const q7 =
+    resolveAnswerLabels('profissional', 'q6', briefing?.answers?.q6) ||
+    resolveAnswerLabels('profissional', 'q7', briefing?.answers?.q7) ||
+    'autonomia e clareza de metas';
+  const q8 =
+    resolveAnswerLabels('profissional', 'q5', briefing?.answers?.q5) ||
+    resolveAnswerLabels('profissional', 'q8', briefing?.answers?.q8) ||
+    'sobrecarga e falta de clareza';
+  const q8TalentsResolved = resolveAnswerLabels('profissional', 'q8', briefing?.answers?.q8);
+  const q11Raw = q8TalentsResolved || String(briefing?.answers?.q11 || '').trim();
   const talentPieces = q11Raw
     ? q11Raw
         .split(/[,;\n]+/)

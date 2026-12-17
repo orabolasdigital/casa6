@@ -128,10 +128,10 @@ export const BUSSOLA_GUIDELINES: Record<BussolaLineType, BussolaGuidelineSpec> =
     tipo: 'profissional',
     nomeOficial: 'Bússola Profissional',
     subtitulo: 'Mapeamento Astral de Carreira & Propósito',
-    versaoFicha: 'Ficha Técnica v2 + Briefing v2 (V1 a V8, B1 a B10)',
-    formatoEntrega: 'Dossiê A4 Retrato (11 páginas) + Onepage Mobile (9 blocos)',
+    versaoFicha: 'Ficha Técnica v3 + Questionário de Briefing v3 (B1 a B11)',
+    formatoEntrega: 'Dossiê A4 Retrato (11 páginas) + Onepage Mobile (130 mm)',
     paginas: '11 páginas A4 retrato + Resumo Onepage Mobile (130 mm)',
-    tempoQuiz: '10 a 15 minutos',
+    tempoQuiz: 'cerca de 5 minutos',
     paleta: [
       { nome: 'Azul Marinho', hex: '#0E1329' },
       { nome: 'Ouro', hex: '#CBA24B' },
@@ -277,61 +277,102 @@ export const AMOROSA_QUESTIONS: BussolaBriefingQuestion[] = [
 export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
   {
     id: 'q1',
-    section: 'Seção 2 · A sua grande pergunta',
-    sectionSubtitle: 'Começamos por aqui porque tudo no relatório vai convergir para esta resposta.',
-    label: 'Q1. Qual pergunta ou decisão você mais gostaria de clarear com a sua Bússola?',
-    helper: 'Obrigatória (escreva pelo menos 10 palavras).',
-    placeholder: 'Ex.: Devo sair da minha área atual? É hora de empreender ou buscar liderança? Por que não consigo cobrar o que acho justo?',
-    type: 'textarea',
-    required: true,
-    minWords: 10
-  },
-  {
-    id: 'q2',
-    section: 'Seção 2 · A sua grande pergunta',
-    label: 'Q2. Se você está entre caminhos, quais são eles?',
-    helper: 'Opcional. Liste as opções que está considerando.',
-    placeholder: 'Ex.: 1) continuar na empresa atual e pedir mudança de área; 2) migrar para outro setor; 3) abrir consultoria própria.',
-    type: 'textarea',
-    required: false
-  },
-  {
-    id: 'q3',
-    section: 'Seção 3 · A sua trajetória e o seu momento',
-    sectionSubtitle: 'Isso vira a base das seções sobre a sua bagagem, a sua carreira e o seu momento atual.',
-    label: 'Q3. Qual é a sua formação e quais foram as experiências profissionais mais marcantes até aqui?',
-    helper: 'Obrigatória (tente escrever pelo menos 3 frases / 25 palavras).',
-    placeholder: 'Conte sua formação, áreas em que já atuou e o que mais gostou de construir até hoje.',
-    type: 'textarea',
-    required: true,
-    minWords: 15
-  },
-  {
-    id: 'q4_cargo',
-    section: 'Seção 3 · A sua trajetória e o seu momento',
-    label: 'Q4. O que você faz hoje? (Cargo ou função e setor)',
-    placeholder: 'Ex.: Gerente de produto, setor financeiro.',
-    type: 'text',
-    required: true
-  },
-  {
-    id: 'q4_vinculo',
-    section: 'Seção 3 · A sua trajetória e o seu momento',
-    label: 'Q4b. E como você trabalha hoje?',
+    section: 'A sua grande questão',
+    sectionSubtitle: 'São 13 perguntas de marcar e, no final, um espaço opcional para você contar o seu momento com as suas palavras. Leva cerca de 5 minutos.',
+    label: 'Q1. Qual é a grande questão que você quer clarear com a sua Bússola?',
+    helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
     options: [
-      { value: 'clt', label: 'CLT' },
-      { value: 'pj_autonoma', label: 'PJ, autônoma(o) ou freelancer' },
-      { value: 'empreendendo', label: 'Empreendendo no meu próprio negócio' },
-      { value: 'sem_trabalho', label: 'Sem trabalho no momento' },
-      { value: 'outro', label: 'Outro formato' }
+      { value: 'mudar_de_area', label: 'Mudar de área ou continuar onde estou' },
+      { value: 'empreender_ou_empresa', label: 'Empreender ou seguir trabalhando para uma empresa' },
+      { value: 'lideranca_ou_especialista', label: 'Assumir uma posição de liderança ou crescer como especialista' },
+      { value: 'descobrir_caminho', label: 'Descobrir qual caminho profissional faz sentido para mim' },
+      { value: 'momento_mudanca', label: 'Entender se agora é o momento certo para uma mudança' },
+      { value: 'valorizacao_cobrar', label: 'Ter o meu trabalho mais valorizado e cobrar o que é justo' },
+      { value: 'sair_sobrecarga_rotina', label: 'Sair da sobrecarga e ter uma rotina que eu consiga sustentar' }
     ]
   },
   {
-    id: 'q5',
-    section: 'Seção 3 · A sua trajetória e o seu momento',
-    label: 'Q5. Como você descreve a sua fase profissional hoje?',
+    id: 'q2_formacao',
+    section: 'A sua trajetória e o seu momento',
+    label: 'Q2. A sua trajetória — Área da sua formação principal:',
+    helper: 'Obrigatória, marque uma.',
+    type: 'single',
+    required: true,
+    options: [
+      { value: 'saude', label: 'Saúde' },
+      { value: 'exatas_engenharia', label: 'Exatas e engenharia' },
+      { value: 'tecnologia', label: 'Tecnologia' },
+      { value: 'adm_economia_financas', label: 'Administração, economia e finanças' },
+      { value: 'direito', label: 'Direito' },
+      { value: 'comunicacao_mkt_design', label: 'Comunicação, marketing e design' },
+      { value: 'educacao', label: 'Educação' },
+      { value: 'psicologia', label: 'Psicologia' },
+      { value: 'humanas_sociais', label: 'Humanas e ciências sociais' },
+      { value: 'artes', label: 'Artes' },
+      { value: 'curso_tecnico', label: 'Curso técnico' },
+      { value: 'sem_superior', label: 'Não tenho formação superior' },
+      { value: 'outra', label: 'Outra' }
+    ]
+  },
+  {
+    id: 'q2_tempo',
+    section: 'A sua trajetória e o seu momento',
+    label: 'Q2. A sua trajetória — Tempo de carreira:',
+    helper: 'Obrigatória, marque uma.',
+    type: 'single',
+    required: true,
+    options: [
+      { value: 'menos_3_anos', label: 'Menos de 3 anos' },
+      { value: '3_a_10_anos', label: 'De 3 a 10 anos' },
+      { value: '10_a_20_anos', label: 'De 10 a 20 anos' },
+      { value: 'mais_20_anos', label: 'Mais de 20 anos' }
+    ]
+  },
+  {
+    id: 'q3_setor',
+    section: 'A sua trajetória e o seu momento',
+    label: 'Q3. O que você faz hoje — Setor em que você atua:',
+    helper: 'Obrigatória, marque uma.',
+    type: 'single',
+    required: true,
+    options: [
+      { value: 'saude', label: 'Saúde' },
+      { value: 'tecnologia', label: 'Tecnologia' },
+      { value: 'financeiro', label: 'Financeiro' },
+      { value: 'industria', label: 'Indústria' },
+      { value: 'varejo_comercio', label: 'Varejo e comércio' },
+      { value: 'educacao', label: 'Educação' },
+      { value: 'servicos_consultoria', label: 'Serviços e consultoria' },
+      { value: 'comunicacao_mkt', label: 'Comunicação e marketing' },
+      { value: 'setor_publico', label: 'Setor público' },
+      { value: 'terceiro_setor', label: 'Terceiro setor' },
+      { value: 'outro', label: 'Outro' },
+      { value: 'sem_trabalho', label: 'Não estou trabalhando no momento' }
+    ]
+  },
+  {
+    id: 'q3_posicao',
+    section: 'A sua trajetória e o seu momento',
+    label: 'Q3. O que você faz hoje — A sua posição hoje:',
+    helper: 'Obrigatória, marque uma.',
+    type: 'single',
+    required: true,
+    options: [
+      { value: 'inicio_estagio', label: 'Início de carreira ou estágio' },
+      { value: 'analista_especialista', label: 'Analista ou especialista' },
+      { value: 'coordenacao_gerencia', label: 'Coordenação ou gerência' },
+      { value: 'diretoria_alta_lideranca', label: 'Diretoria ou alta liderança' },
+      { value: 'autonomo_liberal', label: 'Profissional autônomo ou liberal' },
+      { value: 'negocio_proprio', label: 'Tenho o meu próprio negócio' },
+      { value: 'sem_trabalho', label: 'Sem trabalho no momento' }
+    ]
+  },
+  {
+    id: 'q4',
+    section: 'A sua trajetória e o seu momento',
+    label: 'Q4. Como você descreve a sua fase profissional hoje?',
     helper: 'Obrigatória, pode marcar mais de uma.',
     type: 'multi',
     required: true,
@@ -346,21 +387,32 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
     ]
   },
   {
-    id: 'q6',
-    section: 'Seção 3 · A sua trajetória e o seu momento',
-    label: 'Q6. O que mais tem gerado angústia, dúvida ou desgaste no seu trabalho hoje?',
-    helper: 'Obrigatória (pelo menos 15 palavras).',
-    placeholder: 'Ex.: Sinto que minha formação está sendo desperdiçada e tenho medo de recomeçar e perder estabilidade.',
-    type: 'textarea',
+    id: 'q5',
+    section: 'A sua trajetória e o seu momento',
+    label: 'Q5. O que mais tem pesado no seu trabalho hoje?',
+    helper: 'Obrigatória, marque até 3.',
+    type: 'multi',
     required: true,
-    minWords: 10
+    maxSelections: 3,
+    options: [
+      { value: 'potencial_desperdicado', label: 'Sinto que o meu potencial ou a minha formação estão sendo desperdiçados' },
+      { value: 'sem_sentido', label: 'Trabalho muito em algo que não faz sentido para mim' },
+      { value: 'medo_recomecar', label: 'Medo de recomeçar e perder estabilidade' },
+      { value: 'falta_reconhecimento', label: 'Falta de reconhecimento ou de remuneração justa' },
+      { value: 'inseguranca_cobrar', label: 'Insegurança para me posicionar ou cobrar pelo meu trabalho' },
+      { value: 'falta_clareza', label: 'Falta de clareza sobre o que esperam de mim' },
+      { value: 'excesso_operacional', label: 'Excesso de operacional, reuniões ou microgerenciamento' },
+      { value: 'isolamento', label: 'Isolamento ou falta de troca' },
+      { value: 'cansaco_sobrecarga', label: 'Cansaço acumulado e sobrecarga' },
+      { value: 'medo_errar', label: 'Medo de errar ou perfeccionismo' },
+      { value: 'falta_crescimento', label: 'Falta de perspectiva de crescimento' }
+    ]
   },
   {
-    id: 'q7',
-    section: 'Seção 4 · Como você funciona no trabalho',
-    sectionSubtitle: 'Isso vira a base das seções sobre segurança emocional, seu jeito de trabalhar e presença profissional.',
-    label: 'Q7. Em que ambiente e ritmo você rende melhor?',
-    helper: 'Obrigatória, marque até 3 opções.',
+    id: 'q6',
+    section: 'Como você funciona',
+    label: 'Q6. Em que ambiente e ritmo você rende melhor?',
+    helper: 'Obrigatória, marque até 3.',
     type: 'multi',
     required: true,
     maxSelections: 3,
@@ -375,26 +427,10 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
     ]
   },
   {
-    id: 'q8',
-    section: 'Seção 4 · Como você funciona no trabalho',
-    label: 'Q8. O que mais drena a sua energia ou trava a sua entrega hoje?',
-    helper: 'Obrigatória, pode marcar mais de uma.',
-    type: 'multi',
-    required: true,
-    options: [
-      { value: 'falta_clareza', label: 'Falta de clareza sobre o que esperam de mim' },
-      { value: 'operacional_micro', label: 'Excesso de tarefas operacionais ou microgerenciamento' },
-      { value: 'reunioes_interrupcoes', label: 'Reuniões em excesso e interrupções constantes' },
-      { value: 'isolamento', label: 'Sensação de isolamento ou falta de troca' },
-      { value: 'inseguranca_cobrar', label: 'Insegurança na hora de me posicionar ou de cobrar pelo meu trabalho' },
-      { value: 'sobrecarga_cansaco', label: 'Sobrecarga física ou mental, cansaço acumulado' },
-      { value: 'medo_errar', label: 'Medo de errar ou perfeccionismo' }
-    ]
-  },
-  {
-    id: 'q9',
-    section: 'Seção 4 · Como você funciona no trabalho',
-    label: 'Q9. Como é a sua relação com visibilidade e liderança hoje?',
+    id: 'q7',
+    section: 'Como você funciona',
+    label: 'Q7. Como é a sua relação com visibilidade e liderança hoje?',
+    helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
     options: [
@@ -404,29 +440,51 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
     ]
   },
   {
-    id: 'q10',
-    section: 'Seção 4 · Como você funciona no trabalho',
-    label: 'Q10. O que você não quer mais de jeito nenhum no seu trabalho?',
-    helper: 'Opcional.',
-    placeholder: 'Ex.: Bater meta de venda sem sentido, ambiente hostil, passar 3 horas no trânsito.',
-    type: 'text',
-    required: false
-  },
-  {
-    id: 'q11',
-    section: 'Seção 5 · Talentos, dinheiro e futuro',
-    sectionSubtitle: 'Base para as seções sobre seu valor, talentos naturais e caminhos de propósito.',
-    label: 'Q11. O que as pessoas costumam elogiar em você ou pedir a sua ajuda com frequência?',
-    helper: 'Obrigatória (aquilo que você faz com naturalidade).',
-    placeholder: 'Ex.: Todo mundo me chama para destravar conflito entre áreas ou explicar coisas complexas de um jeito simples.',
-    type: 'textarea',
+    id: 'q8',
+    section: 'Como você funciona',
+    label: 'Q8. O que as pessoas costumam elogiar em você ou pedir a sua ajuda?',
+    helper: 'Obrigatória, marque até 3.',
+    type: 'multi',
     required: true,
-    minWords: 8
+    maxSelections: 3,
+    options: [
+      { value: 'resolver_problemas', label: 'Resolver problemas complexos' },
+      { value: 'organizar_processos', label: 'Organizar, planejar e estruturar processos' },
+      { value: 'explicar_simples', label: 'Explicar coisas difíceis de um jeito simples' },
+      { value: 'liderar_motivar', label: 'Liderar e motivar pessoas' },
+      { value: 'criar_inovar', label: 'Criar, inovar e ter ideias novas' },
+      { value: 'analisar_dados', label: 'Analisar dados e detalhes com precisão' },
+      { value: 'ouvir_cuidar', label: 'Ouvir, cuidar e acolher pessoas' },
+      { value: 'negociar_conectar', label: 'Negociar e conectar pessoas e áreas' },
+      { value: 'ensinar_desenvolver', label: 'Ensinar e desenvolver outras pessoas' },
+      { value: 'convencer_vender', label: 'Convencer, vender e defender ideias' }
+    ]
   },
   {
-    id: 'q12',
-    section: 'Seção 5 · Talentos, dinheiro e futuro',
-    label: 'Q12. Como está o seu momento financeiro para os próximos 12 meses?',
+    id: 'q9',
+    section: 'Como você funciona',
+    label: 'Q9. Além do salário, o que dá sentido e orgulho ao seu trabalho?',
+    helper: 'Obrigatória, marque até 2.',
+    type: 'multi',
+    required: true,
+    maxSelections: 2,
+    options: [
+      { value: 'melhorar_vidas', label: 'Ver o meu trabalho melhorando a vida das pessoas' },
+      { value: 'ser_referencia', label: 'Ser referência no que eu faço' },
+      { value: 'construir_algo_meu', label: 'Construir algo meu' },
+      { value: 'liderar_desenvolver', label: 'Liderar e desenvolver pessoas' },
+      { value: 'estabilidade_seguranca', label: 'Ter estabilidade e segurança' },
+      { value: 'liberdade_tempo_lugar', label: 'Ter liberdade de tempo e de lugar' },
+      { value: 'criar_coisas_novas', label: 'Criar coisas novas' },
+      { value: 'reconhecimento_entrega', label: 'Ter reconhecimento pelo que entrego' }
+    ]
+  },
+  {
+    id: 'q10',
+    section: 'Dinheiro, tempo e condições',
+    sectionSubtitle: 'Essas respostas definem o ritmo do seu plano. Nenhum valor aparece no relatório.',
+    label: 'Q10. Como está o seu momento financeiro para os próximos 12 meses?',
+    helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
     options: [
@@ -436,29 +494,26 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
     ]
   },
   {
-    id: 'q12b',
-    section: 'Seção 5 · Talentos, dinheiro e futuro',
-    label: 'Q12b. Qual é a sua principal meta material ou financeira para o próximo ano?',
-    helper: 'Obrigatória. Serve apenas para calibrar o ritmo do plano. Nenhum valor aparece no relatório.',
-    placeholder: 'Ex.: Manter o salário atual mesmo mudando de área, juntar uma reserva de 6 meses.',
-    type: 'text',
-    required: true
-  },
-  {
-    id: 'q13',
-    section: 'Seção 5 · Talentos, dinheiro e futuro',
-    label: 'Q13. Para além do salário, o que faz você sentir orgulho e sentido no que constrói? E onde gostaria de estar daqui a alguns anos?',
-    helper: 'Obrigatória.',
-    placeholder: 'Conte o impacto que te traz sentido e a visão de futuro que deseja construir.',
-    type: 'textarea',
+    id: 'q11',
+    section: 'Dinheiro, tempo e condições',
+    label: 'Q11. Qual é a sua principal meta financeira para o próximo ano?',
+    helper: 'Obrigatória, marque uma.',
+    type: 'single',
     required: true,
-    minWords: 10
+    options: [
+      { value: 'manter_renda', label: 'Manter a minha renda atual, mesmo se mudar de caminho' },
+      { value: 'aumentar_renda', label: 'Aumentar a minha renda' },
+      { value: 'reserva_financeira', label: 'Montar uma reserva financeira' },
+      { value: 'primeira_renda_negocio', label: 'Ter a primeira renda do meu negócio ou da nova área' },
+      { value: 'trabalhar_menos', label: 'Trabalhar menos sem perder renda' },
+      { value: 'sem_meta_agora', label: 'Não tenho uma meta financeira agora' }
+    ]
   },
   {
-    id: 'q14',
-    section: 'Seção 6 · Tempo e últimos detalhes',
-    sectionSubtitle: 'Define o tamanho e o ritmo de cada passo do seu Plano Estratégico em 5 Passos.',
-    label: 'Q14. Quantas horas por semana você consegue dedicar, de verdade, aos passos práticos de ajuste ou transição?',
+    id: 'q12',
+    section: 'Dinheiro, tempo e condições',
+    label: 'Q12. Quantas horas por semana você consegue dedicar, de verdade, aos passos práticos de ajuste ou transição?',
+    helper: 'Obrigatória, marque uma.',
     type: 'single',
     required: true,
     options: [
@@ -469,20 +524,26 @@ export const PROFISSIONAL_QUESTIONS: BussolaBriefingQuestion[] = [
     ]
   },
   {
-    id: 'q15',
-    section: 'Seção 6 · Tempo e últimos detalhes',
-    label: 'Q15. Existe alguma condição prática que o seu plano precisa respeitar?',
-    helper: 'Opcional.',
-    placeholder: 'Ex.: Não posso mudar de cidade, só consigo estudar à noite, preciso de trabalho remoto.',
-    type: 'text',
-    required: false
+    id: 'q13',
+    section: 'Dinheiro, tempo e condições',
+    label: 'Q13. O seu plano precisa respeitar alguma destas condições?',
+    helper: 'Opcional, pode marcar mais de uma.',
+    type: 'multi',
+    required: false,
+    options: [
+      { value: 'remoto_hibrido', label: 'Preciso de trabalho remoto ou híbrido' },
+      { value: 'nao_mudar_cidade', label: 'Não posso mudar de cidade' },
+      { value: 'noite_fins_semana', label: 'Só consigo me dedicar à noite ou nos fins de semana' },
+      { value: 'nao_ficar_sem_renda', label: 'Não posso ficar sem renda em nenhum momento' },
+      { value: 'cuidados_familia', label: 'Tenho cuidados com a família que limitam os meus horários' }
+    ]
   },
   {
-    id: 'q16',
-    section: 'Seção 6 · Tempo e últimos detalhes',
-    label: 'Q16. Tem algo mais que você gostaria que a Bianca soubesse?',
-    helper: 'Opcional.',
-    placeholder: 'Fique à vontade para acrescentar qualquer detalhe importante do seu momento.',
+    id: 'q14',
+    section: 'Para fechar, com as suas palavras',
+    label: 'Q14. Tem algo que a Bianca precisa saber sobre o seu momento?',
+    helper: 'Opcional. Fique à vontade para contar o que você faz, o que está te incomodando ou o que gostaria que mudasse. Esses detalhes deixam a sua Bússola ainda mais próxima da sua vida.',
+    placeholder: 'Conte com as suas palavras qualquer detalhe do seu momento profissional (opcional)...',
     type: 'textarea',
     required: false
   }
