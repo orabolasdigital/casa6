@@ -274,12 +274,12 @@ export function applyNatalOverrides(
     const customInterp = customInterps[p.id];
     if (!ov && !customInterp) return p;
 
-    const nextSign = ov?.sign && ASTRO_SIGNS.includes(ov.sign) ? ov.sign : p.sign;
+    const nextSign = ov?.sign && (ASTRO_SIGNS as readonly string[]).includes(ov.sign) ? ov.sign : p.sign;
     const nextDeg = ov?.signDegree !== undefined ? Math.max(0, Math.min(29, Number(ov.signDegree) || 0)) : p.signDegree;
     const nextMin = ov?.signMinute !== undefined ? Math.max(0, Math.min(59, Number(ov.signMinute) || 0)) : p.signMinute;
     const nextHouse = ov?.house !== undefined ? Math.max(1, Math.min(12, Number(ov.house) || 1)) : p.house;
     const nextRetro = ov?.isRetrograde !== undefined ? Boolean(ov.isRetrograde) : p.isRetrograde;
-    const signIdx = Math.max(0, ASTRO_SIGNS.indexOf(nextSign));
+    const signIdx = Math.max(0, (ASTRO_SIGNS as readonly string[]).indexOf(nextSign));
     const nextLongitude = signIdx * 30 + nextDeg + nextMin / 60;
     const nextElement = (SIGN_ELEMENTS[nextSign] as any) || p.element;
 
@@ -302,10 +302,10 @@ export function applyNatalOverrides(
   const updatedHouses = chartData.houses.map((h) => {
     const ov = customHouses[String(h.houseNumber)];
     if (!ov) return h;
-    const nextSign = ov.sign && ASTRO_SIGNS.includes(ov.sign) ? ov.sign : h.sign;
+    const nextSign = ov.sign && (ASTRO_SIGNS as readonly string[]).includes(ov.sign) ? ov.sign : h.sign;
     const nextDeg = ov.degree !== undefined ? Math.max(0, Math.min(29, Number(ov.degree) || 0)) : h.degree;
     const nextMin = ov.minute !== undefined ? Math.max(0, Math.min(59, Number(ov.minute) || 0)) : h.minute;
-    const signIdx = Math.max(0, ASTRO_SIGNS.indexOf(nextSign));
+    const signIdx = Math.max(0, (ASTRO_SIGNS as readonly string[]).indexOf(nextSign));
     const nextLongitude = signIdx * 30 + nextDeg + nextMin / 60;
     return {
       ...h,

@@ -39,7 +39,8 @@ import {
   Wand2,
   Eye,
   UserPlus,
-  Tag
+  Tag,
+  Save
 } from 'lucide-react';
 import { CRMContactDetail, subscribeCRMContacts } from '../../../services/crmService';
 import {
