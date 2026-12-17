@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { CRMContactDetail, subscribeCRMContacts } from '../../../services/crmService';
 import {
+  ASTRO_SIGNS,
   calculateFullNatalChart,
   NatalChartData,
   PlanetPosition,
@@ -51,10 +52,13 @@ import {
 } from '../../../utils/astroEngine';
 import {
   NatalCheckpointSection,
+  NatalHouseOverride,
   NatalMapAnalysisRecord,
+  NatalPlanetOverride,
+  applyNatalOverrides,
   downloadNatalMapPDF,
   formatBiancaNotesToCheckpoints,
-  renderNatalMapDocumentHTML,
+  generateNatalMapPdfFile,
   saveNatalAnalysisRecord,
   sendNatalMapByEmail,
   sendNatalMapByWhatsApp,
@@ -112,8 +116,13 @@ export const OperationsCalculator: React.FC<{
     initialMode?: 'choose' | 'select';
   } | null>(null);
   const [avulsoModalOpen, setAvulsoModalOpen] = useState<boolean>(false);
+  const [customPlanets, setCustomPlanets] = useState<Record<string, NatalPlanetOverride>>({});
+  const [customHouses, setCustomHouses] = useState<Record<string, NatalHouseOverride>>({});
   const [customInterpretations, setCustomInterpretations] = useState<Record<string, string>>({});
   const [isSavingInterpretation, setIsSavingInterpretation] = useState<boolean>(false);
+  const [isSavingChartOverrides, setIsSavingChartOverrides] = useState<boolean>(false);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string>('');
+  const [isGeneratingPdfPreview, setIsGeneratingPdfPreview] = useState<boolean>(false);
 
   // Assinaturas em tempo real: CRM + Análises de Mapa Natal
   useEffect(() => {
@@ -192,6 +201,8 @@ export const OperationsCalculator: React.FC<{
     if (saved) {
       setRawMeetingNotes(saved.rawMeetingNotes || '');
       setCheckpoints(saved.checkpoints || []);
+      setCustomPlanets(saved.customPlanets || {});
+      setCustomHouses(saved.customHouses || {});
       setCustomInterpretations(saved.customInterpretations || {});
       setClosingMessage(
         saved.closingMessage ||
@@ -200,6 +211,8 @@ export const OperationsCalculator: React.FC<{
     } else {
       setRawMeetingNotes('');
       setCheckpoints([]);
+      setCustomPlanets({});
+      setCustomHouses({});
       setCustomInterpretations({});
       setClosingMessage(
         'Que este mapa seja um guia vivo de lucidez, acolhimento e direção para cada escolha da sua jornada.'
@@ -219,23 +232,47 @@ export const OperationsCalculator: React.FC<{
       clientWhatsapp: currentContact.whatsapp || '',
       rawMeetingNotes,
       checkpoints,
+      customPlanets,
+      customHouses,
       customInterpretations,
       closingMessage,
       sentEmailAt: saved?.sentEmailAt,
       sentWhatsappAt: saved?.sentWhatsappAt,
       updatedAt: saved?.updatedAt || new Date().toISOString()
     };
-  }, [currentContact, analysesMap, rawMeetingNotes, checkpoints, customInterpretations, closingMessage]);
+  }, [currentContact, analysesMap, rawMeetingNotes, checkpoints, customPlanets, customHouses, customInterpretations, closingMessage]);
 
-  // Prévia HTML do Documento Completo na Etapa 3 (Mapa para Envio)
-  const deliveryPreviewHtml = useMemo(() => {
-    if (!chartData) return '';
-    return renderNatalMapDocumentHTML({
-      chartData,
-      analysis: activeAnalysisRecord,
-      forEmail: false
-    });
+  // Mapa Natal efetivo com todas as edições da Bianca aplicadas (Planetas, 12 Casas e Interpretações)
+  const effectiveChartData = useMemo<NatalChartData | null>(() => {
+    if (!chartData) return null;
+    return applyNatalOverrides(chartData, activeAnalysisRecord);
   }, [chartData, activeAnalysisRecord]);
+
+  // Prévia Oficial da Etapa 3: gera o PRÓPRIO ARQUIVO PDF OFICIAL (100% idêntico ao Download, WhatsApp, E-mail e Área de Membros!)
+  useEffect(() => {
+    if (natalStep !== 'mapa_envio' || !effectiveChartData) return;
+    let cancelled = false;
+    let createdUrl = '';
+    setIsGeneratingPdfPreview(true);
+    generateNatalMapPdfFile(effectiveChartData, activeAnalysisRecord)
+      .then((res) => {
+        if (cancelled) return;
+        createdUrl = URL.createObjectURL(res.blob);
+        setPdfPreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return createdUrl;
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setPdfPreviewUrl('');
+      })
+      .finally(() => {
+        if (!cancelled) setIsGeneratingPdfPreview(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [natalStep, effectiveChartData, activeAnalysisRecord]);
 
   const handleSelectContact = (id: string) => {
     setSelectedContactId(id);
@@ -969,99 +1006,298 @@ export const OperationsCalculator: React.FC<{
                     </div>
                   )}
 
-                  {/* Vista 2: Planetas & Casas */}
-                  {natalTechTab === 'planetas' && (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                      <div className="lg:col-span-8 bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
-                        <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8] flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <Layers className="h-4 w-4 text-[#D99426]" />
-                            <h3 className="font-heading font-bold text-sm text-[#22205A]">
-                              Posições Planetárias &amp; Corpos Celestes
-                            </h3>
-                          </div>
-                          <span className="text-xs text-[#68638C]">Placidus &bull; {chartData.planets.length} corpos</span>
-                        </div>
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-left text-xs text-[#554F70]">
-                            <thead className="bg-[#FAF8F5] border-b border-[#EAE5DC] text-[#22205A] font-bold uppercase text-[10px]">
-                              <tr>
-                                <th className="py-3 px-3">Planeta</th>
-                                <th className="py-3 px-3">Signo</th>
-                                <th className="py-3 px-3">Grau</th>
-                                <th className="py-3 px-3 text-center">Casa</th>
-                                <th className="py-3 px-3">Elemento</th>
-                                <th className="py-3 px-3">Movimento</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#EAE5DC]">
-                              {chartData.planets.map((planet) => (
-                                <tr
-                                  key={planet.id}
-                                  onClick={() => setSelectedPlanetDetail(planet)}
-                                  className={`hover:bg-[#FAF8F5] cursor-pointer ${
-                                    selectedPlanetDetail?.id === planet.id ? 'bg-[#F5F2EB]' : ''
-                                  }`}
-                                >
-                                  <td className="py-2.5 px-3 font-bold text-[#22205A] flex items-center gap-2">
-                                    <span className="w-6 h-6 rounded-lg bg-[#22205A] text-[#F0B55E] flex items-center justify-center text-xs">
-                                      {planet.symbol}
-                                    </span>
-                                    <span>{planet.name}</span>
-                                  </td>
-                                  <td className="py-2.5 px-3 font-semibold text-[#22205A]">
-                                    {SIGN_SYMBOLS[planet.sign]} {planet.sign}
-                                  </td>
-                                  <td className="py-2.5 px-3 font-mono text-[#22205A]">
-                                    {planet.signDegree}°{String(planet.signMinute).padStart(2, '0')}'
-                                  </td>
-                                  <td className="py-2.5 px-3 text-center font-bold text-[#D99426]">Casa {planet.house}</td>
-                                  <td className="py-2.5 px-3">
-                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${ELEMENT_COLORS[planet.element].bg}`}>
-                                      {planet.element}
-                                    </span>
-                                  </td>
-                                  <td className="py-2.5 px-3">
-                                    {planet.isRetrograde ? (
-                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Retrógrado</span>
-                                    ) : (
-                                      <span className="text-[10px] font-semibold text-emerald-700">Direto</span>
-                                    )}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
+                  {/* Vista 2: Planetas & Casas (100% editáveis pela Bianca — salva no Mapa Oficial) */}
+                  {natalTechTab === 'planetas' && effectiveChartData && (() => {
+                    const hasChartOverrides =
+                      Object.keys(customPlanets).length > 0 || Object.keys(customHouses).length > 0;
 
-                      <div className="lg:col-span-4 bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
-                        <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8]">
-                          <h3 className="font-heading font-bold text-sm text-[#22205A]">Cúspides das 12 Casas</h3>
+                    const handleSaveChartOverrides = async () => {
+                      if (!activeAnalysisRecord) return;
+                      setIsSavingChartOverrides(true);
+                      try {
+                        const persisted = await saveNatalAnalysisRecord({
+                          ...activeAnalysisRecord,
+                          customPlanets,
+                          customHouses
+                        });
+                        setAnalysesMap((prev) => ({ ...prev, [persisted.contactId]: persisted }));
+                        setNotification({
+                          type: 'success',
+                          text: 'Alterações de Planetas e 12 Casas salvas! O PDF Oficial (Prévia, E-mail, WhatsApp e Área de Membros) já está atualizado.'
+                        });
+                      } catch {
+                        setNotification({
+                          type: 'error',
+                          text: 'Erro ao salvar edições de Planetas e Casas.'
+                        });
+                      } finally {
+                        setIsSavingChartOverrides(false);
+                      }
+                    };
+
+                    const handleResetChartOverrides = async () => {
+                      setCustomPlanets({});
+                      setCustomHouses({});
+                      if (activeAnalysisRecord) {
+                        const persisted = await saveNatalAnalysisRecord({
+                          ...activeAnalysisRecord,
+                          customPlanets: {},
+                          customHouses: {}
+                        });
+                        setAnalysesMap((prev) => ({ ...prev, [persisted.contactId]: persisted }));
+                      }
+                      setNotification({
+                        type: 'success',
+                        text: 'Cálculo original de Planetas e Casas restaurado.'
+                      });
+                    };
+
+                    return (
+                      <div className="space-y-4">
+                        <div className="bg-[#FAF6EE] border border-[#E2D8C7] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                          <div className="text-xs text-[#22205A]">
+                            <strong>Edição Direta de Planetas &amp; 12 Casas:</strong> ajuste qualquer signo, grau, minuto, casa ou movimento retrógrado e salve para travar no PDF padrão único.
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {hasChartOverrides && (
+                              <button
+                                type="button"
+                                onClick={handleResetChartOverrides}
+                                className="py-2 px-3 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px] cursor-pointer"
+                              >
+                                Restaurar Cálculo Original
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={isSavingChartOverrides}
+                              onClick={handleSaveChartOverrides}
+                              className="py-2 px-4 rounded-xl bg-[#22205A] hover:bg-[#1B1948] text-[#F0B55E] font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+                            >
+                              <Save className="h-3.5 w-3.5" />
+                              <span>{isSavingChartOverrides ? 'Salvando...' : 'Salvar Planetas & Casas'}</span>
+                            </button>
+                          </div>
                         </div>
-                        <table className="w-full text-left text-xs text-[#554F70]">
-                          <tbody className="divide-y divide-[#EAE5DC]">
-                            {chartData.houses.map((house) => (
-                              <tr key={house.houseNumber} className="hover:bg-[#FAF8F5]">
-                                <td className="py-2 px-3 font-bold text-[#22205A]">
-                                  <span className="text-[#D99426] font-serif mr-1.5">{house.roman}</span>
-                                  <span className="text-[10px] text-[#68638C]">
-                                    {house.houseNumber === 1 ? '(ASC)' : house.houseNumber === 10 ? '(MC)' : ''}
-                                  </span>
-                                </td>
-                                <td className="py-2 px-3 font-semibold text-[#22205A]">
-                                  {SIGN_SYMBOLS[house.sign]} {house.sign}
-                                </td>
-                                <td className="py-2 px-3 text-right font-mono text-[11px] text-[#68638C]">
-                                  {house.degree}°{String(house.minute).padStart(2, '0')}'
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                          <div className="lg:col-span-8 bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
+                            <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8] flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <Layers className="h-4 w-4 text-[#D99426]" />
+                                <h3 className="font-heading font-bold text-sm text-[#22205A]">
+                                  Posições Planetárias &amp; Corpos Celestes (Editável)
+                                </h3>
+                              </div>
+                              <span className="text-xs text-[#68638C]">Placidus &bull; {effectiveChartData.planets.length} corpos</span>
+                            </div>
+                            <div className="overflow-x-auto">
+                              <table className="w-full text-left text-xs text-[#554F70]">
+                                <thead className="bg-[#FAF8F5] border-b border-[#EAE5DC] text-[#22205A] font-bold uppercase text-[10px]">
+                                  <tr>
+                                    <th className="py-2.5 px-2.5">Planeta</th>
+                                    <th className="py-2.5 px-2">Signo</th>
+                                    <th className="py-2.5 px-2">Grau / Min</th>
+                                    <th className="py-2.5 px-2 text-center">Casa</th>
+                                    <th className="py-2.5 px-2">Elemento</th>
+                                    <th className="py-2.5 px-2">Movimento</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#EAE5DC]">
+                                  {effectiveChartData.planets.map((planet) => (
+                                    <tr
+                                      key={planet.id}
+                                      onClick={() => setSelectedPlanetDetail(planet)}
+                                      className={`hover:bg-[#FAF8F5] ${
+                                        selectedPlanetDetail?.id === planet.id ? 'bg-[#F5F2EB]' : ''
+                                      }`}
+                                    >
+                                      <td className="py-2 px-2.5 font-bold text-[#22205A] flex items-center gap-1.5 whitespace-nowrap">
+                                        <span className="w-6 h-6 rounded-lg bg-[#22205A] text-[#F0B55E] flex items-center justify-center text-xs shrink-0">
+                                          {planet.symbol}
+                                        </span>
+                                        <span>{planet.name}</span>
+                                      </td>
+                                      <td className="py-2 px-2" onClick={(e) => e.stopPropagation()}>
+                                        <select
+                                          value={planet.sign}
+                                          onChange={(e) =>
+                                            setCustomPlanets((prev) => ({
+                                              ...prev,
+                                              [planet.id]: { ...prev[planet.id], sign: e.target.value }
+                                            }))
+                                          }
+                                          className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2 py-1 text-xs font-semibold text-[#22205A]"
+                                        >
+                                          {ASTRO_SIGNS.map((s) => (
+                                            <option key={s} value={s}>
+                                              {SIGN_SYMBOLS[s]} {s}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </td>
+                                      <td className="py-2 px-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                        <div className="inline-flex items-center gap-1 font-mono">
+                                          <input
+                                            type="number"
+                                            min={0}
+                                            max={29}
+                                            value={planet.signDegree}
+                                            onChange={(e) =>
+                                              setCustomPlanets((prev) => ({
+                                                ...prev,
+                                                [planet.id]: { ...prev[planet.id], signDegree: Number(e.target.value) }
+                                              }))
+                                            }
+                                            className="w-11 bg-[#FAF8F5] border border-[#DCD6CC] rounded-md px-1.5 py-0.5 text-center text-xs text-[#22205A]"
+                                          />
+                                          <span>°</span>
+                                          <input
+                                            type="number"
+                                            min={0}
+                                            max={59}
+                                            value={planet.signMinute}
+                                            onChange={(e) =>
+                                              setCustomPlanets((prev) => ({
+                                                ...prev,
+                                                [planet.id]: { ...prev[planet.id], signMinute: Number(e.target.value) }
+                                              }))
+                                            }
+                                            className="w-11 bg-[#FAF8F5] border border-[#DCD6CC] rounded-md px-1.5 py-0.5 text-center text-xs text-[#22205A]"
+                                          />
+                                          <span>&apos;</span>
+                                        </div>
+                                      </td>
+                                      <td className="py-2 px-2 text-center" onClick={(e) => e.stopPropagation()}>
+                                        <select
+                                          value={planet.house}
+                                          onChange={(e) =>
+                                            setCustomPlanets((prev) => ({
+                                              ...prev,
+                                              [planet.id]: { ...prev[planet.id], house: Number(e.target.value) }
+                                            }))
+                                          }
+                                          className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-2 py-1 text-xs font-bold text-[#D99426]"
+                                        >
+                                          {Array.from({ length: 12 }, (_, idx) => idx + 1).map((hNum) => (
+                                            <option key={hNum} value={hNum}>
+                                              Casa {hNum}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </td>
+                                      <td className="py-2 px-2">
+                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${ELEMENT_COLORS[planet.element].bg}`}>
+                                          {planet.element}
+                                        </span>
+                                      </td>
+                                      <td className="py-2 px-2" onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setCustomPlanets((prev) => ({
+                                              ...prev,
+                                              [planet.id]: { ...prev[planet.id], isRetrograde: !planet.isRetrograde }
+                                            }))
+                                          }
+                                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full cursor-pointer ${
+                                            planet.isRetrograde
+                                              ? 'bg-red-100 text-red-700 border border-red-200'
+                                              : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                          }`}
+                                        >
+                                          {planet.isRetrograde ? 'Retrógrado' : 'Direto'}
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+
+                          <div className="lg:col-span-4 bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
+                            <div className="p-4 bg-[#FAF8F5] border-b border-[#E5E0D8]">
+                              <h3 className="font-heading font-bold text-sm text-[#22205A]">Cúspides das 12 Casas (Editável)</h3>
+                            </div>
+                            <table className="w-full text-left text-xs text-[#554F70]">
+                              <tbody className="divide-y divide-[#EAE5DC]">
+                                {effectiveChartData.houses.map((house) => (
+                                  <tr key={house.houseNumber} className="hover:bg-[#FAF8F5]">
+                                    <td className="py-1.5 px-2.5 font-bold text-[#22205A] whitespace-nowrap">
+                                      <span className="text-[#D99426] font-serif mr-1">{house.roman}</span>
+                                      <span className="text-[10px] text-[#68638C]">
+                                        {house.houseNumber === 1 ? '(ASC)' : house.houseNumber === 10 ? '(MC)' : ''}
+                                      </span>
+                                    </td>
+                                    <td className="py-1.5 px-1.5">
+                                      <select
+                                        value={house.sign}
+                                        onChange={(e) =>
+                                          setCustomHouses((prev) => ({
+                                            ...prev,
+                                            [String(house.houseNumber)]: {
+                                              ...prev[String(house.houseNumber)],
+                                              sign: e.target.value
+                                            }
+                                          }))
+                                        }
+                                        className="bg-[#FAF8F5] border border-[#DCD6CC] rounded-lg px-1.5 py-0.5 text-[11px] font-semibold text-[#22205A]"
+                                      >
+                                        {ASTRO_SIGNS.map((s) => (
+                                          <option key={s} value={s}>
+                                            {SIGN_SYMBOLS[s]} {s}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </td>
+                                    <td className="py-1.5 px-2 text-right font-mono whitespace-nowrap">
+                                      <div className="inline-flex items-center gap-0.5">
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          max={29}
+                                          value={house.degree}
+                                          onChange={(e) =>
+                                            setCustomHouses((prev) => ({
+                                              ...prev,
+                                              [String(house.houseNumber)]: {
+                                                ...prev[String(house.houseNumber)],
+                                                degree: Number(e.target.value)
+                                              }
+                                            }))
+                                          }
+                                          className="w-10 bg-[#FAF8F5] border border-[#DCD6CC] rounded px-1 py-0.5 text-center text-[11px] text-[#22205A]"
+                                        />
+                                        <span>°</span>
+                                        <input
+                                          type="number"
+                                          min={0}
+                                          max={59}
+                                          value={house.minute}
+                                          onChange={(e) =>
+                                            setCustomHouses((prev) => ({
+                                              ...prev,
+                                              [String(house.houseNumber)]: {
+                                                ...prev[String(house.houseNumber)],
+                                                minute: Number(e.target.value)
+                                              }
+                                            }))
+                                          }
+                                          className="w-10 bg-[#FAF8F5] border border-[#DCD6CC] rounded px-1 py-0.5 text-center text-[11px] text-[#22205A]"
+                                        />
+                                        <span>&apos;</span>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {/* Vista 3: Matriz de Aspectos */}
                   {natalTechTab === 'aspectos' && (
@@ -1531,23 +1767,40 @@ export const OperationsCalculator: React.FC<{
                 </div>
               </div>
 
-              {/* Prévia Visual Editorial Completa do Dossiê do Mapa Natal */}
+              {/* Prévia Oficial do PRÓPRIO PDF PADRÃO ÚNICO (idêntico ao Download, E-mail, WhatsApp e Área de Membros) */}
               <div className="bg-white border border-[#E5E0D8] rounded-2xl overflow-hidden shadow-xs">
-                <div className="px-4 py-3 bg-[#FAF8F5] border-b border-[#E5E0D8] flex items-center justify-between">
+                <div className="px-4 py-3 bg-[#FAF8F5] border-b border-[#E5E0D8] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-[#22205A]">
                     <Eye className="h-4 w-4 text-[#D99426]" />
-                    <span>Prévia Oficial do Documento Completo (PDF &amp; E-mail)</span>
+                    <span>PDF Oficial Padrão Único (idêntico em Download, E-mail, WhatsApp e Área de Membros)</span>
                   </div>
-                  <span className="text-[11px] text-[#68638C]">
-                    Formato editorial Casa 6 &bull; Pronto para envio
-                  </span>
+                  {pdfPreviewUrl && (
+                    <a
+                      href={pdfPreviewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-bold text-[#22205A] hover:text-[#D99426] underline"
+                    >
+                      Abrir PDF em Nova Aba
+                    </a>
+                  )}
                 </div>
 
-                <iframe
-                  title="Prévia Oficial Mapa Natal Casa 6"
-                  srcDoc={deliveryPreviewHtml}
-                  className="w-full min-h-[960px] bg-[#FAF8F5] border-0"
-                />
+                {isGeneratingPdfPreview ? (
+                  <div className="py-20 text-center text-xs text-[#68638C] font-semibold">
+                    Renderizando PDF Oficial Padrão Casa 6...
+                  </div>
+                ) : pdfPreviewUrl ? (
+                  <iframe
+                    title="PDF Oficial Padrão Mapa Natal Casa 6"
+                    src={pdfPreviewUrl}
+                    className="w-full min-h-[960px] bg-[#FAF8F5] border-0"
+                  />
+                ) : (
+                  <div className="py-16 text-center text-xs text-[#68638C]">
+                    Clique em <strong>Baixar PDF Formatado</strong> acima para visualizar o documento oficial.
+                  </div>
+                )}
               </div>
             </div>
           )}

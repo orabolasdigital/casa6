@@ -59,6 +59,7 @@ import {
 } from '../../services/bussolaService';
 import {
   NatalMapAnalysisRecord,
+  applyNatalOverrides,
   downloadNatalMapPDF,
   subscribeNatalAnalyses
 } from '../../services/natalMapService';
@@ -353,18 +354,7 @@ export const MembrosView: React.FC = () => {
     return buildLiveBussolaForMember(memberContact, selectedBussolaType, allTransits);
   }, [memberContact, memberBussolasByType, selectedBussolaType, selectedCompetenciaByType, allTransits]);
 
-  // 7. Mapa Natal calculado em tempo real com os dados cadastrais do membro
-  const natalChart = useMemo(() => {
-    if (!memberContact) return null;
-    return calculateFullNatalChart(
-      memberContact.fullName || memberContact.nome,
-      memberContact.dataNascimento || '15/05/1995',
-      memberContact.horarioNascimento || '12:00',
-      memberContact.cidade || 'São Paulo',
-      memberContact.uf || 'SP'
-    );
-  }, [memberContact]);
-
+  // 7. Mapa Natal calculado em tempo real com os dados cadastrais do membro + edições oficiais salvas pela Bianca
   const memberNatalAnalysis: NatalMapAnalysisRecord | null = useMemo(() => {
     if (!memberContact) return null;
     if (natalAnalysesMap[memberContact.id]) return natalAnalysesMap[memberContact.id];
@@ -374,6 +364,18 @@ export const MembrosView: React.FC = () => {
     );
     return byEmail || null;
   }, [memberContact, natalAnalysesMap]);
+
+  const natalChart = useMemo(() => {
+    if (!memberContact) return null;
+    const base = calculateFullNatalChart(
+      memberContact.fullName || memberContact.nome,
+      memberContact.dataNascimento || '15/05/1995',
+      memberContact.horarioNascimento || '12:00',
+      memberContact.cidade || 'São Paulo',
+      memberContact.uf || 'SP'
+    );
+    return applyNatalOverrides(base, memberNatalAnalysis);
+  }, [memberContact, memberNatalAnalysis]);
 
   // 8. Os 4 atendimentos oficiais exibidos na aba do Mapa Natal
   const featuredAtendimentos = useMemo(() => {

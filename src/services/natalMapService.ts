@@ -12,7 +12,7 @@ import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db, isFirebaseReady } from './firebase';
 import { BRAND_ASSETS, SITE_CONFIG } from '../config/site';
 import { CRMContactDetail } from './crmService';
-import { NatalChartData, SIGN_ELEMENTS, SIGN_SYMBOLS } from '../utils/astroEngine';
+import { ASTRO_SIGNS, NatalChartData, SIGN_ELEMENTS, SIGN_SYMBOLS } from '../utils/astroEngine';
 import { getEmailAutomationSettings } from './adminConfigService';
 import { enqueueAndDispatchEmails, resolveActiveSmtpCredentials } from './emailAutomationService';
 import {
@@ -35,6 +35,20 @@ export interface NatalCheckpointSection {
   items: string[];
 }
 
+export interface NatalPlanetOverride {
+  sign?: string;
+  signDegree?: number;
+  signMinute?: number;
+  house?: number;
+  isRetrograde?: boolean;
+}
+
+export interface NatalHouseOverride {
+  sign?: string;
+  degree?: number;
+  minute?: number;
+}
+
 export interface NatalMapAnalysisRecord {
   id: string; // contact.id
   contactId: string;
@@ -43,6 +57,8 @@ export interface NatalMapAnalysisRecord {
   clientWhatsapp: string;
   rawMeetingNotes: string;
   checkpoints: NatalCheckpointSection[];
+  customPlanets?: Record<string, NatalPlanetOverride>; // Edições da Bianca nos planetas (chave = planet.id)
+  customHouses?: Record<string, NatalHouseOverride>; // Edições da Bianca nas 12 casas (chave = String(houseNumber))
   customInterpretations?: Record<string, string>; // Edições personalizadas da Bianca para as Interpretações Cósmicas (chave = planet.id)
   closingMessage: string;
   sentEmailAt?: string;
@@ -81,6 +97,90 @@ export function resolvePlanetInterpretation(
     return custom.trim();
   }
   return planet.interpretation || '';
+}
+
+/**
+ * Aplica TODAS as edições salvas pela Bianca (Planetas, 12 Casas e Interpretações Cósmicas)
+ * sobre o NatalChartData calculado — garantindo 100% os mesmos dados na Prévia, PDF, E-mail,
+ * WhatsApp e Área de Membros.
+ */
+export function applyNatalOverrides(
+  chartData: NatalChartData,
+  analysis?: NatalMapAnalysisRecord | null
+): NatalChartData {
+  if (!analysis) return chartData;
+  const customPlanets = analysis.customPlanets || {};
+  const customHouses = analysis.customHouses || {};
+  const customInterps = analysis.customInterpretations || {};
+
+  const hasAnyOverride =
+    Object.keys(customPlanets).length > 0 ||
+    Object.keys(customHouses).length > 0 ||
+    Object.keys(customInterps).length > 0;
+
+  if (!hasAnyOverride) return chartData;
+
+  const updatedPlanets = chartData.planets.map((p) => {
+    const ov = customPlanets[p.id];
+    const customInterp = customInterps[p.id];
+    if (!ov && !customInterp) return p;
+
+    const nextSign = ov?.sign && ASTRO_SIGNS.includes(ov.sign) ? ov.sign : p.sign;
+    const nextDeg = ov?.signDegree !== undefined ? Math.max(0, Math.min(29, Number(ov.signDegree) || 0)) : p.signDegree;
+    const nextMin = ov?.signMinute !== undefined ? Math.max(0, Math.min(59, Number(ov.signMinute) || 0)) : p.signMinute;
+    const nextHouse = ov?.house !== undefined ? Math.max(1, Math.min(12, Number(ov.house) || 1)) : p.house;
+    const nextRetro = ov?.isRetrograde !== undefined ? Boolean(ov.isRetrograde) : p.isRetrograde;
+    const signIdx = Math.max(0, ASTRO_SIGNS.indexOf(nextSign));
+    const nextLongitude = signIdx * 30 + nextDeg + nextMin / 60;
+    const nextElement = (SIGN_ELEMENTS[nextSign] as any) || p.element;
+
+    return {
+      ...p,
+      sign: nextSign,
+      signDegree: nextDeg,
+      signMinute: nextMin,
+      house: nextHouse,
+      isRetrograde: nextRetro,
+      longitude: nextLongitude,
+      element: nextElement,
+      interpretation:
+        typeof customInterp === 'string' && customInterp.trim().length > 0
+          ? customInterp.trim()
+          : p.interpretation
+    };
+  });
+
+  const updatedHouses = chartData.houses.map((h) => {
+    const ov = customHouses[String(h.houseNumber)];
+    if (!ov) return h;
+    const nextSign = ov.sign && ASTRO_SIGNS.includes(ov.sign) ? ov.sign : h.sign;
+    const nextDeg = ov.degree !== undefined ? Math.max(0, Math.min(29, Number(ov.degree) || 0)) : h.degree;
+    const nextMin = ov.minute !== undefined ? Math.max(0, Math.min(59, Number(ov.minute) || 0)) : h.minute;
+    const signIdx = Math.max(0, ASTRO_SIGNS.indexOf(nextSign));
+    const nextLongitude = signIdx * 30 + nextDeg + nextMin / 60;
+    return {
+      ...h,
+      sign: nextSign,
+      degree: nextDeg,
+      minute: nextMin,
+      longitude: nextLongitude
+    };
+  });
+
+  const sunPlanet = updatedPlanets.find((p) => p.id === 'sun' || p.name === 'Sol');
+  const moonPlanet = updatedPlanets.find((p) => p.id === 'moon' || p.name === 'Lua');
+  const house1 = updatedHouses.find((h) => h.houseNumber === 1);
+  const house10 = updatedHouses.find((h) => h.houseNumber === 10);
+
+  return {
+    ...chartData,
+    sunSign: sunPlanet?.sign || chartData.sunSign,
+    moonSign: moonPlanet?.sign || chartData.moonSign,
+    ascendantSign: house1?.sign || chartData.ascendantSign,
+    midheavenSign: house10?.sign || chartData.midheavenSign,
+    planets: updatedPlanets,
+    houses: updatedHouses
+  };
 }
 
 export function getLocalNatalAnalysesMap(): Record<string, NatalMapAnalysisRecord> {
@@ -1046,9 +1146,10 @@ export function renderNatalMandalaPngDataUrl(chartData: NatalChartData): string 
  * - Análise da Bianca (Resumo da Reunião, Índice e Todos os Checkpoints sem cortes)
  */
 export async function generateNatalMapPdfFile(
-  chartData: NatalChartData,
+  rawChartData: NatalChartData,
   analysis: NatalMapAnalysisRecord | null
 ): Promise<MobilePdfOutput> {
+  const chartData = applyNatalOverrides(rawChartData, analysis);
   const safeSlug = slugifyPdfName(chartData.clientName || 'Cliente');
   const fileName = `Mapa_Natal_${safeSlug}.pdf`;
   const shortName = (chartData.clientName || 'Cliente').trim();
