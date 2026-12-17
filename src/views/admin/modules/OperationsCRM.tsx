@@ -859,9 +859,24 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       return Boolean(calculatePatotaSubscriptionState(c).tenureTag);
     }).length;
 
-    // Bússola: exatamente quem está visível na aba Bússola (Patota Anual Ativo ou quem comprou/ativou tag Bússola)
+    // Bússola:
+    // - bussolaElegiveis: ativos que estão na lista / recebem Bússola
+    // - bussolaCanalTotal: total de pessoas que entraram pelo canal Bússola (histórico + ativos)
     const bussolaMembers = contacts.filter((c) => getContactGroupTags(c).inBussola);
     const bussolaElegiveis = bussolaMembers.length;
+    const bussolaCanalTotal = contacts.filter((c) => {
+      if (getContactGroupTags(c).inBussola) return true;
+      const allTags = [...(c.originTags || []), ...(c.tags || [])];
+      return (
+        Boolean(
+          c.bussolaBriefings?.pessoal ||
+            c.bussolaBriefings?.amorosa ||
+            c.bussolaBriefings?.profissional ||
+            c.bussolaBriefings?.reconexao
+        ) ||
+        allTags.some((t) => /b[uú]ssola/i.test(String(t || '')) && !/oculto/i.test(String(t || '')))
+      );
+    }).length;
 
     // Contagem por tipo de Bússola
     let bussolaPessoalCount = 0;
@@ -902,6 +917,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
       patotaInativos,
       patotaPendentesLink,
       patotaAlertas,
+      bussolaCanalTotal,
       bussolaElegiveis,
       bussolaPessoalCount,
       bussolaAmorosaCount,
@@ -1764,10 +1780,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
           </div>
           <h2 className="text-2xl font-heading font-black text-[#22205A] mt-1">
             {activeSubTab === 'geral' && `Planilha Geral (${filteredContacts.length} de ${contacts.length})`}
-            {activeSubTab === 'patota' &&
-              `Assinantes da Patota (${
-                filteredContacts.filter((c) => calculatePatotaSubscriptionState(c).groupAccessState === 'no_grupo').length
-              } no grupo · ${filteredContacts.length} total)`}
+            {activeSubTab === 'patota' && 'Assinantes da Patota'}
             {activeSubTab === 'bussola' && `Bússola Astral (${filteredContacts.length} membros elegíveis)`}
             {activeSubTab === 'mapas' && `Mapa Natal (${filteredContacts.length} mapas)`}
           </h2>
@@ -1931,11 +1944,12 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
               <Compass className="h-4 w-4" />
               <span>Bússola</span>
               <span
+                title={`${metrics.bussolaCanalTotal} entraram pelo canal Bússola · ${metrics.bussolaElegiveis} ativos recebendo Bússola`}
                 className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                   activeSubTab === 'bussola' ? 'bg-[#D99426] text-white' : 'bg-[#EFECE6] text-[#68638C]'
                 }`}
               >
-                {metrics.bussolaElegiveis}
+                {metrics.bussolaCanalTotal}/{metrics.bussolaElegiveis}
               </span>
             </button>
           )}
