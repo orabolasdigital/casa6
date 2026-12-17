@@ -1764,7 +1764,10 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
           </div>
           <h2 className="text-2xl font-heading font-black text-[#22205A] mt-1">
             {activeSubTab === 'geral' && `Planilha Geral (${filteredContacts.length} de ${contacts.length})`}
-            {activeSubTab === 'patota' && `Assinantes da Patota (${filteredContacts.length} membros)`}
+            {activeSubTab === 'patota' &&
+              `Assinantes da Patota (${
+                filteredContacts.filter((c) => calculatePatotaSubscriptionState(c).groupAccessState === 'no_grupo').length
+              } membros no grupo)`}
             {activeSubTab === 'bussola' && `Bússola Astral (${filteredContacts.length} membros elegíveis)`}
             {activeSubTab === 'mapas' && `Mapa Natal (${filteredContacts.length} mapas)`}
           </h2>
@@ -1905,7 +1908,7 @@ export const OperationsCRM: React.FC<OperationsCRMProps> = ({
                 activeSubTab === 'patota' ? 'bg-[#22205A] text-[#FAF8F5]' : 'bg-[#EFECE6] text-[#68638C]'
               }`}
             >
-              {metrics.patotaAtivos}
+              {metrics.patotaNoGrupo}
             </span>
             {metrics.patotaPendentesLink > 0 && (
               <span className="flex items-center gap-0.5 text-[10px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full">
