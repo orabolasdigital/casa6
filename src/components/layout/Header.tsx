@@ -31,12 +31,13 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenB
   }, [mobileMenuOpen]);
 
   // Ordem oficial exata em caixa alta conforme instrução:
-  // SOBRE -> ATENDIMENTOS -> PALESTRAS -> PARCERIAS -> BÚSSOLA (com tag NEW) -> PATOTA -> LEITURAS -> LOJINHA
+  // SOBRE -> ATENDIMENTOS -> PALESTRAS -> PARCERIAS -> CLIPPING -> BÚSSOLA (com tag NEW) -> PATOTA -> LEITURAS -> LOJINHA
   const navLinks = [
     { label: 'SOBRE', path: '/sobre' },
     { label: 'ATENDIMENTOS', path: '/atendimentos' },
     { label: 'PALESTRAS', path: '/palestras' },
     { label: 'PARCERIAS', path: '/parcerias' },
+    { label: 'CLIPPING', path: '/clipping' },
     { label: 'BÚSSOLA', path: '/bussola', hasNewBadge: true },
     { label: 'PATOTA', path: '/patota' },
     { label: 'LEITURAS', path: '/leituras' },
@@ -54,6 +55,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenB
     if (path === '/atendimentos') return currentPath === '/atendimentos' || currentPath.startsWith('/atendimentos/');
     if (path === '/palestras' || path === '/encontros') return currentPath === '/palestras' || currentPath === '/encontros';
     if (path === '/parcerias') return currentPath === '/parcerias' || currentPath === '/Parcerias';
+    if (path === '/clipping') return currentPath === '/clipping' || currentPath === '/Clipping' || currentPath === '/imprensa';
     if (path === '/bussola') return currentPath === '/bussola' || currentPath === '/bussula-guia';
     if (path === '/patota') return currentPath === '/patota' || currentPath === '/patota-astral';
     if (path === '/leituras') return currentPath === '/leituras' || currentPath === '/blog' || currentPath.startsWith('/leituras/') || currentPath.startsWith('/blog/');
@@ -82,14 +84,14 @@ export const Header: React.FC<HeaderProps> = ({ currentPath, onNavigate, onOpenB
         </button>
 
         {/* Navegação Central Desktop em Caixa Alta */}
-        <nav className="hidden lg:flex items-center gap-6 text-[11px] tracking-[0.14em] uppercase font-medium" aria-label="Navegação Principal">
+        <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[10.5px] xl:text-[11px] tracking-[0.12em] xl:tracking-[0.14em] uppercase font-medium" aria-label="Navegação Principal">
           {navLinks.map((link) => {
             const active = isLinkActive(link.path);
             return (
               <button
                 key={link.path}
                 onClick={() => handleLinkClick(link.path)}
-                className={`relative py-1 transition-colors hover:text-[#F0B55E] cursor-pointer flex items-center gap-1.5 ${
+                className={`relative py-1 transition-colors hover:text-[#F0B55E] cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   active ? 'text-[#F0B55E] font-bold border-b-2 border-[#F0B55E]' : 'text-[#E6E3F1]/85'
                 }`}
               >

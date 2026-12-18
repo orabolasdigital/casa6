@@ -91,6 +91,14 @@
     <priority>0.85</priority>
   </url>
 
+  <!-- Clipping & Bianca Tofoli na Imprensa -->
+  <url>
+    <loc>https://casa6.com.br/clipping</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
   <!-- Lojinha Casa 6 -->
   <url>
     <loc>https://casa6.com.br/lojinha</loc>

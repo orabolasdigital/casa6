@@ -24,6 +24,7 @@ import { PatotaAstralView } from './views/public/PatotaAstralView';
 import { VivenciasView } from './views/public/VivenciasView';
 import { PalestrasView } from './views/public/PalestrasView';
 import { ParceriasView } from './views/public/ParceriasView';
+import { ClippingView } from './views/public/ClippingView';
 import { BlogView } from './views/public/BlogView';
 import { LojaView } from './views/public/LojaView';
 import { LegalView } from './views/public/LegalViews';
@@ -131,6 +132,8 @@ export default function App() {
           <PalestrasView onOpenBooking={() => handleOpenBooking()} />
         ) : currentPath === '/parcerias' || currentPath === '/Parcerias' ? (
           <ParceriasView onOpenBooking={() => handleOpenBooking()} />
+        ) : currentPath === '/clipping' || currentPath === '/Clipping' || currentPath === '/imprensa' ? (
+          <ClippingView onOpenBooking={handleOpenBooking} onNavigate={navigateTo} />
         ) : currentPath === '/leituras' || currentPath === '/blog' || currentPath.startsWith('/leituras/') || currentPath.startsWith('/blog/') ? (
           <BlogView
             onNavigate={navigateTo}

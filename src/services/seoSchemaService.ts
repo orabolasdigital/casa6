@@ -15,6 +15,7 @@ import {
   CATALOG_PALESTRAS,
   parseBlogDate
 } from './catalogService';
+import { OFFICIAL_CLIPPING_ARTICLES } from './clippingService';
 import { RouteMeta } from '../types';
 
 const SITE_URL = 'https://casa6.com.br';
@@ -585,6 +586,57 @@ export function buildRouteSEO(rawPath: string): ResolvedRouteSEO {
           buildBreadcrumbs([
             { name: 'Início', url: `${SITE_URL}/` },
             { name: 'Parcerias', url: `${SITE_URL}/parcerias` }
+          ])
+        ]
+      }
+    };
+  }
+
+  // 10.5. Clipping & Imprensa (/clipping ou /imprensa)
+  if (lowerPath === '/clipping' || lowerPath === '/imprensa') {
+    const meta = APP_ROUTES.clipping;
+    return {
+      meta,
+      schema: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'CollectionPage',
+            '@id': `${SITE_URL}/clipping#webpage`,
+            url: `${SITE_URL}/clipping`,
+            name: meta.title,
+            description: meta.description,
+            inLanguage: 'pt-BR',
+            isPartOf: { '@id': WEBSITE_ID },
+            about: { '@id': PERSON_ID },
+            mainEntity: {
+              '@type': 'ItemList',
+              name: 'Clipping Oficial de Imprensa — Bianca Tofoli (Casa 6)',
+              numberOfItems: OFFICIAL_CLIPPING_ARTICLES.length,
+              itemListElement: OFFICIAL_CLIPPING_ARTICLES.map((art, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                item: {
+                  '@type': 'NewsArticle',
+                  headline: art.title,
+                  description: art.callout,
+                  datePublished: art.isoDate,
+                  inLanguage: 'pt-BR',
+                  url: art.externalUrl,
+                  sameAs: art.externalUrl,
+                  author: { '@id': PERSON_ID },
+                  publisher: {
+                    '@type': 'Organization',
+                    name: art.portalName,
+                    url: `https://${art.portalDomain}`
+                  }
+                }
+              }))
+            }
+          },
+          buildBreadcrumbs([
+            { name: 'Início', url: `${SITE_URL}/` },
+            { name: 'Clipping', url: `${SITE_URL}/clipping` }
           ])
         ]
       }

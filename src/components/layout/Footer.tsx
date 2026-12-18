@@ -290,6 +290,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 <li>
                   <button
                     type="button"
+                    onClick={() => onNavigate('/clipping')}
+                    className="hover:text-[#F0B55E] transition-colors text-left uppercase tracking-wide cursor-pointer flex items-center gap-1.5 group"
+                  >
+                    <span className="text-[#F0B55E]/50 group-hover:text-[#F0B55E] text-[10px] transition-colors">✦</span>
+                    <span>Clipping (Na Mídia)</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
                     onClick={() => onNavigate('/loja')}
                     className="hover:text-[#F0B55E] transition-colors text-left uppercase tracking-wide cursor-pointer flex items-center gap-1.5 group"
                   >

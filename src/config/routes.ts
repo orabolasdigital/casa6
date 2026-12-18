@@ -221,6 +221,29 @@ export const APP_ROUTES: Record<string, RouteMeta> = {
       'permuta estratégica'
     ]
   },
+  clipping: {
+    path: '/clipping',
+    title: 'Clipping & Imprensa | Bianca Tofoli na Mídia — Casa 6',
+    description:
+      'Confira as matérias, entrevistas e análises astrológicas de Bianca Tofoli (Casa 6) publicadas em grandes portais como Terra, JC/UOL, Social1, Bons Fluidos e Alto Astral.',
+    canonicalUrl: 'https://casa6.com.br/clipping',
+    section: 'Imprensa',
+    isAdmin: false,
+    showInNav: true,
+    navLabel: 'clipping',
+    ogType: 'website',
+    ogImage: BRAND_ASSETS.biancaPhoto,
+    ogImageAlt: 'Bianca Tofoli na Imprensa — Clipping Oficial Casa 6',
+    keywords: [
+      'Bianca Tofoli imprensa',
+      'clipping Casa 6',
+      'Bianca Tofoli Terra',
+      'Bianca Tofoli UOL',
+      'Bianca Tofoli Bons Fluidos',
+      'Bianca Tofoli Alto Astral João Bidu',
+      'entrevistas astrologia Bianca Tofoli'
+    ]
+  },
   leituras: {
     path: '/leituras',
     title: 'Caderno Astral | Blog de Astrologia por Bianca Tofoli — Casa 6',
